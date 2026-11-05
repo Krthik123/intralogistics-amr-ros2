@@ -21,6 +21,8 @@ p1_2_episodes_and_camera_views:
 p1_3_success_threshold:
   min_success_rate: 0.6 # fraction 0 to 1 of eval trials that must succeed (0.6 = 60 %).
   trials: 50 # count of eval trials, with a fixed seed set for repeatability.
+  episode_seconds: 60 # seconds of sim time one eval trial may run before it is scored as failed (60 s = 1,800 control steps at 30 Hz).
+  max_late_step_fraction: 0.01 # fraction of control steps allowed to overrun their 1/30 s slot before the 30 Hz check fails (0.01 = 1 %).
 
 # P1-4: how the planner and detector are scored on the real camera frames.
 p1_4_real_frame_scoring:
