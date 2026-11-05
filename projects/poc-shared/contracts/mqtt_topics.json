@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "broker": {
+    "software": "Eclipse Mosquitto 2 (Docker), see projects/poc-shared/mosquitto/mosquitto.conf",
+    "host": "127.0.0.1",
+    "port": 1883
+  },
+  "encoding": "UTF-8 JSON, one message per publish. Numbers use SI units: metres, radians, seconds, m/s, rad/s.",
+  "topics": {
+    "omnisort/order": {
+      "publisher": "the dashboard, or the AMR at the arm station (block J1)",
+      "subscriber": "POC1 loop (omnisort/loop.py)",
+      "qos": 1,
+      "retain": false,
+      "payload": {
+        "order_id": "string, unique per order",
+        "text": "string, the order in plain words, for example 'red parts to tray A, reject damaged ones'",
+        "source": "string, one of: dashboard, amr",
+        "sent_at": "string, ISO 8601 UTC time, for example 2026-11-05T06:00:00Z"
+      }
+    },
+    "omnisort/state": {
+      "publisher": "POC1 loop (omnisort/loop.py)",
+      "subscriber": "dashboard",
+      "qos": 1,
+      "retain": true,
+      "payload": {
+        "order_id": "string, the order this state belongs to",
+        "status": "string, one of: idle, planning, executing, checking, retrying, done, failed",
+        "sub_task": "object {pick, place} (see SubTask in contracts/poc1_types.py), or null",
+        "retries": "integer, retries used so far for this order",
+        "updated_at": "string, ISO 8601 UTC time"
+      }
+    },
+    "dashboard/metrics": {
+      "publisher": "POC1 metrics (omnisort/metrics.py) and the POC2 mission node",
+      "subscriber": "dashboard",
+      "qos": 1,
+      "retain": true,
+      "payload": {
+        "source": "string, poc1 or poc2",
+        "trials": "integer",
+        "plan_success_rate": "number, 0 to 1",
+        "execution_success_rate": "number, 0 to 1",
+        "picks_per_hour": "number",
+        "control_hz": "number, Hz",
+        "interventions": "integer",
+        "mean_seconds_between_interventions": "number in seconds, or null",
+        "updated_at": "string, ISO 8601 UTC time"
+      }
+    },
+    "uagv/v3/<manufacturer>/<serial>/order": {
+      "publisher": "amr_vda5050 bridge (dashboard or fleet side sends orders)",
+      "subscriber": "amr_vda5050 bridge",
+      "qos": 1,
+      "retain": false,
+      "payload": {
+        "_schema": "VDA 5050 3.0.0 order.schema: 9 mandatory fields",
+        "headerId": "integer, increases with every message",
+        "timestamp": "string, ISO 8601 UTC time",
+        "version": "string, 3.0.0",
+        "manufacturer": "string",
+        "serialNumber": "string",
+        "orderId": "string, unique per order",
+        "orderUpdateId": "integer, increases when the order changes",
+        "nodes": "array of node objects (nodeId, sequenceId, released, nodePosition, actions)",
+        "edges": "array of edge objects (edgeId, sequenceId, startNodeId, endNodeId, released)"
+      }
+    },
+    "uagv/v3/<manufacturer>/<serial>/instantActions": {
+      "publisher": "dashboard or fleet side",
+      "subscriber": "amr_vda5050 bridge",
+      "qos": 1,
+      "retain": false,
+      "payload": {
+        "_schema": "VDA 5050 3.0.0 instantActions.schema (field list checked in block P2-6)",
+        "headerId": "integer",
+        "timestamp": "string, ISO 8601 UTC time",
+        "version": "string, 3.0.0",
+        "manufacturer": "string",
+        "serialNumber": "string",
+        "actions": "array of action objects (actionType, actionId, blockingType)"
+      }
+    },
+    "uagv/v3/<manufacturer>/<serial>/state": {
+      "publisher": "amr_vda5050 bridge",
+      "subscriber": "dashboard and fleet side",
+      "qos": 1,
+      "retain": false,
+      "payload": {
+        "_schema": "VDA 5050 3.0.0 state.schema: 18 mandatory fields",
+        "headerId": "integer",
+        "timestamp": "string, ISO 8601 UTC time",
+        "version": "string, 3.0.0",
+        "manufacturer": "string",
+        "serialNumber": "string",
+        "orderId": "string",
+        "orderUpdateId": "integer",
+        "lastNodeId": "string",
+        "lastNodeSequenceId": "integer",
+        "nodeStates": "array",
+        "edgeStates": "array",
+        "driving": "boolean",
+        "actionStates": "array",
+        "instantActionStates": "array",
+        "powerSupply": "object with stateOfCharge in percent",
+        "operatingMode": "string, for example AUTOMATIC",
+        "errors": "array",
+        "safetyState": "object with eStop and fieldViolation"
+      }
+    },
+    "uagv/v3/<manufacturer>/<serial>/connection": {
+      "publisher": "amr_vda5050 bridge, once on connect and once as last will",
+      "subscriber": "dashboard and fleet side",
+      "qos": 1,
+      "retain": true,
+      "payload": {
+        "_schema": "VDA 5050 3.0.0 connection.schema (field list checked in block P2-6)",
+        "headerId": "integer",
+        "timestamp": "string, ISO 8601 UTC time",
+        "version": "string, 3.0.0",
+        "manufacturer": "string",
+        "serialNumber": "string",
+        "connectionState": "string, one of: ONLINE, OFFLINE, CONNECTIONBROKEN"
+      }
+    }
+  }
+}

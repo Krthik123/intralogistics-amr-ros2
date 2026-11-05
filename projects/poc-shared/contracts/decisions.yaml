@@ -1,0 +1,56 @@
+# Karthik's build decisions, one key per decision in
+# docs/proposals/poc1-poc2-24h-implementation-plan-2026-11-04.md ("Decisions Karthik makes").
+#
+# Every program reads its values from this file at start-up. When Karthik decides,
+# the Tutor changes the value here, and he re-runs the gate with no rebuild.
+# The defaults are the coder's choice until he decides; each comment says what the
+# value controls and its unit. Choices written "one of: ..." are the only allowed values.
+
+# P1-1: how the scripted expert moves to a part and in what order it picks parts.
+p1_1_expert_approach_and_grasp_order:
+  approach: top_down # one of: top_down, side. Direction the gripper comes in from.
+  grasp_order: nearest_first # one of: nearest_first, left_to_right. Which part is picked first.
+  approach_height_m: 0.10 # metres above the part where the gripper stops before it descends.
+
+# P1-2: how many expert episodes to record and which cameras record them.
+p1_2_episodes_and_camera_views:
+  episodes: 150 # count of expert episodes in the dataset.
+  cameras: [overhead, wrist] # camera names from CAMERA_NAMES in contracts/poc1_types.py.
+
+# P1-3: the success bar for the trained policy in the eval.
+p1_3_success_threshold:
+  min_success_rate: 0.6 # fraction 0 to 1 of eval trials that must succeed (0.6 = 60 %).
+  trials: 50 # count of eval trials, with a fixed seed set for repeatability.
+
+# P1-4: how the planner and detector are scored on the real camera frames.
+p1_4_real_frame_scoring:
+  frames: 30 # count of real frames that Karthik labels by hand.
+  scoring: exact_label # one of: exact_label (name must match exactly), any_correct_part (a correct name for the right part type).
+
+# P1-5: how many retries the loop allows and what counts as a failed placement.
+p1_5_retry_rule:
+  max_retries: 2 # count of re-plan and retry attempts after the first try, per order.
+  failed_placement: part_not_in_target_tray_after_release # one of: part_not_in_target_tray_after_release, part_not_in_any_tray_after_release.
+
+# P2-2: which sensors the EKF (extended Kalman filter, the position estimator) fuses.
+p2_2_ekf_fuses: [wheel_odometry, imu] # one or more of: wheel_odometry, imu.
+
+# P2-3: how far from an obstacle the AMR slows and stops, and the shape of the zones.
+p2_3_slow_and_stop_zones:
+  slow_distance_m: 1.5 # metres from the robot where it slows down.
+  stop_distance_m: 0.5 # metres from the robot where it stops.
+  zone_shape: front_rectangle # one of: front_rectangle, front_wedge. Shape of the zone in front of the robot.
+
+# P2-4: what the mission does when a goal (a drive to a station) fails.
+p2_4_mission_retry_rule:
+  max_retries: 2 # count of retries of the same goal before the next rule applies.
+  after_last_retry: abort_and_report # one of: abort_and_report (stop and report), skip_station (go to the next station).
+
+# P2-5: which recorded lidar log is replayed through the same mapping code.
+p2_5_real_log: intel_lab # one of: intel_lab (public Radish log), openloris (private replay, never in the public video).
+
+# P2-6: which robot states the dashboard shows. Names come from the VDA 5050 state message.
+p2_6_dashboard_robot_state: [position, battery_percent, action_status, errors] # one or more of: position, battery_percent, action_status, errors, driving.
+
+# J1: which side moves first at the arm station hand-off.
+j1_hand_off_order: amr_docks_then_sends_order # one of: amr_docks_then_sends_order, arm_ready_then_amr_sends.
