@@ -1,0 +1,4 @@
+# colcon output, written into this folder by the container (the workspace is mounted from the PC)
+build/
+install/
+log/

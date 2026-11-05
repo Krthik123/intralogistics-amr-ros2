@@ -1,0 +1,46 @@
+# Shared stack for both POCs: MQTT broker, POC2 simulator, dashboard placeholder.
+# Run from anywhere: docker compose -f projects/poc-shared/docker-compose.yml config
+name: robo-poc
+
+services:
+  broker:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports:
+      # Published on the PC's loopback only, so nothing on the network can reach the broker.
+      - "127.0.0.1:1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  amr:
+    build:
+      context: ../poc2-intralogistics-amr/docker
+    image: robo-poc2-amr:jazzy
+    depends_on:
+      - broker
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - QT_X11_NO_MITSHM=1
+      - MQTT_HOST=broker
+      - MQTT_PORT=1883
+      - POC_DECISIONS=/contracts/decisions.yaml
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - ../poc2-intralogistics-amr/ros2_ws:/ros2_ws
+      - ./contracts:/contracts:ro
+    devices:
+      # AMD graphics (Mesa) for Gazebo rendering.
+      - /dev/dri:/dev/dri
+    command: ["bash"]
+
+  dashboard:
+    # Placeholder only. Card B6 replaces this service with the FastAPI dashboard.
+    image: python:3.12-slim
+    depends_on:
+      - broker
+    environment:
+      - MQTT_HOST=broker
+      - MQTT_PORT=1883
+    ports:
+      - "127.0.0.1:8000:8000"
+    command: ["sh", "-c", "echo 'dashboard placeholder: card B6 replaces this service'; sleep infinity"]

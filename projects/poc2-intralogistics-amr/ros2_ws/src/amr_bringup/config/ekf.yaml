@@ -1,0 +1,36 @@
+# robot_localization EKF: fuses wheel odometry and IMU into /odometry/filtered and the odom -> base_link transform.
+# Which sensors are fused is Karthik's decision (p2_2_ekf_fuses in projects/poc-shared/contracts/decisions.yaml);
+# launch/localize.launch.py switches off the sensor that is not chosen. Frame and rate values are coder defaults.
+#
+# Config arrays have 15 true/false values in this order:
+#   x, y, z, roll, pitch, yaw, vx, vy, vz, vroll, vpitch, vyaw, ax, ay, az
+ekf_filter_node:
+  ros__parameters:
+    frequency: 30.0            # Hz, how often the filter predicts and publishes
+    two_d_mode: true           # the robot drives on a flat floor: ignore z, roll and pitch
+    publish_tf: true           # publish odom -> base_link
+    publish_acceleration: false
+    world_frame: odom          # the EKF's own frame; AMCL adds map -> odom on top
+    odom_frame: odom
+    base_link_frame: base_link
+
+    odom0: /odom               # wheel odometry from the Gazebo diff-drive plugin, bridged to ROS
+    odom0_config: [true, true, false,
+                   false, false, true,
+                   true, false, false,
+                   false, false, true,
+                   false, false, false]
+    odom0_queue_size: 10
+    odom0_differential: false
+    odom0_relative: false
+
+    imu0: /imu                 # IMU from the Gazebo sensor, bridged to ROS
+    imu0_config: [false, false, false,
+                  false, false, true,
+                  false, false, false,
+                  false, false, true,
+                  false, false, false]
+    imu0_queue_size: 10
+    imu0_differential: false
+    imu0_relative: true        # measure yaw relative to the first reading
+    imu0_remove_gravitational_acceleration: true

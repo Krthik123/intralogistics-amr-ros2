@@ -1,0 +1,165 @@
+<?xml version="1.0" ?>
+<!-- POC2 warehouse: a 16 m x 10 m hall with walls, three shelf bays in two rows, two stations and a charging dock.
+     Coordinates are metres in the Gazebo world frame. Robot starts at (0, -4). Shelves are static boxes the lidar sees;
+     Gazebo actors do not collide, so people are not modelled. -->
+<sdf version="1.9">
+  <world name="warehouse">
+    <gravity>0 0 -9.8</gravity>
+
+    <physics name="1ms" type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+
+    <light type="directional" name="sun">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- Floor: 16 m x 10 m, centred on the origin. -->
+    <model name="floor">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <pose>0 0 -0.05 0 0 0</pose>
+          <geometry><box><size>16 10 0.1</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <pose>0 0 -0.05 0 0 0</pose>
+          <geometry><box><size>16 10 0.1</size></box></geometry>
+          <material><ambient>0.6 0.6 0.6 1</ambient><diffuse>0.6 0.6 0.6 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Four walls, 0.2 m thick, 1 m high (the lidar sees them at 1 m height on its plane). -->
+    <model name="wall_north">
+      <static>true</static>
+      <pose>0 5.1 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>16.2 0.2 1.0</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>16.2 0.2 1.0</size></box></geometry></visual>
+      </link>
+    </model>
+    <model name="wall_south">
+      <static>true</static>
+      <pose>0 -5.1 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>16.2 0.2 1.0</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>16.2 0.2 1.0</size></box></geometry></visual>
+      </link>
+    </model>
+    <model name="wall_east">
+      <static>true</static>
+      <pose>8.1 0 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.2 10.2 1.0</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2 10.2 1.0</size></box></geometry></visual>
+      </link>
+    </model>
+    <model name="wall_west">
+      <static>true</static>
+      <pose>-8.1 0 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.2 10.2 1.0</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2 10.2 1.0</size></box></geometry></visual>
+      </link>
+    </model>
+
+    <!-- Shelves: two rows of three bays, 2.0 m long, 0.6 m deep, 1.8 m high. Aisle between the rows is 3 m wide. -->
+    <model name="shelf_north_west">
+      <static>true</static>
+      <pose>-5 1.5 0.9 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>2.0 0.6 1.8</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>2.0 0.6 1.8</size></box></geometry>
+          <material><ambient>0.2 0.4 0.8 1</ambient><diffuse>0.2 0.4 0.8 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="shelf_north_mid">
+      <static>true</static>
+      <pose>-1 1.5 0.9 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>2.0 0.6 1.8</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>2.0 0.6 1.8</size></box></geometry>
+          <material><ambient>0.2 0.4 0.8 1</ambient><diffuse>0.2 0.4 0.8 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="shelf_north_east">
+      <static>true</static>
+      <pose>3 1.5 0.9 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>2.0 0.6 1.8</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>2.0 0.6 1.8</size></box></geometry>
+          <material><ambient>0.2 0.4 0.8 1</ambient><diffuse>0.2 0.4 0.8 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="shelf_south_west">
+      <static>true</static>
+      <pose>-5 -1.5 0.9 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>2.0 0.6 1.8</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>2.0 0.6 1.8</size></box></geometry>
+          <material><ambient>0.2 0.4 0.8 1</ambient><diffuse>0.2 0.4 0.8 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="shelf_south_mid">
+      <static>true</static>
+      <pose>-1 -1.5 0.9 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>2.0 0.6 1.8</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>2.0 0.6 1.8</size></box></geometry>
+          <material><ambient>0.2 0.4 0.8 1</ambient><diffuse>0.2 0.4 0.8 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="shelf_south_east">
+      <static>true</static>
+      <pose>3 -1.5 0.9 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>2.0 0.6 1.8</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>2.0 0.6 1.8</size></box></geometry>
+          <material><ambient>0.2 0.4 0.8 1</ambient><diffuse>0.2 0.4 0.8 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- Station A (pick-up) and station B (drop-off): flat marker pads, no collision. -->
+    <model name="station_a">
+      <static>true</static>
+      <pose>-6 -3.5 0.005 0 0 0</pose>
+      <link name="link">
+        <visual name="visual"><geometry><box><size>1.0 1.0 0.01</size></box></geometry>
+          <material><ambient>0.1 0.8 0.1 1</ambient><diffuse>0.1 0.8 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="station_b">
+      <static>true</static>
+      <pose>6 3.5 0.005 0 0 0</pose>
+      <link name="link">
+        <visual name="visual"><geometry><box><size>1.0 1.0 0.01</size></box></geometry>
+          <material><ambient>0.1 0.1 0.8 1</ambient><diffuse>0.1 0.1 0.8 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- Charging dock: a 0.5 m block with a pad on top. Docking precision is measured in block P2-4. -->
+    <model name="charging_dock">
+      <static>true</static>
+      <pose>-6.5 4.0 0.1 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.5 0.5 0.2</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.5 0.5 0.2</size></box></geometry>
+          <material><ambient>0.9 0.9 0.1 1</ambient><diffuse>0.9 0.9 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+  </world>
+</sdf>
