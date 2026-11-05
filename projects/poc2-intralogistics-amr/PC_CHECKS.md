@@ -273,3 +273,12 @@ pip install "rosbags==0.11.9" "numpy" "pyyaml" "pytest"
 4. Replay check, with slam_toolbox in the P2-5 gate: `ros2 bag play data/radish/intel_bag --clock`.
 
 Open on the PC: the licence line (Creative Commons Attribution, from the Radish site) must be quoted before the log appears in any public video.
+
+## B9 (FIX-B9)
+
+Checks that need the PC (Karthik runs them; the cloud sandbox has no Docker daemon and no desktop). Run from `projects/poc2-intralogistics-amr`. The Makefile is B4's; the targets below are the ones in its section.
+
+1. `make build` - expect the image to build. Watch for "Unable to locate package": that is the unverified apt package list (plan gotcha 14); report the exact name.
+2. `make test` - runs `colcon build` and `colcon test` for `amr_bringup` only. Expect "Summary: N packages finished" and `colcon test-result --verbose` with 0 errors and 0 failures. The mission and navigation tests are run with the command in `README.md` (section Test).
+3. `xhost +local:docker` (or let `make sim` run it) then `make sim` - expect Gazebo with the AMR in the warehouse world. In a second terminal: `docker compose -f ../poc-shared/docker-compose.yml run --rm amr ros2 topic hz /scan` shows a steady rate. Close the windows, then run `make xhost-off`; `make sim` does not undo the X11 access itself.
+4. After `build/poc-24h` is pushed, open the GitHub Actions run for `poc`: the `poc2` job (action-ros-ci in the `osrf/ros:jazzy-desktop-full-noble` container) should be green. Confirm that the tag `ros-tooling/action-ros-ci@v0.4` exists before the first run.
