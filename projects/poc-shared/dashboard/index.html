@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>POC dashboard</title>
+  <style>
+    :root {
+      --bg: #f6f7f9; --card: #ffffff; --ink: #1d2330; --muted: #5d6676; --line: #d9dee7;
+      --accent: #1f6feb; --ok: #1a7f37; --bad: #b42318;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0f1420; --card: #171e2d; --ink: #e6eaf2; --muted: #9aa4b5; --line: #2a3347;
+        --accent: #6ba6ff; --ok: #3fb950; --bad: #ff7b72;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0f1420; --card: #171e2d; --ink: #e6eaf2; --muted: #9aa4b5; --line: #2a3347;
+      --accent: #6ba6ff; --ok: #3fb950; --bad: #ff7b72;
+    }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+    main { max-width: 1040px; margin: 0 auto; padding: 16px; }
+    h1 { font-size: 1.4rem; margin: 8px 0 4px; }
+    h2 { font-size: 1.05rem; margin: 0 0 8px; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-top: 12px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
+    dt { color: var(--muted); }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); font-size: 0.85rem; }
+    .ok { color: var(--ok); } .bad { color: var(--bad); }
+    label { display: block; margin: 8px 0 4px; color: var(--muted); font-size: 0.9rem; }
+    input, textarea, select, button {
+      font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+      border-radius: 8px; padding: 8px 10px; width: 100%; box-sizing: border-box;
+    }
+    textarea { min-height: 88px; font-family: ui-monospace, monospace; }
+    button { background: var(--accent); color: #fff; border: none; cursor: pointer; margin-top: 10px; width: auto; padding: 8px 16px; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    a { color: var(--accent); }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.85rem; margin: 8px 0 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    td, th { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>POC dashboard</h1>
+  <p class="muted">Broker: <span id="broker" class="pill">checking</span> &nbsp; Updated: <span id="updated">never</span></p>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="robot-h">
+      <h2 id="robot-h">AMR (POC2) state</h2>
+      <dl id="robot"><dt>status</dt><dd>no state yet</dd></dl>
+    </section>
+
+    <section class="card" aria-labelledby="poc1-h">
+      <h2 id="poc1-h">OmniSort (POC1) state</h2>
+      <dl id="poc1"><dt>status</dt><dd>no state yet</dd></dl>
+    </section>
+
+    <section class="card" aria-labelledby="metrics-h">
+      <h2 id="metrics-h">Metrics</h2>
+      <table aria-describedby="metrics-h">
+        <thead><tr><th>source</th><th>trials</th><th>plan ok</th><th>execution ok</th><th>control Hz</th></tr></thead>
+        <tbody id="metrics"><tr><td colspan="5" class="muted">no metrics yet</td></tr></tbody>
+      </table>
+    </section>
+
+    <section class="card" aria-labelledby="links-h">
+      <h2 id="links-h">Open the tools</h2>
+      <p><a id="foxglove" href="#" target="_blank" rel="noopener">Foxglove (live ROS view)</a></p>
+      <p><a id="rerun" href="#" target="_blank" rel="noopener">rerun (recorded runs)</a></p>
+    </section>
+
+    <section class="card" aria-labelledby="poc1-order-h">
+      <h2 id="poc1-order-h">Send an OmniSort order</h2>
+      <form id="poc1-form">
+        <label for="order-text">Order in plain words</label>
+        <textarea id="order-text" maxlength="300" required>red parts to tray_a, reject damaged ones</textarea>
+        <button type="submit">Send order</button>
+      </form>
+      <pre id="poc1-result" class="muted"></pre>
+    </section>
+
+    <section class="card" aria-labelledby="amr-order-h">
+      <h2 id="amr-order-h">Send an AMR order</h2>
+      <form id="amr-form">
+        <label for="stations">Stations, one per line as x,y,theta (metres, metres, radians)</label>
+        <textarea id="stations">2.0,1.0,0
+5.0,1.0,0</textarea>
+        <button type="submit">Send AMR order</button>
+      </form>
+      <pre id="amr-result" class="muted"></pre>
+    </section>
+  </div>
+</main>
+
+<script>
+  "use strict";
+  // Every value from the server is written with textContent, never innerHTML.
+  const $ = (id) => document.getElementById(id);
+
+  function setRows(container, pairs) {
+    container.textContent = "";
+    for (const [key, value] of pairs) {
+      const dt = document.createElement("dt");
+      dt.textContent = key;
+      const dd = document.createElement("dd");
+      dd.textContent = value;
+      container.append(dt, dd);
+    }
+  }
+
+  function fmt(value) {
+    if (value === null || value === undefined) return "none";
+    if (typeof value === "number") return Number.isInteger(value) ? String(value) : value.toFixed(2);
+    if (Array.isArray(value)) return value.length ? value.join(", ") : "none";
+    if (typeof value === "object") return JSON.stringify(value);
+    return String(value);
+  }
+
+  async function getJson(url) {
+    const response = await fetch(url, { cache: "no-store" });
+    if (!response.ok) throw new Error(url + " answered " + response.status);
+    return response.json();
+  }
+
+  async function refresh() {
+    try {
+      const status = await getJson("/api/status");
+      const broker = $("broker");
+      broker.textContent = status.broker_connected ? "connected" : "not connected";
+      broker.className = "pill " + (status.broker_connected ? "ok" : "bad");
+
+      if (status.robot) {
+        const pairs = Object.entries(status.robot).map(([k, v]) => [k, fmt(v)]);
+        pairs.unshift(["connection", fmt(status.robot_connection)]);
+        setRows($("robot"), pairs);
+      } else {
+        setRows($("robot"), [["status", "no state yet"]]);
+      }
+
+      const poc1 = status.poc1_state;
+      setRows($("poc1"), poc1
+        ? [["status", fmt(poc1.status)], ["order", fmt(poc1.order_id)], ["sub-task", poc1.sub_task ? poc1.sub_task.pick + " to " + poc1.sub_task.place : "none"], ["retries", fmt(poc1.retries)]]
+        : [["status", "no state yet"]]);
+
+      const metrics = await getJson("/api/metrics");
+      const body = $("metrics");
+      body.textContent = "";
+      const sources = Object.entries(metrics.sources);
+      if (!sources.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 5;
+        cell.className = "muted";
+        cell.textContent = "no metrics yet";
+        row.append(cell);
+        body.append(row);
+      }
+      for (const [source, m] of sources) {
+        const row = document.createElement("tr");
+        for (const value of [source, fmt(m.trials), pct(m.plan_success_rate), pct(m.execution_success_rate), fmt(m.control_hz)]) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.append(cell);
+        }
+        body.append(row);
+      }
+      $("updated").textContent = new Date().toLocaleTimeString();
+    } catch (error) {
+      $("updated").textContent = "failed: " + error.message;
+    }
+  }
+
+  function pct(value) {
+    return typeof value === "number" ? Math.round(value * 100) + " %" : "none";
+  }
+
+  async function loadConfig() {
+    const config = await getJson("/api/config");
+    $("foxglove").href = config.links.foxglove;
+    $("foxglove").textContent = "Foxglove (live ROS view): " + config.links.foxglove;
+    $("rerun").href = config.links.rerun;
+    $("rerun").textContent = "rerun (recorded runs): " + config.links.rerun;
+  }
+
+  async function post(url, body, output) {
+    output.textContent = "sending...";
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json().catch(() => ({}));
+    output.textContent = response.ok ? JSON.stringify(data, null, 2) : "not sent: " + JSON.stringify(data.detail || data);
+  }
+
+  $("poc1-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    post("/api/orders", { text: $("order-text").value.trim() }, $("poc1-result"));
+  });
+
+  $("amr-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const stations = $("stations").value.split("\n").map((line) => line.trim()).filter(Boolean).map((line) => {
+      const [x, y, theta = "0"] = line.split(",").map((part) => Number(part.trim()));
+      return { x, y, theta };
+    });
+    post("/api/amr/orders", { stations }, $("amr-result"));
+  });
+
+  loadConfig().catch((error) => { $("updated").textContent = "config failed: " + error.message; });
+  refresh();
+  setInterval(refresh, 2000);
+</script>
+</body>
+</html>

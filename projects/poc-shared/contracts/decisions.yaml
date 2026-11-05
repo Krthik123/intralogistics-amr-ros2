@@ -85,3 +85,12 @@ p2_6_dashboard_robot_state: [position, battery_percent, action_status, errors] #
 
 # J1: which side moves first at the arm station hand-off.
 j1_hand_off_order: amr_docks_then_sends_order # one of: amr_docks_then_sends_order, arm_ready_then_amr_sends.
+
+# B6 (coder's defaults, not a Karthik decision): identity and links of the VDA 5050 bridge and the dashboard.
+b6_bridge_and_dashboard:
+  manufacturer: OmniSortLab # text, the VDA 5050 manufacturer name in every topic and message. One topic word: no "/", "+" or "#".
+  serial_number: amr-01 # text, the robot serial number in every topic and message. One topic word: no "/", "+" or "#".
+  state_interval_s: 1.0 # seconds between two state messages the bridge publishes (1.0 = once a second).
+  dashboard_port: 8000 # TCP port the FastAPI dashboard listens on (uvicorn).
+  foxglove_url: ws://localhost:8765 # WebSocket address the Foxglove link opens; 8765 is the foxglove_bridge default port.
+  rerun_url: http://localhost:9090 # address of the rerun web viewer; 9090 is its default web port.

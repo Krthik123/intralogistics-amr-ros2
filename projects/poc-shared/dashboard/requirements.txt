@@ -1,0 +1,5 @@
+# Runtime pins for the dashboard and the bridge's MQTT link (card B6). Install with: pip install -r requirements.txt
+fastapi==0.162.0
+uvicorn==0.54.0
+paho-mqtt==2.2.0
+PyYAML==6.0.3
