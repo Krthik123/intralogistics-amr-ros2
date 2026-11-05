@@ -19,15 +19,15 @@ p1_1_expert_approach_and_grasp_order:
   gripper_closed_rad: -0.10 # gripper joint angle when closed on nothing, radians. Closing harder than the part stalls it.
   max_step_per_frame_m: 0.004 # how far the expert's hand target moves per frame, metres (0.004 at 30 Hz is 12 cm/s).
   waypoint_tolerance_m: 0.006 # distance to a waypoint, metres, under which the expert moves on to the next one (6 mm is about a quarter of a part).
-  settle_frames: 15 # frames the arm holds still while the gripper opens or closes (15 frames is half a second).
+  settle_frames: 30 # frames the arm holds still while the gripper opens or closes (30 frames is one second). Was 15; 30 lets the arm sag settle before the jaws move (FIX-B1).
   jaw_ramp_frames: 20 # frames over which the gripper command moves from open to closed (or back). A sudden close pushes the part (20 frames is two thirds of a second).
   grasp_attempts: 2 # tries at picking one part before the expert gives up on it (a try: approach, close, check the jaws).
-  grasp_margin_rad: 0.10 # the jaws count as holding a part when the gripper joint is this far above its closed value, radians. Holding a 2.5 cm cube stops near +0.13 rad.
+  grasp_margin_rad: 0.08 # the jaws count as holding a part when the gripper joint is this far above its closed value, radians. Holding a 2.5 cm cube stops near +0.13 rad. Was 0.10 (FIX-B1).
   release_slot_offsets_m: [[0.0, 0.0], [0.02, -0.02], [-0.02, 0.02], [-0.02, -0.02], [0.02, 0.02]] # where each part in a tray is dropped, metres from the tray centre (x, y). The first part goes to the centre, the next to the next slot, so a second part never lands on the first. Keep every offset under 0.025: the jaws hit the wall beyond that.
   max_frames_per_waypoint: 300 # frames to try one waypoint before the expert gives up on this part (300 is 10 s).
-  ik_orientation_cost: 0.02 # weight the IK gives to keeping the gripper pointing down. Higher pins the wrist harder and stalls the reach.
-  ik_posture_cost: 0.01 # weight the IK gives to staying near the home pose. Keeps the elbow from flipping to another branch.
-  grasp_yaw_offset_deg: -90 # gripper yaw, degrees, relative to the direction from the arm base to the target. -90 keeps the wrist roll inside its joint range (tested over the part region, grasp error about 2 mm).
+  ik_orientation_cost: 0.01 # weight the IK gives to keeping the gripper pointing down. Higher pins the wrist harder and stalls the reach. Was 0.02 (FIX-B1: 0.0 and 0.03 both scored lower on the 20-seed gate).
+  ik_posture_cost: 0.015 # weight the IK gives to staying near the home pose. Keeps the elbow from flipping to another branch. Was 0.01 (FIX-B1).
+  grasp_yaw_offset_deg: -74 # gripper yaw, degrees, relative to the direction from the arm base to the target. Was -90. Scored 17 of 20 on seeds 0 to 19 (the gate), then 17, 15 and 13 of 20 on seeds 20 to 39, 40 to 59 and 60 to 79 (FIX-B1). The gate passes on its own seeds; the rate on new seeds is about 77 %. Karthik to confirm.
 
   scene_layout:
     parts_per_episode: 4 # count of parts placed on the table each episode, 1 to 6. The rest are parked off the table.

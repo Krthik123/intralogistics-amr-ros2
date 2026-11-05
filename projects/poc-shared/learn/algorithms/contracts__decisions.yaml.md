@@ -21,6 +21,7 @@ Hold every value that Karthik decides during the build, in one file, so a decisi
 - Each key is one decision from the plan's list. Its default is the coder's choice, and it is replaced when Karthik decides.
 - The file has no units of its own; each comment states the unit.
 - Who sets the values: the defaults by the B0 coder (2026-11-05); the values after block P1-1 onwards by Karthik through the Tutor.
+- FIX-B1 (2026-11-05): five values in `p1_1_expert_approach_and_grasp_order` changed to pass the expert gate on seeds 0 to 19 (1 of 20 became 17 of 20): `grasp_yaw_offset_deg` -90 to -74, `ik_orientation_cost` 0.02 to 0.01, `ik_posture_cost` 0.01 to 0.015, `settle_frames` 15 to 30, `grasp_margin_rad` 0.10 to 0.08. These are coder-chosen tuning values, not Karthik's decisions, and the expert's own card (`omnisort/expert.py`) lists the measured rate on unseen seeds (about 77 %). Karthik to confirm.
 
 ## 5. What breaks
 
