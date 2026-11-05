@@ -32,6 +32,16 @@ p1_5_retry_rule:
   max_retries: 2 # count of re-plan and retry attempts after the first try, per order.
   failed_placement: part_not_in_target_tray_after_release # one of: part_not_in_target_tray_after_release, part_not_in_any_tray_after_release.
 
+# P1-6 (stretch): how SmolVLA is fine-tuned on the same dataset in the Colab T4 notebook.
+# Default chosen by the coder (card B12); Karthik has not decided these yet.
+p1_6_smolvla_finetune:
+  base_model: lerobot/smolvla_base # Hugging Face Hub id of the pretrained SmolVLA starting weights (about 450 million parameters).
+  batch_size: 4 # samples per gradient step. 4 is the plan's value for a free Colab T4 with a frozen vision encoder.
+  steps: 10000 # total gradient steps. Each step is one batch update; the T4 time per step is untested.
+  freeze_vision_encoder: true # true: the image encoder keeps its pretrained weights and only the action expert learns. Saves GPU memory.
+  save_every_steps: 2000 # checkpoint interval in steps; the watcher uploads each new checkpoint to the Hub.
+  gate_language_orders: 3 # how many different order texts the trained policy must sort correctly (P1-6 gate).
+
 # P2-2: which sensors the EKF (extended Kalman filter, the position estimator) fuses.
 p2_2_ekf_fuses: [wheel_odometry, imu] # one or more of: wheel_odometry, imu.
 
