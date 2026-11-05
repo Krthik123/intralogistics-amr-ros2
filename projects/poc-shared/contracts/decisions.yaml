@@ -8,9 +8,39 @@
 
 # P1-1: how the scripted expert moves to a part and in what order it picks parts.
 p1_1_expert_approach_and_grasp_order:
-  approach: top_down # one of: top_down, side. Direction the gripper comes in from.
+  approach: top_down # one of: top_down, side. Direction the gripper comes in from. Only top_down is built: side does not fit this arm in this layout, so side raises an error.
   grasp_order: nearest_first # one of: nearest_first, left_to_right. Which part is picked first.
   approach_height_m: 0.10 # metres above the part where the gripper stops before it descends.
+  routing: # where the expert sorts each part type. Keys are PART_TYPES, values are DESTINATIONS.
+    red: tray_a # the demo order: red parts to tray A.
+    blue: tray_b # the demo order: blue parts to tray B.
+    damaged: reject # the demo order: damaged parts to the reject bin.
+  gripper_open_rad: 1.2 # gripper joint angle when open, radians (the joint allows -0.17 to 1.75).
+  gripper_closed_rad: -0.10 # gripper joint angle when closed on nothing, radians. Closing harder than the part stalls it.
+  max_step_per_frame_m: 0.004 # how far the expert's hand target moves per frame, metres (0.004 at 30 Hz is 12 cm/s).
+  waypoint_tolerance_m: 0.006 # distance to a waypoint, metres, under which the expert moves on to the next one (6 mm is about a quarter of a part).
+  settle_frames: 15 # frames the arm holds still while the gripper opens or closes (15 frames is half a second).
+  jaw_ramp_frames: 20 # frames over which the gripper command moves from open to closed (or back). A sudden close pushes the part (20 frames is two thirds of a second).
+  grasp_attempts: 2 # tries at picking one part before the expert gives up on it (a try: approach, close, check the jaws).
+  grasp_margin_rad: 0.10 # the jaws count as holding a part when the gripper joint is this far above its closed value, radians. Holding a 2.5 cm cube stops near +0.13 rad.
+  release_slot_offsets_m: [[0.0, 0.0], [0.02, -0.02], [-0.02, 0.02], [-0.02, -0.02], [0.02, 0.02]] # where each part in a tray is dropped, metres from the tray centre (x, y). The first part goes to the centre, the next to the next slot, so a second part never lands on the first. Keep every offset under 0.025: the jaws hit the wall beyond that.
+  max_frames_per_waypoint: 300 # frames to try one waypoint before the expert gives up on this part (300 is 10 s).
+  ik_orientation_cost: 0.02 # weight the IK gives to keeping the gripper pointing down. Higher pins the wrist harder and stalls the reach.
+  ik_posture_cost: 0.01 # weight the IK gives to staying near the home pose. Keeps the elbow from flipping to another branch.
+  grasp_yaw_offset_deg: -90 # gripper yaw, degrees, relative to the direction from the arm base to the target. -90 keeps the wrist roll inside its joint range (tested over the part region, grasp error about 2 mm).
+
+  scene_layout:
+    parts_per_episode: 4 # count of parts placed on the table each episode, 1 to 6. The rest are parked off the table.
+    part_x_range_m: [0.22, 0.30] # metres from the arm base, the x range where parts may start. Must lie inside the table.
+    part_y_range_m: [-0.09, 0.09] # metres from the arm base sideways, the y range where parts may start.
+    min_part_gap_m: 0.075 # metres between the centres of any two parts at the start. The open jaws span about 6 cm, so 7.5 cm keeps a neighbour out of the grasp.
+
+  sensor_noise: # noise added to what the policy sees (observations). The expert controls the arm from the true state.
+    joint_angle_std_rad: 0.005 # standard deviation of Gaussian noise on each joint reading, radians (0.005 is about 0.3 degrees).
+    image_pixel_std: 3.0 # standard deviation of Gaussian noise on every camera pixel, grey levels out of 255.
+
+  simulation:
+    physics_substeps_per_frame: 10 # physics steps per 1/30 s frame. The physics step becomes 1/(30 x this) s, which is 0.0033 s here.
 
 # P1-2: how many expert episodes to record and which cameras record them.
 p1_2_episodes_and_camera_views:
