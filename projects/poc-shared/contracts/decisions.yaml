@@ -40,6 +40,7 @@ p2_3_slow_and_stop_zones:
   slow_distance_m: 1.5 # metres from the robot where it slows down.
   stop_distance_m: 0.5 # metres from the robot where it stops.
   zone_shape: front_rectangle # one of: front_rectangle, front_wedge. Shape of the zone in front of the robot.
+  speed_zone_limit_percent: 30 # percent of the robot's maximum speed allowed inside a speed zone on the warehouse floor (0 to 100). Coder default (B11), not a Karthik decision yet.
 
 # P2-4: what the mission does when a goal (a drive to a station) fails.
 p2_4_mission_retry_rule:

@@ -1,0 +1,296 @@
+# Nav2 parameters for the AMR (ROS 2 Jazzy). Planner: Smac 2D. Controller: MPPI.
+# Every top-level key below is the name of one ROS 2 node. nav.launch.py starts each node with
+# its own block from this file (use_sim_time is set in the launch file, not here).
+# Values marked "coder default" are not Karthik decisions; they are tuned in block P2-3 by measurement.
+# Units: metres, radians, seconds, m/s, rad/s unless the line says otherwise.
+
+# ---- Behaviour tree navigator: owns the "go to pose" mission step ----------------------
+bt_navigator:
+  ros__parameters:
+    global_frame: map
+    robot_base_frame: base_link
+    odom_topic: /odom
+    bt_loop_duration: 10              # milliseconds between behaviour tree ticks
+    default_server_timeout: 20        # seconds to wait for an action server to answer
+    wait_for_service_timeout: 1000    # milliseconds
+    navigators: ["NavigateToPose", "NavigateThroughPoses"]
+    NavigateToPose:
+      plugin: "nav2_bt_navigator::NavigateToPoseNavigator"
+    NavigateThroughPoses:
+      plugin: "nav2_bt_navigator::NavigateThroughPosesNavigator"
+
+# ---- Planner server: global path from the start to the goal (Smac 2D) ------------------
+planner_server:
+  ros__parameters:
+    expected_planner_frequency: 20.0  # Hz, how often a new path may be planned
+    planner_plugins: ["GridBased"]
+    GridBased:
+      plugin: "nav2_smac_planner::SmacPlanner2D"  # Jazzy uses "::" (Iron and older used "/")
+      tolerance: 0.125                # metres between the requested goal and the path end
+      downsample_costmap: false
+      downsampling_factor: 1
+      allow_unknown: true             # may plan through cells the map has not seen yet
+      max_iterations: 1000000         # search steps before giving up; -1 disables the limit
+      max_on_approach_iterations: 1000
+      terminal_checking_interval: 5000
+      max_planning_time: 2.0          # seconds
+      cost_travel_multiplier: 2.0     # higher = keep farther from costly cells
+      use_final_approach_orientation: false
+      smoother:
+        max_iterations: 1000
+        w_smooth: 0.3                 # weight that makes the path smoother
+        w_data: 0.2                   # weight that keeps the path near the original
+        tolerance: 1.0e-10
+        do_refinement: true
+        refinement_num: 2
+
+# ---- Controller server: follows the path with MPPI, outputs cmd_vel_nav ----------------
+controller_server:
+  ros__parameters:
+    controller_frequency: 20.0        # Hz; must match model_dt below (1 / 20 = 0.05 s)
+    odom_topic: /odom
+    speed_limit_topic: "speed_limit"  # from the speed filter (keepout/speed masks); verify on PC
+    progress_checker_plugins: ["progress_checker"]
+    goal_checker_plugins: ["general_goal_checker"]
+    controller_plugins: ["FollowPath"]
+    progress_checker:
+      plugin: "nav2_controller::SimpleProgressChecker"
+      required_movement_radius: 0.5   # metres the robot must move in movement_time_allowance
+      movement_time_allowance: 10.0   # seconds; otherwise the goal counts as stuck
+    general_goal_checker:
+      plugin: "nav2_controller::SimpleGoalChecker"
+      xy_goal_tolerance: 0.25         # metres: close enough in position
+      yaw_goal_tolerance: 0.25        # radians: close enough in heading
+      stateful: true
+    FollowPath:
+      plugin: "nav2_mppi_controller::MPPIController"
+      time_steps: 56                  # steps predicted into the future per sample
+      model_dt: 0.05                  # seconds per predicted step (matches controller_frequency)
+      batch_size: 2000                # random speed sequences sampled per cycle (plan: about 2,000)
+      iteration_count: 1
+      motion_model: "DiffDrive"       # a two-wheel robot: no sideways speed
+      vx_std: 0.2                     # m/s spread of the random forward speed samples
+      vy_std: 0.2                     # unused by DiffDrive; kept at the Nav2 default
+      wz_std: 0.4                     # rad/s spread of the random turning samples
+      vx_max: 0.5                     # m/s forward limit
+      vx_min: -0.35                   # m/s reverse limit
+      vy_max: 0.5
+      wz_max: 1.9                     # rad/s turning limit
+      ax_max: 3.0                     # m/s^2 acceleration limit
+      ax_min: -3.0
+      ay_max: 3.0
+      ay_min: -3.0
+      az_max: 3.5
+      temperature: 0.3                # softmax temperature: how sharply the best samples win
+      gamma: 0.015                    # weight that keeps the command near the last command
+      visualize: false
+      regenerate_noises: false
+      ConstraintCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 4.0
+      GoalCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        threshold_to_consider: 1.4
+      GoalAngleCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 3.0
+        threshold_to_consider: 0.5
+      PreferForwardCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+      CostCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 3.81
+        critical_cost: 300.0
+        consider_footprint: false
+        collision_cost: 1000000.0
+        near_collision_cost: 253.0
+        trajectory_point_step: 2
+      PathAlignCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 10.0
+        max_path_occupancy_ratio: 0.07
+        trajectory_point_step: 4
+        threshold_to_consider: 0.5
+        offset_from_furthest: 20
+        use_path_orientations: false
+      PathFollowCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        offset_from_furthest: 5
+        threshold_to_consider: 1.4
+      PathAngleCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 2.2
+        offset_from_furthest: 4
+        threshold_to_consider: 0.5
+        max_angle_to_furthest: 1.0
+        mode: 0
+
+# ---- Behaviour server: recovery actions (spin, back up, wait) ---------------------------
+behavior_server:
+  ros__parameters:
+    local_costmap_topic: local_costmap/costmap_raw
+    global_costmap_topic: global_costmap/costmap_raw
+    local_footprint_topic: local_costmap/published_footprint
+    global_footprint_topic: global_costmap/published_footprint
+    cycle_frequency: 10.0
+    behavior_plugins: ["spin", "backup", "drive_on_heading", "wait"]
+    spin:
+      plugin: "nav2_behaviors::Spin"
+    backup:
+      plugin: "nav2_behaviors::BackUp"
+    drive_on_heading:
+      plugin: "nav2_behaviors::DriveOnHeading"
+    wait:
+      plugin: "nav2_behaviors::Wait"
+    global_frame: odom
+    robot_base_frame: base_link
+    transform_tolerance: 0.1
+    simulate_ahead_time: 2.0
+    max_rotational_vel: 1.0
+    min_rotational_vel: 0.4
+    rotational_acc_lim: 3.2
+
+# ---- Velocity smoother: limits how fast the speed command may change --------------------
+velocity_smoother:
+  ros__parameters:
+    smoothing_frequency: 20.0
+    scale_velocities: false
+    feedback: "OPEN_LOOP"
+    max_velocity: [0.5, 0.0, 1.0]     # [vx m/s, vy m/s, wz rad/s]
+    min_velocity: [-0.35, 0.0, -1.0]
+    max_accel: [2.5, 0.0, 3.2]        # [m/s^2, 0, rad/s^2]
+    max_decel: [-2.5, 0.0, -3.2]
+    odom_topic: "odom"
+    odom_duration: 0.1
+    deadband_velocity: [0.0, 0.0, 0.0]
+    velocity_timeout: 1.0             # seconds without a command before the robot is told to stop
+    cmd_vel_in_topic: "cmd_vel_nav"   # from the controller
+    cmd_vel_out_topic: "cmd_vel_smoothed"  # to the Collision Monitor (collision_monitor.yaml)
+    speed_limit_topic: "speed_limit"
+
+# ---- Local costmap: a small rolling grid around the robot for obstacle avoidance --------
+local_costmap:
+  ros__parameters:
+    update_frequency: 5.0
+    publish_frequency: 2.0
+    global_frame: odom
+    robot_base_frame: base_link
+    rolling_window: true
+    width: 3                          # metres
+    height: 3
+    resolution: 0.05                  # metres per cell
+    robot_radius: 0.2                 # metres; the footprint is a circle this size
+    plugins: ["obstacle_layer", "inflation_layer"]
+    obstacle_layer:
+      plugin: "nav2_costmap_2d::ObstacleLayer"
+      enabled: true
+      observation_sources: ["scan"]
+      scan:
+        topic: /scan
+        max_obstacle_height: 2.0
+        clearing: true
+        marking: true
+        data_type: "LaserScan"
+        raytrace_max_range: 3.0
+        raytrace_min_range: 0.0
+        obstacle_max_range: 2.5
+        obstacle_min_range: 0.0
+    inflation_layer:
+      plugin: "nav2_costmap_2d::InflationLayer"
+      cost_scaling_factor: 3.0        # how fast the cost falls off with distance
+      inflation_radius: 0.55          # metres; costs spread this far from each obstacle
+
+# ---- Global costmap: the whole map, with the keepout and speed filters ------------------
+global_costmap:
+  ros__parameters:
+    update_frequency: 1.0
+    publish_frequency: 1.0
+    global_frame: map
+    robot_base_frame: base_link
+    rolling_window: false
+    resolution: 0.05
+    robot_radius: 0.2
+    track_unknown_space: true
+    plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
+    filters: ["keepout_filter", "speed_filter"]
+    static_layer:
+      plugin: "nav2_costmap_2d::StaticLayer"
+      map_subscribe_transient_local: true
+    obstacle_layer:
+      plugin: "nav2_costmap_2d::ObstacleLayer"
+      enabled: true
+      observation_sources: ["scan"]
+      scan:
+        topic: /scan
+        max_obstacle_height: 2.0
+        clearing: true
+        marking: true
+        data_type: "LaserScan"
+        raytrace_max_range: 3.0
+        raytrace_min_range: 0.0
+        obstacle_max_range: 2.5
+        obstacle_min_range: 0.0
+    inflation_layer:
+      plugin: "nav2_costmap_2d::InflationLayer"
+      cost_scaling_factor: 3.0
+      inflation_radius: 0.55
+    keepout_filter:
+      plugin: "nav2_costmap_2d::KeepoutFilter"
+      enabled: true
+      filter_info_topic: "costmap_filter_info"   # published by costmap_filter_info_server
+    speed_filter:
+      plugin: "nav2_costmap_2d::SpeedFilter"
+      enabled: true
+      filter_info_topic: "speed_filter_info"     # published by speed_filter_info_server
+      speed_limit_topic: "speed_limit"
+
+# ---- Keepout and speed masks: one info server and one map server for each filter -------
+costmap_filter_info_server:            # keepout filter
+  ros__parameters:
+    type: 0                           # 0 = keepout (black cells in the mask are forbidden)
+    filter_info_topic: "costmap_filter_info"
+    mask_topic: "keepout_filter_mask"
+    base: 0.0                         # filter value = base + multiplier * mask value
+    multiplier: 1.0
+
+speed_filter_info_server:              # speed filter
+  ros__parameters:
+    type: 1                           # 1 = speed limit as a percent of the maximum speed
+    filter_info_topic: "speed_filter_info"
+    mask_topic: "speed_filter_mask"
+    base: 0.0
+    multiplier: 1.0                   # mask value 30 means 30 percent (maps/make_filter_masks.py)
+
+map_server_keepout:                    # serves maps/keepout_mask.yaml
+  ros__parameters:
+    yaml_filename: "keepout_mask.yaml"  # nav.launch.py replaces this with the full path
+    topic_name: "keepout_filter_mask"
+    frame_id: "map"
+
+map_server_speed:                      # serves maps/speed_mask.yaml
+  ros__parameters:
+    yaml_filename: "speed_mask.yaml"
+    topic_name: "speed_filter_mask"
+    frame_id: "map"
+
+# ---- Lifecycle managers: start the nodes above in order, and keep them alive ------------
+lifecycle_manager_navigation:
+  ros__parameters:
+    autostart: true
+    node_names: ["controller_server", "planner_server", "behavior_server", "bt_navigator", "velocity_smoother", "collision_monitor"]
+
+lifecycle_manager_filters:
+  ros__parameters:
+    autostart: true
+    node_names: ["map_server_keepout", "map_server_speed", "costmap_filter_info_server", "speed_filter_info_server"]

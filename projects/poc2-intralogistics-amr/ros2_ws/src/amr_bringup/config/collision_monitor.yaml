@@ -1,0 +1,39 @@
+# Collision Monitor parameters (Nav2 Collision Monitor node, ROS 2 Jazzy).
+# This file holds the static part. The two zone point lists (PolygonSlow, PolygonStop) are
+# NOT written here: nav.launch.py computes them from projects/poc-shared/contracts/decisions.yaml
+# (key p2_3_slow_and_stop_zones) and puts them over this file at start-up, so a decision
+# changes the robot with no rebuild.
+collision_monitor:
+  ros__parameters:
+    base_frame_id: "base_link"
+    odom_frame_id: "odom"
+    cmd_vel_in_topic: "cmd_vel_smoothed"  # input: from the velocity smoother
+    cmd_vel_out_topic: "cmd_vel"          # output: to the robot
+    state_topic: "collision_monitor_state"
+    transform_tolerance: 0.2              # seconds of allowed transform age
+    source_timeout: 1.0                   # seconds: a scan older than this counts as missing
+    base_shift_correction: True
+    stop_pub_timeout: 2.0                 # seconds of zero speed published after a stop
+    # Names of the zones. Each name needs its own block below with a matching type and action.
+    polygons: ["PolygonStop", "PolygonSlow"]
+    PolygonStop:
+      type: "polygon"
+      action_type: "stop"                 # robot stops when enough scan points are inside
+      min_points: 4                       # scan points needed inside the zone to trigger
+      visualize: True
+      polygon_pub_topic: "polygon_stop"
+      observation_sources: ["scan"]
+    PolygonSlow:
+      type: "polygon"
+      action_type: "slowdown"             # robot keeps moving, slower
+      min_points: 4
+      visualize: True
+      polygon_pub_topic: "polygon_slow"
+      slowdown_ratio: 0.4                 # speed becomes 40 % of the commanded speed (coder default)
+      observation_sources: ["scan"]
+    scan:
+      type: "scan"
+      topic: "scan"
+      min_height: 0.15                    # metres: ignore returns below this height (floor)
+      max_height: 2.0                     # metres: ignore returns above this height
+      enabled: True
