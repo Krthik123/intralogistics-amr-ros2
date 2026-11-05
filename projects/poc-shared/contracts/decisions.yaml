@@ -108,3 +108,15 @@ b6_bridge_and_dashboard:
   dashboard_port: 8000 # TCP port the FastAPI dashboard listens on (uvicorn).
   foxglove_url: ws://localhost:8765 # WebSocket address the Foxglove link opens; 8765 is the foxglove_bridge default port.
   rerun_url: http://localhost:9090 # address of the rerun web viewer; 9090 is its default web port.
+
+# B8 real-data settings. These are coder defaults, not Karthik decisions. The real-data scripts
+# (omnisort/realdata.py, omnisort/detector.py, evals/eval_realdata.py, tools/radish_to_bag.py) read them.
+b8_real_data_settings:
+  hf_dataset_repo: lerobot/svla_so101_pickplace # Hugging Face dataset id for real SO-101 camera frames (Apache-2.0).
+  hf_camera_for_overhead: observation.images.up # dataset camera key used as the overhead view (the dataset has up and side, 480x640).
+  sample_frames: 5 # frames the download smoke test decodes and prints.
+  vlm_endpoint: http://127.0.0.1:8080/v1/chat/completions # OpenAI-compatible llama.cpp server from ~/local-llm/start.sh vision.
+  vlm_timeout_s: 120 # seconds to wait for one answer from the VLM before the call fails.
+  vlm_max_tokens: 128 # cap on tokens in one VLM answer.
+  vlm_image_side_px: 384 # overhead frame is squeezed to this square before it is sent to the VLM.
+  radish_intel_log_url: https://ais.informatik.uni-freiburg.de/slamevaluation/datasets/intel.clf # Intel Research Lab CARMEN log; URL taken from the cartographer_ros converter script, unverified on the PC.
