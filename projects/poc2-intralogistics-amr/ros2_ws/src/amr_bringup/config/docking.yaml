@@ -1,0 +1,29 @@
+# Docking server settings for opennav_docking (Nav2 Jazzy). Loaded by the Nav2 docking server at launch.
+# Key names follow the opennav_docking parameter layout as I understand it; NOT yet checked against
+# the package's own params file on the PC (the source page could not be read during the build).
+# The PC check in PC_CHECKS.md (B5) runs the launch and confirms every key is accepted.
+# Units: metres, radians, seconds. The dock pose is in the map frame.
+docking_server:
+  ros__parameters:
+    base_frame: base_link
+    fixed_frame: odom
+    controller_frequency: 50.0 # Hz, how often the docking controller runs
+    initial_perception_timeout: 5.0 # s to find the dock before giving up
+    wait_charge_timeout: 5.0 # s to wait for the charger to start charging
+    dock_approach_timeout: 30.0 # s allowed for the final approach
+    max_retries: 3 # the docking server's own retries; the mission's retry rule (P2-4) is separate
+    dock_backwards: false
+    dock_prestaging_tolerance: 0.5 # m, how close to the staging pose counts as arrived
+    dock_plugins: ["simple_charging_dock"]
+    docks: ["charger_1"]
+    charger_1:
+      type: "simple_charging_dock"
+      frame: map
+      pose: [6.0, 0.0, 0.0] # placeholder charger x (m), y (m), yaw (rad); set on the PC
+    simple_charging_dock:
+      plugin: "opennav_docking::SimpleChargingDock"
+      docking_threshold: 0.05 # m, how close the robot must be to the charger to count as docked
+      staging_x_offset: -0.7 # m, staging pose sits this far in front of the charger
+      staging_yaw_offset: 0.0 # rad
+      use_stall_detection: false
+      use_battery_status: false
