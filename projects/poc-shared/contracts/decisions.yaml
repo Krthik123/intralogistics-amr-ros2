@@ -16,6 +16,8 @@ p1_1_expert_approach_and_grasp_order:
 p1_2_episodes_and_camera_views:
   episodes: 150 # count of expert episodes in the dataset.
   cameras: [overhead, wrist] # camera names from CAMERA_NAMES in contracts/poc1_types.py.
+  keep_only_successful: true # true: an expert episode that does not put every part in its tray is thrown away and redone with the next seed. false: keep every episode.
+  max_attempts: 300 # count of expert tries (kept or thrown away) before recording stops, so a broken expert cannot loop forever.
 
 # P1-3: the success bar for the trained policy in the eval.
 p1_3_success_threshold:
