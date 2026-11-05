@@ -54,3 +54,15 @@ p2_6_dashboard_robot_state: [position, battery_percent, action_status, errors] #
 
 # J1: which side moves first at the arm station hand-off.
 j1_hand_off_order: amr_docks_then_sends_order # one of: amr_docks_then_sends_order, arm_ready_then_amr_sends.
+
+# B8 real-data settings. These are coder defaults, not Karthik decisions. The real-data scripts
+# (omnisort/realdata.py, omnisort/detector.py, evals/eval_realdata.py, tools/radish_to_bag.py) read them.
+b8_real_data_settings:
+  hf_dataset_repo: lerobot/svla_so101_pickplace # Hugging Face dataset id for real SO-101 camera frames (Apache-2.0).
+  hf_camera_for_overhead: observation.images.up # dataset camera key used as the overhead view (the dataset has up and side, 480x640).
+  sample_frames: 5 # frames the download smoke test decodes and prints.
+  vlm_endpoint: http://127.0.0.1:8080/v1/chat/completions # OpenAI-compatible llama.cpp server from ~/local-llm/start.sh vision.
+  vlm_timeout_s: 120 # seconds to wait for one answer from the VLM before the call fails.
+  vlm_max_tokens: 128 # cap on tokens in one VLM answer.
+  vlm_image_side_px: 384 # overhead frame is squeezed to this square before it is sent to the VLM.
+  radish_intel_log_url: https://ais.informatik.uni-freiburg.de/slamevaluation/datasets/intel.clf # Intel Research Lab CARMEN log; URL taken from the cartographer_ros converter script, unverified on the PC.
