@@ -36,6 +36,7 @@ EXPECTED_DECISIONS = {
     "p2_5_real_log",
     "p2_6_dashboard_robot_state",
     "j1_hand_off_order",
+    "b6_bridge_and_dashboard",  # coder defaults added by card B6 (identity, ports, links)
 }
 
 CARD_SECTIONS = """
