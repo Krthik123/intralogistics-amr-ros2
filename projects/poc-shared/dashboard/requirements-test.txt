@@ -1,0 +1,5 @@
+# Test pins (card B6): run the tests with python -m pytest from projects/poc-shared.
+-r requirements.txt
+jsonschema==4.26.0
+httpx2==2.16.0  # FastAPI TestClient; Starlette asks for httpx2 instead of httpx
+pytest==9.2.0

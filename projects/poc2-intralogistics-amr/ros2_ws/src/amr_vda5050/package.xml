@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>amr_vda5050</name>
+  <version>0.1.0</version>
+  <description>VDA 5050 3.0.0 order and state bridge over MQTT for the POC2 AMR.</description>
+  <maintainer email="karthik@example.invalid">Karthik</maintainer>
+  <license>Proprietary</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>nav2_simple_commander</exec_depend>
+  <!-- rosdep key for paho-mqtt is unverified on Jazzy: check with `rosdep resolve python3-paho-mqtt` on the PC -->
+  <exec_depend>python3-paho-mqtt</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
