@@ -31,6 +31,16 @@ p1_4_real_frame_scoring:
 p1_5_retry_rule:
   max_retries: 2 # count of re-plan and retry attempts after the first try, per order.
   failed_placement: part_not_in_target_tray_after_release # one of: part_not_in_target_tray_after_release, part_not_in_any_tray_after_release.
+  # Settings for the planner and eval (card B7). Not Karthik's decisions: the coder chose these defaults.
+  # They sit here, under the retry rule, so the file keeps one key per decision area (test_contracts.py).
+  planner_endpoint_url: http://127.0.0.1:8080/v1 # base URL of the local OpenAI-compatible llama.cpp server (Qwen vision model, started by ~/local-llm/start.sh vision).
+  planner_model_name: qwen-vision # model name sent with each request; llama.cpp serves the one model it has loaded.
+  planner_image_side_px: 384 # the overhead image is resized to this many pixels square before it is sent, to keep each planner call fast.
+  planner_max_tokens: 128 # the most tokens the planner may write for one plan.
+  planner_temperature: 0.0 # randomness of the planner: 0 means the same answer for the same input.
+  planner_timeout_s: 120 # seconds to wait for one planner call before it counts as a failed plan.
+  eval_trials: 20 # orders run by evals/eval_loop.py when --trials is not given.
+  eval_inject_drop_trials: 5 # how many of those trials drop one part on purpose, to test the retry.
 
 # P2-2: which sensors the EKF (extended Kalman filter, the position estimator) fuses.
 p2_2_ekf_fuses: [wheel_odometry, imu] # one or more of: wheel_odometry, imu.
