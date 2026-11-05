@@ -1,0 +1,16 @@
+# POC2 mission: which dock to use, how many full runs to make, and where the stations are.
+# Read by amr_mission/mission_logic.py:load_mission_config.
+# Units: metres for x and y, radians for yaw, all in the map frame.
+# The station coordinates are placeholders until the depot map is saved (block P2-2);
+# set them on the PC and keep the dock pose in amr_bringup/config/docking.yaml the same.
+dock_id: charger_1 # must be listed under docks in amr_bringup/config/docking.yaml
+cycles: 5 # full pick-up -> drop-off -> dock runs in one launch (gate P2-4 asks for 5)
+stations:
+  pick_up:
+    x: 2.0
+    y: 0.0
+    yaw: 0.0
+  drop_off:
+    x: -2.0
+    y: 1.5
+    yaw: 3.14159
