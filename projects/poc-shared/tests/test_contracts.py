@@ -37,6 +37,8 @@ EXPECTED_DECISIONS = {
     "p2_6_dashboard_robot_state",
     "j1_hand_off_order",
     "b6_bridge_and_dashboard",  # coder defaults added by card B6 (identity, ports, links)
+    "b8_real_data_settings",  # coder defaults added by card B8 (real-data sources, VLM settings)
+    "p1_6_smolvla_finetune",  # SmolVLA stretch settings added by card B12
 }
 
 CARD_SECTIONS = """
