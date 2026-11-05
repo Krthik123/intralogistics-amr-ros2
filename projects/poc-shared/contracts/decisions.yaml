@@ -22,6 +22,8 @@ p1_1_expert_approach_and_grasp_order:
   settle_frames: 30 # frames the arm holds still while the gripper opens or closes (30 frames is one second). Was 15; 30 lets the arm sag settle before the jaws move (FIX-B1).
   jaw_ramp_frames: 20 # frames over which the gripper command moves from open to closed (or back). A sudden close pushes the part (20 frames is two thirds of a second).
   grasp_attempts: 2 # tries at picking one part before the expert gives up on it (a try: approach, close, check the jaws).
+  max_pick_tries: 2 # full tries at picking one part (approach, grasp, lift, carry). After a slip, a drop or a timed-out move the arm backs off to a safe point and grasps again from where the part now lies. 2 means one regrasp. 3 gave 18 of 20 on seeds 0 to 19 with the far edge at 0.30 (FIX-B1c).
+  safe_height_m: 0.15 # metres above the table the gripper backs off to, straight up from where it is, before a regrasp (FIX-B1c). Above the tray rims and the parts.
   grasp_margin_rad: 0.08 # the jaws count as holding a part when the gripper joint is this far above its closed value, radians. Holding a 2.5 cm cube stops near +0.13 rad. Was 0.10 (FIX-B1).
   release_slot_offsets_m: [[0.0, 0.0], [0.02, -0.02], [-0.02, 0.02], [-0.02, -0.02], [0.02, 0.02]] # where each part in a tray is dropped, metres from the tray centre (x, y). The first part goes to the centre, the next to the next slot, so a second part never lands on the first. Keep every offset under 0.025: the jaws hit the wall beyond that.
   max_frames_per_waypoint: 300 # frames to try one waypoint before the expert gives up on this part (300 is 10 s).
@@ -31,7 +33,7 @@ p1_1_expert_approach_and_grasp_order:
 
   scene_layout:
     parts_per_episode: 4 # count of parts placed on the table each episode, 1 to 6. The rest are parked off the table.
-    part_x_range_m: [0.22, 0.30] # metres from the arm base, the x range where parts may start. Must lie inside the table.
+    part_x_range_m: [0.22, 0.29] # metres from the arm base, the x range where parts may start. Must lie inside the table. Far edge was 0.30; trimmed to 0.29 in FIX-B1c (0.28 could not place four parts 7.5 cm apart in the sampler).
     part_y_range_m: [-0.09, 0.09] # metres from the arm base sideways, the y range where parts may start.
     min_part_gap_m: 0.075 # metres between the centres of any two parts at the start. The open jaws span about 6 cm, so 7.5 cm keeps a neighbour out of the grasp.
 
