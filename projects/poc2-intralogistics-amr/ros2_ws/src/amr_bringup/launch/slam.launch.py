@@ -43,7 +43,11 @@ def generate_launch_description():
         PythonLaunchDescriptionSource(
             os.path.join(slam_toolbox, "launch", "online_async_launch.py")
         ),
-        launch_arguments={"use_sim_time": LaunchConfiguration("use_sim_time")}.items(),
+        launch_arguments={
+            "use_sim_time": LaunchConfiguration("use_sim_time"),
+            # Stock settings with base_frame = base_link (see the comment at the top of config/slam.yaml).
+            "slam_params_file": os.path.join(bringup, "config", "slam.yaml"),
+        }.items(),
     )
 
     return LaunchDescription([
