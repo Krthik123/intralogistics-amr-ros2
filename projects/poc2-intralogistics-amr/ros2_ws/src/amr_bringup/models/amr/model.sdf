@@ -57,6 +57,9 @@
       <pose relative_to="base_link">-0.2 0 -0.0375 0 0 0</pose>
       <collision name="collision">
         <geometry><sphere><radius>0.0375</radius></sphere></geometry>
+        <!-- A fixed caster with default friction drags, the wheels slip and odometry drifts metres
+             (seen on the PC 2026-11-08). Frictionless = a free-rolling caster. -->
+        <surface><friction><ode><mu>0</mu><mu2>0</mu2></ode></friction></surface>
       </collision>
       <visual name="visual">
         <geometry><sphere><radius>0.0375</radius></sphere></geometry>
