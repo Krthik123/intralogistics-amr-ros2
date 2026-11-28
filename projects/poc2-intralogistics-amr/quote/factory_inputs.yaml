@@ -44,7 +44,7 @@ floor:
     docks:
       - {id: line_B, at: [6, 2.5]} # mission.yaml drop_off, map (-2, 1.5)
     chargers:
-      - {id: charger_1, at: [14, 1]} # docking.yaml charger_1, map (6, 0)
+      - {id: charger_1, at: [2.05, 9]} # docking.yaml charger_1 dock pose, map (-5.95, 8.0), on the NORTH aisle
     shelves: # six 2.0 x 0.6 m shelves, south-west corners
       - {at: [2, 6.2], size_m: [2, 0.6]}
       - {at: [6, 6.2], size_m: [2, 0.6]}
@@ -53,7 +53,7 @@ floor:
       - {at: [6, 3.2], size_m: [2, 0.6]}
       - {at: [10, 3.2], size_m: [2, 0.6]}
   unit: metres, floor coordinates = map frame + (8, 1)
-  source: "ros2_ws/src/amr_bringup/worlds/warehouse.sdf:36 floor 16 x 10 m; ros2_ws/src/amr_bringup/worlds/warehouse.sdf:83 shelves at y 1.5 and -1.5, x -5, -1, 3; tools/map_drive.py:19 aisle waypoints; ros2_ws/src/amr_mission/config/mission.yaml:10 stations (placeholders until ship-plan step 4); ros2_ws/src/amr_bringup/config/docking.yaml:22 charger (placeholder)"
+  source: "ros2_ws/src/amr_bringup/worlds/warehouse.sdf:36 floor 16 x 10 m; ros2_ws/src/amr_bringup/worlds/warehouse.sdf:83 shelves at y 1.5 and -1.5, x -5, -1, 3; tools/map_drive.py:19 aisle waypoints; ros2_ws/src/amr_mission/config/mission.yaml:10 stations (placeholders until ship-plan step 4); ros2_ws/src/amr_bringup/config/docking.yaml:29 charger dock pose (from the world's charger box, round 4)"
 
 robot: # one POC2 AMR
   speed_m_per_s:

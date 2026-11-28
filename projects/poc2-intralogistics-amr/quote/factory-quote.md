@@ -31,7 +31,7 @@ Written by `tools/factory_quote.py` from `quote/factory_inputs.yaml` (POC2 ship-
 |---|---|---|
 | parts moves per year | 192,000 | orders_per_hour x shift hours x shifts x days (p10 cost.tasks_per_year) |
 | busy seconds per move | 62.4 | p10 utilisation x robots x 3600 / moves per hour, for the chosen fleet |
-| drive to charger, one way (s) | 12.4 | shortest aisle route from machine A and line B to the charger, averaged, / speed |
+| drive to charger, one way (s) | 34.3 | shortest aisle route from machine A and line B to the charger, averaged, / speed |
 | shift length (s) | 28,800 | shift_hours_per_day x 3600 |
 
 ## Every input
@@ -42,7 +42,7 @@ Written by `tools/factory_quote.py` from `quote/factory_inputs.yaml` (POC2 ship-
 | `site.shift_hours_per_day` | 8 | hours per shift | `quote/sources.md:10 OSH Code 2020 s.25(1)(a) eight hours in a day (second-hand host: PRS India copy)` |
 | `site.shifts_per_day` | 2 | shifts per day | **assumed: two shifts; replace with the buyer's roster** |
 | `site.working_days_per_year` | 300 | days per year | **assumed: six-day weeks less holidays** |
-| `floor` | see the file | metres, floor coordinates = map frame + (8, 1) | `ros2_ws/src/amr_bringup/worlds/warehouse.sdf:36 floor 16 x 10 m; ros2_ws/src/amr_bringup/worlds/warehouse.sdf:83 shelves at y 1.5 and -1.5, x -5, -1, 3; tools/map_drive.py:19 aisle waypoints; ros2_ws/src/amr_mission/config/mission.yaml:10 stations (placeholders until ship-plan step 4); ros2_ws/src/amr_bringup/config/docking.yaml:22 charger (placeholder)` |
+| `floor` | see the file | metres, floor coordinates = map frame + (8, 1) | `ros2_ws/src/amr_bringup/worlds/warehouse.sdf:36 floor 16 x 10 m; ros2_ws/src/amr_bringup/worlds/warehouse.sdf:83 shelves at y 1.5 and -1.5, x -5, -1, 3; tools/map_drive.py:19 aisle waypoints; ros2_ws/src/amr_mission/config/mission.yaml:10 stations (placeholders until ship-plan step 4); ros2_ws/src/amr_bringup/config/docking.yaml:29 charger dock pose (from the world's charger box, round 4)` |
 | `robot.speed_m_per_s` | 0.5 | metres per second | `ros2_ws/src/amr_bringup/config/nav2_params.yaml:170 velocity_smoother max_velocity vx; a configured limit, not a measured average speed` |
 | `robot.load_unload_s` | 20 | seconds per stop | **assumed: p10 coder default (projects/p10-amr-quote/contracts/decisions.yaml); POC2 has no load station yet** |
 | `robot.availability` | 0.92 | fraction 0 to 1 of shift time a robot is up | **assumed: p10 coder default** |
