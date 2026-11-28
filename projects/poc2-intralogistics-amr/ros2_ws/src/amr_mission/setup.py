@@ -13,6 +13,9 @@ setup(
     ],
     install_requires=["setuptools", "pyyaml"],
     zip_safe=True,
+    # colcon runs pytest only when the package names it here; without it colcon falls back to
+    # unittest, finds 0 tests and fails the package (exit code 5).
+    tests_require=["pytest"],
     maintainer="Karthik",
     maintainer_email="karthikvankadaru1@gmail.com",
     description="POC2 mission node: pick-up, drop-off and dock through Nav2, with retries.",
