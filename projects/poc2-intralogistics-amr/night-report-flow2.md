@@ -78,3 +78,64 @@ Extra open questions from D (install routes for LeRobot and `mujoco[usd]`, and w
 2. Shall the PC get a Python environment with the test pins (`projects/poc-shared/dashboard/requirements-test.txt`, plus `rosbags==0.11.9`), so the dashboard, MQTT round-trip and real-log tests can run? This is an install.
 3. Shall I merge `build/poc2-flow2` into `build/poc-24h` after Flow 1 finishes? The fixes touch `zone_geometry.py`, `mission_logic.py` and the mission test, which Flow 1 may also edit tonight.
 4. Shall `README-ship-draft.md` be folded into `README.md` now, or at step 9?
+
+## Round 2 (jobs 3, 4, 5), 2026-11-29
+
+No simulator and no ROS node was started. Docker ran only throwaway `colcon test` containers (`--network none`, `ROS_DOMAIN_ID=77`, `GZ_PARTITION=flow2`) and one `rm` of my own build output. The image `robo-poc2-amr:jazzy` was not rebuilt or retagged. Nothing was pushed.
+
+### What changed
+
+| Job | Result | Commits |
+|---|---|---|
+| 3. Factory quote | `projects/p10-amr-quote` and `projects/p06x-charger-planner` copied in unchanged. `tools/factory_quote.py` joins them, `quote/factory_inputs.yaml` holds 39 inputs (each with a unit and a source), and `make quote` writes `quote/factory-quote.md` | 125577a, fb03480, b103a15 |
+| 4. Demo scripts | `tools/demo.sh` (`make demo`, `make demo-dry-run`) and `tools/record_demo_video.sh` (`make demo-video`), both with `--dry-run`. Every container gets `ROS_DOMAIN_ID` and `GZ_PARTITION` from variables (default 42 and poc2-demo). **Written, not run.** | 23548b5, aaf287a |
+| 5. CI file | `.github/workflows/poc2-tests.yml`: a plain-Python job and a colcon job in the image built from the Dockerfile, with `test_navigation` excluded. **Not pushed.** | 0e5b6e9 |
+| Review | CodeRabbit found 13 items. 11 were fixed; 2 were wrong (see below) | d317a41 |
+
+**Factory quote result (assumed prices, not a real quote).** The answer is 2 robots and 1 charger. One charger loses 0.00 % of throughput with the threshold charging policy.
+- Capex: robots ₹50,00,000, charger ₹1,50,000, total ₹51,50,000.
+- Labour saved: ₹15,60,000 a year. Running cost: ₹4,00,000 a year. Net saving: ₹11,60,000 a year.
+- Payback: 53.3 months.
+- 37 of the 39 inputs are marked "assumed". Only the floor layout and the 0.5 m/s top speed come from POC2 files, and the check refuses a source line that does not hold the value.
+
+**Review: what was fixed**
+- Demos share one MQTT broker and the same VDA 5050 topics. Different `ROS_DOMAIN_ID` and `GZ_PARTITION` values do not separate them. `demo.sh` now refuses to start while any `poc2-stack-*` container runs, and refuses a busy dashboard port. This one-demo rule also stops the cleanup from stopping a broker that another demo still uses.
+- The video script sent its order about 40 s before the bridge was up. It now waits until `/api/status` shows `robot_connection: ONLINE`, which the bridge publishes as a retained message.
+- The video script left ffmpeg recording after a failed order. It now stops ffmpeg on every exit.
+- The source check accepted the value 0 on a line that says 0.5. It now matches whole numbers only; 5 tests were added.
+- The wording of four cards was corrected; one card's hand formula was missing the `/ 3600` step.
+
+**Review: what was wrong.** "The amr service may use `network_mode: host`" is wrong: `poc-shared/docker-compose.yml` has no host networking. Because of that, the broker-host blocker below is real.
+
+### How it was verified
+
+| Check | Result |
+|---|---|
+| Quote tests and p10 tests together (`pytest tests/test_factory_quote.py projects/p10-amr-quote`) | 90 passed (12 + 5 new + 73) |
+| p06x tests, run from its own folder | 21 passed |
+| `python3 tools/factory_quote.py --check` | page up to date |
+| Demo dry-run tests (`tests/test_demo_scripts.py`) | 11 passed |
+| `bash -n` on both scripts | pass (shellcheck is not installed) |
+| `make -n demo` | `ROS_DOMAIN_ID=42 GZ_PARTITION=poc2-demo bash tools/demo.sh`; overrides pass through |
+| CI YAML: `yaml.safe_load` | parses; jobs `python` and `colcon` |
+| The CI python job's commands, run on the PC | `make check` OK; mission + Nav2 config 34 passed; quote + demo + p10 96 passed; p06x 21 passed |
+| The CI colcon command, run once with the existing image | 35 tests, 0 errors, 0 failures, 1 skipped |
+| Card checker / harness | `learning coverage OK: 92 file(s)`; `harness check: 0 new` |
+
+### What's left
+
+- **New step-6 blocker:** `poc-shared/contracts/mqtt_topics.json` sets the broker host to `127.0.0.1`. The bridge reads the host from that file and ignores compose's `MQTT_HOST`. Inside the amr container, `127.0.0.1` is the container itself, so the bridge cannot reach the broker. The fix is to let `MQTT_HOST` override the file, or set the host to `broker` for container use. `demo.sh` preflight names this blocker; it was not fixed tonight because the contract is shared with Flow 1.
+- A real run of `make demo` is blocked by three things that preflight checks: the image has no paho-mqtt, the PC Python has no FastAPI/uvicorn/paho, and the broker host above.
+- **Recording risk:** the PC desktop is Wayland. ffmpeg x11grab sees X11 windows only, so the browser may record black. Untested. Fallback: the GNOME recorder plus `make demo`.
+- The old targets `make sim`, `slam`, `localize` and `test` still set no `ROS_DOMAIN_ID` or `GZ_PARTITION`. I left them for Flow 1.
+- When the colcon command is run on the PC, it leaves root-owned `build/`, `install/` and `log/` folders in `ros2_ws`. They are git-ignored, but the card checker scans them, so remove them after a local run. I removed mine.
+- The CI file has never run on GitHub; the first push will show whether the disk-space step is enough for the desktop-full image.
+- `README-ship-draft.md` still says the quote is not joined; update it at step 9.
+
+### Open questions for Karthik (round 2)
+
+5. Shall I fix the broker host (let `MQTT_HOST` override `mqtt_topics.json`)? It touches the shared contract that Flow 1 also uses.
+6. Are there real prices for the quote (robot price, wage, charger, orders per hour)? Today 37 of 39 inputs are assumed.
+7. Shall the copied `p10-amr-quote` and `p06x-charger-planner` stay as copies in POC2, or be merged from their own branches into `build/poc-24h`?
+8. Shall the old make targets (`sim`, `slam`, `localize`, `test`) also get `ROS_DOMAIN_ID` and `GZ_PARTITION`?
+9. Shall `.github/workflows/poc2-tests.yml` be pushed? It runs on push to `build/poc-24h` and `build/poc2-flow2`.
