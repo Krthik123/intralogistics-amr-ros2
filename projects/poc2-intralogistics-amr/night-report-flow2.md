@@ -4,7 +4,7 @@ Branch `build/poc2-flow2` (worktree `Robo/.claude/worktrees/poc2-flow2`). Nothin
 
 ## Summary
 
-- **What changed:** (B) every POC2 file now maps to a card: 5 new cards, 3 stale cards fixed, `learn/COVERAGE.md`. (C) 3 real bugs fixed, each with a test: the mission tests never ran under colcon, and inside Docker the zone helper and the mission node could not find `decisions.yaml`. Added a README draft for shipping. (D) humanoid desk research file, see its own summary.
+- **What changed:** (B) every POC2 file now maps to a card: 5 new cards, 3 stale cards fixed, `learn/COVERAGE.md`. (C) 3 real bugs fixed, each with a test: the mission tests never ran under colcon, and inside Docker the zone helper and the mission node could not find `decisions.yaml`. Added a README draft for shipping. (D) a humanoid desk research file answering all 5 items with official quotes.
 - **How verified:** the card checker `check_learning_coverage.py` reports OK on 88 files. Harness `check --full`: 0 new. Inside the ROS image, colcon tests went from **4 failed + 1 package with 0 tests** to **35 tests, 0 failures, 1 skipped**. PC Python: 78 passed before, 80 after (2 new tests). The new tests fail on the old code (checked). CodeRabbit reviewed the changes and found 3 real issues; all 3 are fixed.
 - **What's left:** 4 PC-Python test files cannot run without packages that are not installed (rosbags, paho-mqtt, fastapi, amqtt), and installs were not allowed tonight. The Docker image lacks `python3-paho-mqtt`, which blocks step 6. The open questions are at the end.
 
@@ -60,7 +60,17 @@ Not run: `amr_tests/test_navigation.py` (needs the simulator; that is Flow 1's g
 
 ## D. Humanoid desk research
 
-See `poc-study/humanoid-intralogistics/research-open-items-2026-11-29.md` (repo root of this worktree).
+File: `poc-study/humanoid-intralogistics/research-open-items-2026-11-29.md` (repo root of this worktree). Every claim is quoted from an official page read tonight; one Unreal API default is marked second-hand.
+
+| Question | Answer |
+|---|---|
+| IK for TIAGo++ arms | **mink** (Apache-2.0, built on MuJoCo, has mobile-base + arm and two-arm examples); fallback MuJoCo `minimize.least_squares` |
+| Conveyor | static box geom with **`surfacevel`** (MuJoCo 3.11.0+); no joints |
+| MuJoCo to USD | `mujoco.usd.exporter.USDExporter`; writes upAxis Z, a fixed 60 time codes/s, and **no metersPerUnit**, so other tools read metres as centimetres. Fix: set metersPerUnit 1.0 after export |
+| UE 5.7 | USD Stage Actor, then the generated Level Sequence plays it. Lumen and HW ray tracing need DX12 + SM6 + "AMD RX-6000 series or newer" |
+| LeRobot 0.7.0 | `pip install 'lerobot[training]'` (+`smolvla`); ACT and SmolVLA `lerobot-train` lines quoted; **no ROCm notes in its docs**; PyTorch-ROCm uses device `cuda` |
+
+Extra open questions from D (install routes for LeRobot and `mujoco[usd]`, and whether UE 5.7 is on Windows) are at the end of that file.
 
 ## Open questions for Karthik
 
