@@ -16,10 +16,10 @@ Words: **ffmpeg** = a command-line video tool. **x11grab** = its screen-capture 
 
 1. Build the order body from `mission.yaml`: pick-up then drop-off, as x, y and heading (theta) in the map frame.
 2. Start `tools/demo.sh` in the background in its own process group, so stopping it later also stops the dashboard.
-3. Poll `GET /api/status` every 2 s until the dashboard answers; give up after 240 s, or at once if the demo died.
+3. Refuse at the start if the dashboard port already answers (it would be someone else's dashboard). Then poll `GET /api/status` every 2 s until `robot_connection` is `ONLINE`, which the bridge publishes (retained) once it is connected; the dashboard itself answers about 40 s earlier, and an order sent then would be lost. Give up after 240 s, or at once if the demo died.
 4. Start ffmpeg: grab the whole screen at 30 frames a second for 210 s, encode H.264 (the common MP4 video format).
 5. Wait 10 s so the video opens on a still robot, then `POST /api/amr/orders` with the two stations; the dashboard turns it into a VDA 5050 order on MQTT.
-6. Wait for ffmpeg to finish, print the file name, and on exit send Ctrl-C to the demo's process group, which runs the demo's cleanup.
+6. Wait for ffmpeg to finish and print the file name. On any exit (also a failed order): stop ffmpeg if it still runs (Ctrl-C, so the file is closed properly), then send Ctrl-C to the demo's process group, which runs the demo's cleanup.
 
 ## 4. Parameters and decisions
 
@@ -39,7 +39,7 @@ Words: **ffmpeg** = a command-line video tool. **x11grab** = its screen-capture 
 ```mermaid
 flowchart LR
     M["mission.yaml"] -->|stations| O["order body"]
-    A["start demo.sh"] --> W{"dashboard up?"}
+    A["start demo.sh"] --> W{"bridge ONLINE?"}
     W -->|no, 240 s| X["stop"]
     W -->|yes| F["ffmpeg x11grab 210 s"]
     F --> L["wait 10 s"]

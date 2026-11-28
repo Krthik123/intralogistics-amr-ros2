@@ -64,7 +64,7 @@ if (( DRY_RUN == 1 )); then
   note "1. start the demo in the background; its own commands, from tools/demo.sh --dry-run:"
   printf '+ bash %q &\n' "$HERE/tools/demo.sh"
   bash "$HERE/tools/demo.sh" --dry-run | sed 's/^/    /'
-  note "2. wait for the dashboard (up to ${READY_TIMEOUT_S}s)"
+  note "2. wait (up to ${READY_TIMEOUT_S}s) until /api/status shows robot_connection ONLINE, i.e. the bridge is up"
   run curl -sf "http://127.0.0.1:$DASHBOARD_PORT/api/status"
   note "3. record the screen"
   run ffmpeg -y -f x11grab -video_size "$VIDEO_SIZE" -framerate "$FRAMERATE" -i "$GRAB_DISPLAY" -t "$VIDEO_S" \
@@ -76,6 +76,10 @@ if (( DRY_RUN == 1 )); then
 fi
 
 command -v ffmpeg >/dev/null || { echo "missing: ffmpeg" >&2; exit 1; }
+if curl -s -o /dev/null "http://127.0.0.1:$DASHBOARD_PORT/" 2>/dev/null; then
+  echo "port $DASHBOARD_PORT already answers before the demo started; stop that dashboard first" >&2
+  exit 1
+fi
 mkdir -p "$(dirname "$OUT")"
 
 note "1. start the demo in the background"
@@ -83,19 +87,31 @@ set -m                       # job control: the demo gets its own process group,
 bash "$HERE/tools/demo.sh" &
 DEMO_PID=$!
 set +m
-trap 'kill -INT -- "-$DEMO_PID" 2>/dev/null || true; wait "$DEMO_PID" 2>/dev/null || true' EXIT
+FFMPEG_PID=""
+stop_all() {
+  if [[ -n "$FFMPEG_PID" ]] && kill -0 "$FFMPEG_PID" 2>/dev/null; then
+    kill -INT "$FFMPEG_PID" 2>/dev/null || true   # ffmpeg closes the file cleanly on SIGINT
+    wait "$FFMPEG_PID" 2>/dev/null || true
+  fi
+  kill -INT -- "-$DEMO_PID" 2>/dev/null || true
+  wait "$DEMO_PID" 2>/dev/null || true
+}
+trap stop_all EXIT
 
-note "2. wait for the dashboard (up to ${READY_TIMEOUT_S}s)"
+note "2. wait (up to ${READY_TIMEOUT_S}s) until /api/status shows robot_connection ONLINE, i.e. the bridge is up"
+# The dashboard answers ~40 s before the bridge starts; the bridge publishes a retained ONLINE connection message.
 deadline=$(( SECONDS + READY_TIMEOUT_S ))
-until curl -sf "http://127.0.0.1:$DASHBOARD_PORT/api/status" >/dev/null; do
-  kill -0 "$DEMO_PID" 2>/dev/null || { echo "the demo stopped before the dashboard came up" >&2; exit 1; }
-  (( SECONDS < deadline )) || { echo "dashboard not up after ${READY_TIMEOUT_S}s" >&2; exit 1; }
+until curl -sf "http://127.0.0.1:$DASHBOARD_PORT/api/status" 2>/dev/null | grep -q '"robot_connection": *"ONLINE"'; do
+  kill -0 "$DEMO_PID" 2>/dev/null || { echo "the demo stopped before the bridge came up" >&2; exit 1; }
+  (( SECONDS < deadline )) || { echo "bridge not ONLINE after ${READY_TIMEOUT_S}s" >&2; exit 1; }
   sleep 2
 done
 
 note "3. record the screen"
-run ffmpeg -y -f x11grab -video_size "$VIDEO_SIZE" -framerate "$FRAMERATE" -i "$GRAB_DISPLAY" -t "$VIDEO_S" \
-  -c:v libx264 -preset veryfast -pix_fmt yuv420p "$OUT" &
+GRAB=(ffmpeg -y -f x11grab -video_size "$VIDEO_SIZE" -framerate "$FRAMERATE" -i "$GRAB_DISPLAY" -t "$VIDEO_S"
+  -c:v libx264 -preset veryfast -pix_fmt yuv420p "$OUT")
+printf '+'; printf ' %q' "${GRAB[@]}"; printf ' &\n'
+"${GRAB[@]}" &               # started directly (not through run), so FFMPEG_PID is ffmpeg itself
 FFMPEG_PID=$!
 
 note "4. after ${LEAD_S}s, send the order"
@@ -105,4 +121,5 @@ echo
 
 note "5. wait for the recording to end, then stop the demo"
 wait "$FFMPEG_PID"
+FFMPEG_PID=""
 echo "video: $OUT"

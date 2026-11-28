@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-Prove, without starting anything, that `make demo` and the video script would run their commands in the right order and that every container carries `ROS_DOMAIN_ID` and `GZ_PARTITION`, so a demo can never cross-talk with another simulator.
+Prove, without starting anything, that `make demo` and the video script would run their commands in the right order and that every container carries `ROS_DOMAIN_ID` and `GZ_PARTITION`, so a demo's ROS and Gazebo traffic stays apart from a simulator started with other IDs (for example a plain `make sim`). The tests check that the IDs are passed on, not that isolation works live; and two demos with the same IDs, or any two demos over MQTT, are not separated (the demo refuses to start a second one).
 
 ## 2. Inputs and outputs
 

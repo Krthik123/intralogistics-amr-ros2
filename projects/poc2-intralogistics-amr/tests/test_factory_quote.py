@@ -127,3 +127,20 @@ def test_a_missing_source_file_is_refused(tmp_path):
 
     with pytest.raises(fq.InputError, match="does not exist"):
         fq.load_inputs(_write_inputs(tmp_path, change))
+
+
+@pytest.mark.parametrize("value, line, ok", [
+    (0, "max_vel_x: 0.5", False),     # 0 is not inside 0.5
+    (4, "y: -4.0", False),           # 4 is not -4
+    (0.5, "max_vel_x: 0.5", True),
+    (-4, "y: -4.0", True),
+    (2, "count: 2.0", True),
+])
+def test_a_value_must_match_a_whole_number_on_its_line(tmp_path, value, line, ok):
+    (tmp_path / "src.yaml").write_text(line + "\n", encoding="utf-8")
+    entry = fq.Entry("x.y", value, "m", "src.yaml:1")
+    if ok:
+        fq.check_source(entry, base=tmp_path)
+    else:
+        with pytest.raises(fq.InputError):
+            fq.check_source(entry, base=tmp_path)

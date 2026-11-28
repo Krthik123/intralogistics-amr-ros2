@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-Give one short command for each POC2 task (build the image, check the files, build the ROS workspace, run the simulator, mapping, localization, tests, the factory quote). Each command runs inside the Docker container so the PC needs only Docker and an X11 display.
+Give one short command for each POC2 task (build the image, check the files, build the ROS workspace, run the simulator, mapping, localization, tests, the factory quote). The ROS commands run inside the Docker container, so for them the PC needs only Docker and an X11 display. `make quote` and the dashboard in `make demo` run on the PC's own Python (PyYAML for the quote; FastAPI, uvicorn and paho-mqtt for the dashboard).
 
 ## 2. Inputs and outputs
 
@@ -19,7 +19,7 @@ Give one short command for each POC2 task (build the image, check the files, bui
 4. `make slam` and `make localize` do the same with `slam.launch.py` and `localize.launch.py`. They assume the workspace was built, which `make sim` does. `tools/check_sim_files.py:main`
 5. `make test` builds the one package and runs `colcon test`; `colcon test-result --verbose` prints each result and sets the exit code. `tools/check_sim_files.py:main`
 6. `make quote` runs plain Python, no Docker: the factory quote tool writes `quote/factory-quote.md` (robots, chargers, rupees). `tools/factory_quote.py:main`
-7. `make demo`, `make demo-dry-run` and `make demo-video` call `tools/demo.sh` and `tools/record_demo_video.sh` with `ROS_DOMAIN_ID` (default 42) and `GZ_PARTITION` (default poc2-demo) in front, so `make -n demo` shows the IDs. Override on the command line: `make demo ROS_DOMAIN_ID=43 GZ_PARTITION=poc2-b`. Written 2026-11-29, not run. `tests/test_demo_scripts.py:test_make_n_demo_passes_the_ids`
+7. `make demo`, `make demo-dry-run` and `make demo-video` call `tools/demo.sh` and `tools/record_demo_video.sh` with `ROS_DOMAIN_ID` (default 42) and `GZ_PARTITION` (default poc2-demo) in front, so `make -n demo` shows the IDs. Override on the command line: `make demo ROS_DOMAIN_ID=43 GZ_PARTITION=poc2-b`. One demo at a time: demos share the MQTT topics. Written 2026-11-29, not run. `tests/test_demo_scripts.py:test_make_n_demo_passes_the_ids`
 
 ## 4. Parameters and decisions
 

@@ -16,10 +16,12 @@
 #   Gazebo Transport docs: GZ_PARTITION "Specifies a partition name for all the nodes declared inside this
 #   process." (https://gazebosim.org/api/transport/13/envvars.html)
 # The defaults (42, poc2-demo) differ from a run with nothing set (domain 0, partition <host>:<user>),
-# so a demo never talks to a simulator started by `make sim`. Two demos need two different values.
+# so a demo never talks to a simulator started by `make sim`.
+# ONE demo at a time: all demos share the broker and the same VDA 5050 MQTT topics (mqtt_topics.json), so a
+# second demo would take the first one's orders. The preflight refuses to start while any poc2-stack-* runs.
 #
 # Usage: tools/demo.sh [--dry-run] [--help]
-#   ROS_DOMAIN_ID=43 GZ_PARTITION=poc2-b tools/demo.sh     # a second, separate demo
+#   ROS_DOMAIN_ID=43 GZ_PARTITION=poc2-b tools/demo.sh     # other IDs, e.g. if 42 is used by another tool
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"          # projects/poc2-intralogistics-amr
@@ -76,8 +78,14 @@ preflight() {
   local problems=0
   command -v docker >/dev/null || { echo "missing: docker" >&2; problems=1; }
   docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "missing: image $IMAGE (run make build)" >&2; problems=1; }
-  if docker ps --format '{{.Names}}' | grep -qx "$STACK_NAME"; then
-    echo "a demo with GZ_PARTITION=$GZ_PARTITION is already running ($STACK_NAME); pick another GZ_PARTITION and ROS_DOMAIN_ID" >&2
+  local running
+  running="$(docker ps --format '{{.Names}}' | grep '^poc2-stack-' || true)"
+  if [[ -n "$running" ]]; then
+    echo "a demo is already running ($running); demos share the MQTT topics, so only one runs at a time" >&2
+    problems=1
+  fi
+  if curl -s -o /dev/null "http://127.0.0.1:$DASHBOARD_PORT/" 2>/dev/null; then
+    echo "port $DASHBOARD_PORT already answers (another dashboard?); stop it or set DASHBOARD_PORT" >&2
     problems=1
   fi
   docker run --rm --network none "$IMAGE" python3 -c "import paho.mqtt" 2>/dev/null \
