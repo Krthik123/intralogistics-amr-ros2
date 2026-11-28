@@ -7,11 +7,12 @@ Turn Karthik's two safety distances and the zone shape from decisions.yaml into 
 ## 2. Inputs and outputs
 
 - Input: decisions.yaml, found by an environment variable (POC_DECISIONS_FILE, then POC_DECISIONS, which the Docker compose file sets) or by walking up from this file's real location. Keys used: slow_distance_m (metres, 1.5), stop_distance_m (metres, 0.5), zone_shape (text: front_rectangle or front_wedge), speed_zone_limit_percent (percent, 0 to 100, 30).
-- Output: for each zone, one text string of corner points such as "[[0.000, 0.200], [1.700, 0.200], ...]" in the robot's base_link frame (x forward, y left, metres).
-- Constants: robot half-width 0.20 m and front edge 0.20 m from base_link (TurtleBot 4 size, to measure in block P2-1); wedge spread angle 30 degrees.
+- Output: for each zone, one text string of corner points such as "[[0.000, 0.200], [1.750, 0.200], ...]" in the robot's base_link frame (x forward, y left, metres).
+- Robot size: front edge read from the base_link collision box in models/amr/model.sdf (0.25 m today; the same function checks the dock pose in test_docking.py); half-width 0.20 m (body 0.18 m + 2 cm margin, = Nav2 robot_radius); wedge spread angle 30 degrees.
 
 ## 3. Algorithm
 
+0. Measure the robot front from the robot model: the base_link collision box's x position plus half its length; no box, or a front behind base_link, stops the launch. `ros2_ws/src/amr_bringup/launch/zone_geometry.py:robot_front_m`
 1. Find decisions.yaml: use POC_DECISIONS_FILE or POC_DECISIONS if set (inside Docker only ros2_ws is mounted, so the upward search cannot work there); else go up the folder tree from this file until projects/poc-shared/contracts/decisions.yaml exists; else stop with an error that says to set POC_DECISIONS. `ros2_ws/src/amr_bringup/launch/zone_geometry.py:find_decisions_file`
 2. Read the YAML file into a dictionary, and refuse anything that is not a mapping. `ros2_ws/src/amr_bringup/launch/zone_geometry.py:load_decisions`
 3. Read the P2-3 block and check the safety rules before any node starts: the stop distance must be above zero and below the slow distance (otherwise the zones would be inverted), the shape must be one of the two allowed words, and the speed percent must be between 0 and 100. `ros2_ws/src/amr_bringup/launch/zone_geometry.py:safety_settings`
@@ -25,7 +26,7 @@ Turn Karthik's two safety distances and the zone shape from decisions.yaml into 
 - stop_distance_m: 0.5 m. Karthik decided it in block P2-3 ("stop at 0.5 m").
 - zone_shape: front_rectangle. Karthik's choice from the allowed list in P2-3; front_wedge is the other option.
 - speed_zone_limit_percent: 30 (percent of maximum speed on the warehouse floor). Coder default, added to decisions.yaml under p2_3 on 2026-11-05. Karthik has not decided it. Used by maps/make_filter_masks.py, not by this file.
-- ROBOT_HALF_WIDTH_M = 0.20 and ROBOT_FRONT_M = 0.20: coder defaults for a TurtleBot 4 footprint. Measure in P2-1 and change here.
+- ROBOT_FRONT_M: read from models/amr/model.sdf (0.25 m), one source of truth with docking.yaml since the night review (2026-11-29); it was a typed 0.20 m. ROBOT_HALF_WIDTH_M = 0.20: coder default, 2 cm wider than the body each side; narrowing it is Karthik's call.
 - WEDGE_HALF_ANGLE_DEG = 30: coder default, only used by front_wedge.
 
 ## 5. What breaks

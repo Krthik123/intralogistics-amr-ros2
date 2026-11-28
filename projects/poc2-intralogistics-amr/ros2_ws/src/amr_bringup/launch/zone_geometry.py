@@ -8,13 +8,37 @@ from __future__ import annotations
 
 import math
 import os
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
-# Robot footprint used for the zones. TurtleBot 4 is roughly this size; measure it from the
-# robot description in block P2-1 and change these two numbers if the measurement differs.
-ROBOT_HALF_WIDTH_M = 0.20  # half of the robot's width, metres
-ROBOT_FRONT_M = 0.20  # distance from base_link to the front edge, metres
+# The robot body, ONE source of truth: the base_link collision box in models/amr/model.sdf.
+# docking.yaml's dock pose (robot front 5 cm short of the charger) is checked against the same function
+# in amr_tests/test_docking.py, so the safety zones and the dock can no longer disagree about where the
+# robot ends. (Night review 2026-11-29: this file said 0.20 m while the model box ends at 0.25 m.)
+MODEL_SDF = Path(os.path.realpath(__file__)).parent.parent / "models" / "amr" / "model.sdf"
+BODY_LINK = "base_link"
+
+
+def robot_front_m(model_sdf: Path = MODEL_SDF) -> float:
+    """Distance from base_link to the front of the robot body: collision pose x + half the box length."""
+    root = ET.parse(model_sdf).getroot()
+    link = next((l for l in root.iter("link") if l.get("name") == BODY_LINK), None)
+    box = None if link is None else link.find("collision/geometry/box/size")
+    if box is None:
+        raise ValueError(f"{model_sdf}: {BODY_LINK} needs a collision box to measure the robot front")
+    pose = link.find("collision/pose")
+    pose_x = float(pose.text.split()[0]) if pose is not None else 0.0
+    front = pose_x + float(box.text.split()[0]) / 2
+    if front <= 0.0:
+        raise ValueError(f"{model_sdf}: robot front must be ahead of base_link, got {front} m")
+    return front
+
+
+# Half width stays 0.20 m on purpose: the body box is 0.36 m wide (0.18 m each side) and Nav2's
+# robot_radius is 0.2 m, so the zones keep a 2 cm margin each side. Narrowing them is Karthik's call.
+ROBOT_HALF_WIDTH_M = 0.20  # half of the zone width, metres
+ROBOT_FRONT_M = robot_front_m()  # distance from base_link to the front edge, metres (0.25 today)
 
 WEDGE_HALF_ANGLE_DEG = 30.0  # how fast a wedge-shaped zone widens with distance, degrees
 ZONE_SHAPES = ("front_rectangle", "front_wedge")  # the only allowed zone_shape values

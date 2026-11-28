@@ -171,12 +171,12 @@ image does not yet have the MQTT library (`README-ship-draft.md` 33).
 
 **23. Where do the zone sizes come from, and what are they today?**
 - Say: from a decisions file, not from code, so a decision changes the robot without a rebuild. Today: slow at 1.5 m,
-  stop at 0.5 m, front rectangle. The zone starts at the robot's axle, so with a 0.2 m front the stop zone reaches
-  0.7 m ahead of base_link and the slow zone 1.7 m.
-- In my robot: `projects/poc-shared/contracts/decisions.yaml` 95-98; `amr_bringup/launch/zone_geometry.py` 66-67
-  refuses `stop >= slow`, 81-89 the rectangle corners, 16-17 robot half-width and front 0.20 m.
-- Honest limit: `docking.yaml` assumes the front is 0.25 m from base_link, so the two files disagree by 5 cm (flagged
-  in `learn/reading/zone_geometry.md`).
+  stop at 0.5 m, front rectangle. The zone starts at the robot's axle, so with a 0.25 m front the stop zone reaches
+  0.75 m ahead of base_link and the slow zone 1.75 m.
+- In my robot: `projects/poc-shared/contracts/decisions.yaml` 95-98; `amr_bringup/launch/zone_geometry.py` 90-91
+  refuses `stop >= slow`, 107-113 the rectangle corners, 23-41 robot front read from the robot model (0.25 m), half-width 0.20 m.
+- Honest limit: the front used to be a typed 0.20 m while `docking.yaml` used the model's 0.25 m; since the night review
+  both come from `models/amr/model.sdf` (one function, tested). Zones are still not measured on a real robot.
 
 **24. Is this a certified safety system? What would it take?**
 - Say: no. A software Collision Monitor is not a safety function. A real AMR needs a safety-rated lidar with

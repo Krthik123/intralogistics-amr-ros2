@@ -99,7 +99,7 @@ The zone sizes are not in `collision_monitor.yaml`; `nav.launch.py` computes the
 $RUN "$ROS && sed -e 's/slow_distance_m: 1.5/slow_distance_m: 0.10/' -e 's/stop_distance_m: 0.5/stop_distance_m: 0.05/' /contracts/decisions.yaml > /tmp/lab_decisions.yaml && grep -n '_distance_m' /tmp/lab_decisions.yaml && POC_DECISIONS_FILE=/tmp/lab_decisions.yaml ros2 launch amr_bringup nav.launch.py params_file:=/tmp/lab_nav2.yaml"
 ```
 
-(`/tmp/lab_nav2.yaml` must be made first by the lab 3.2 `sed`, in the same command; or drop the `params_file:=` part to keep the obstacle layer.) Check the zone (T4): `$RUN "$ROS && ros2 topic echo --once /polygon_stop"` prints corners about 0.25 m ahead of the robot centre (0.20 m body + 0.05 m), not 0.70 m.
+(`/tmp/lab_nav2.yaml` must be made first by the lab 3.2 `sed`, in the same command; or drop the `params_file:=` part to keep the obstacle layer.) Check the zone (T4): `$RUN "$ROS && ros2 topic echo --once /polygon_stop"` prints corners about 0.30 m ahead of the robot centre (0.25 m body + 0.05 m), not 0.75 m.
 
 **What you will see (expected):** with the obstacle layer gone too, nothing sees the box in time: the stop zone reaches only 5 cm past the bumper, so the robot touches or pushes against the box before 4 lidar points fall inside the zone. With the obstacle layer kept, the planner still steers around the box and you see no difference, which is the point: the Collision Monitor is the last layer, and each layer hides the other's mistakes.
 

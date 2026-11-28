@@ -40,6 +40,7 @@ MISSION_PY = SRC / "amr_mission" / "amr_mission" / "mission.py"
 sys.path.insert(0, str(LAUNCH))
 
 import nav_layout  # noqa: E402
+import zone_geometry  # noqa: E402
 
 MAP_FROM_WORLD = (0.0, 4.0)  # map = world + this; SLAM started at the spawn point world (0, -4)
 ROBOT_RADIUS = 0.2  # nav2_params.yaml robot_radius
@@ -127,13 +128,8 @@ def charger_box(world: Path) -> tuple[float, float, float, float]:
 
 
 def robot_front_m() -> float:
-    """Distance from base_link to the front of the robot body box (models/amr/model.sdf)."""
-    root = ET.parse(BRINGUP / "models" / "amr" / "model.sdf").getroot()
-    link = next(l for l in root.iter("link") if l.get("name") == "base_link")
-    collision = link.find("collision")
-    pose_x = float(collision.find("pose").text.split()[0])
-    length = float(collision.find("geometry/box/size").text.split()[0])
-    return pose_x + length / 2
+    """Distance from base_link to the front of the robot body box: the same function the safety zones use."""
+    return zone_geometry.robot_front_m()
 
 
 # ---- 1. the parameter file ---------------------------------------------------------------------------

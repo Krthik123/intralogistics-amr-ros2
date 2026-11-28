@@ -41,10 +41,11 @@ and do the break-it labs in `learn/labs/` (step 3 Nav2, step 4 factory, step 5 d
 
 5. **Safety** (2 min)
    - Collision Monitor between smoother and wheels; stop at 0.5 m, slow at 1.5 m to 40 %; 4 scan points to trigger.
-   - Zone sizes come from `decisions.yaml` through `zone_geometry.py`; worked number: stop zone reaches 0.7 m ahead
-     of base_link (0.2 m front + 0.5 m).
+   - Zone sizes come from `decisions.yaml` through `zone_geometry.py`; worked number: stop zone reaches 0.75 m ahead
+     of base_link (0.25 m front + 0.5 m).
    - Three honest gaps: not certified (ISO 3691-4 needs a safety-rated lidar and PLC); docking's `cmd_vel` bypasses
-     the monitor (`nav_layout.py` 44-45); the 5 cm robot-front mismatch between `zone_geometry.py` and `docking.yaml`.
+     the monitor (`nav_layout.py` 44-45, decision note `learn/DECISION-docking-safety.md`); zones not measured on a real
+     robot (the old 5 cm robot-front mismatch is fixed: both files read the robot model).
 
 6. **The mission and docking** (2 min)
    - State machine: pick_up -> drop_off -> dock; success, cancel, fail; retry rule from P2-4 (2 retries, then abort).
@@ -58,7 +59,7 @@ and do the break-it labs in `learn/labs/` (step 3 Nav2, step 4 factory, step 5 d
 
 8. **What is not real yet and what I would do next** (1 min)
    - Gates still open: P2-3 (10/10 goals, obstacle stop), P2-4 (5 missions with docking), step 6 (fleet order).
-   - Next: run those gates, replay the Intel lidar log (step 8), fix the 5 cm mismatch, add a dock detector.
+   - Next: run those gates, replay the Intel lidar log (step 8), decide the docking-safety option, add a dock detector.
 
 ## How it is judged (self-check after, not a quiz)
 - Drew the diagram without looking.

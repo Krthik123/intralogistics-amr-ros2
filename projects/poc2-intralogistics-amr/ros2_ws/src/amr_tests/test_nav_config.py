@@ -122,6 +122,20 @@ def test_decisions_file_comes_from_poc_decisions_inside_docker(tmp_path, monkeyp
     assert zg.find_decisions_file() == other
 
 
+def test_zone_front_edge_is_the_robot_model_front():
+    # One source of truth (night review 2026-11-29): zones and the dock pose both measure models/amr/model.sdf.
+    assert zg.ROBOT_FRONT_M == pytest.approx(0.25)  # body box 0.5 m long, centred on base_link
+    stop_reach = max(x for x, _ in zg.zone_points(0.5, "front_rectangle"))
+    assert stop_reach == pytest.approx(0.75)
+
+
+def test_a_model_without_a_body_box_is_refused(tmp_path):
+    model = tmp_path / "model.sdf"
+    model.write_text('<sdf><model name="m"><link name="base_link"/></model></sdf>', encoding="utf-8")
+    with pytest.raises(ValueError, match="collision box"):
+        zg.robot_front_m(model)
+
+
 def test_wrong_zone_order_is_refused():
     decisions = zg.load_decisions()
     decisions["p2_3_slow_and_stop_zones"] = dict(
