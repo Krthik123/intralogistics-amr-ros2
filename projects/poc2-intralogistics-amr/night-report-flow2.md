@@ -7,6 +7,7 @@ Branch `build/poc2-flow2` (worktree `Robo/.claude/worktrees/poc2-flow2`). Nothin
 - **What changed:** (B) every POC2 file now maps to a card: 5 new cards, 3 stale cards fixed, `learn/COVERAGE.md`. (C) 3 real bugs fixed, each with a test: the mission tests never ran under colcon, and inside Docker the zone helper and the mission node could not find `decisions.yaml`. Added a README draft for shipping. (D) a humanoid desk research file answering all 5 items with official quotes.
 - **How verified:** the card checker `check_learning_coverage.py` reports OK on 88 files. Harness `check --full`: 0 new. Inside the ROS image, colcon tests went from **4 failed + 1 package with 0 tests** to **35 tests, 0 failures, 1 skipped**. PC Python: 78 passed before, 80 after (2 new tests). The new tests fail on the old code (checked). CodeRabbit reviewed the changes and found 3 real issues; all 3 are fixed.
 - **Round 3 (jobs 6-10):** broker host override, isolation for every make target, 7 break-it lab sheets (written, not run), a factory world draft that keeps the saved map valid, and 4 quote inputs sourced. The headline: at India's legal minimum wage the 2-robot quote pays back in 247 months, not 53. Details and open questions 10-14 are in the last section.
+- **Round 4 (jobs 11-12):** the docking server now starts with Nav2 (`use_docking`, on by default), so the mission no longer hangs at the dock step (worked out and tested without a simulator; not yet driven). The business case reruns the quote on 54 scenarios. Its answer: at the legal minimum wage the robot never pays back within 36 months, even with 3 shifts, 7 days and a 40 % cheaper robot (best 42 months). Only at the official upper-bound pay with all three does it pay back: 29-35 months. Details and open questions 15-19 are in the last section.
 - **What's left:** 4 PC-Python test files cannot run without packages that are not installed (rosbags, paho-mqtt, fastapi, amqtt), and installs were not allowed tonight. The Docker image lacks `python3-paho-mqtt`, which blocks step 6. The open questions are at the end.
 
 ## B. Card coverage
@@ -195,3 +196,78 @@ Not found or not usable:
 12. Should the factory world replace the warehouse at step 4, with a `world` argument added to Flow 1's `sim.launch.py`? Or should both stay?
 13. May I add the docking server to `nav.launch.py`? It is Flow 1's file, and without it the mission hangs at the dock.
 14. Should the seven lab sheets be run together with Flow 1, after step 5, as the explain-back prep?
+
+## Round 4 (jobs 11 and 12), 2026-11-29
+
+No simulator or ROS node was started. Docker was used only for a test-style run (ROS_DOMAIN_ID 77, GZ_PARTITION flow2) that builds the launch description without running it.
+
+### What changed
+
+| Commit | What |
+|---|---|
+| `c5504b1` | Job 11. `nav.launch.py` starts the docking server (`opennav_docking`, Nav2 Jazzy 1.3.13) behind `use_docking` (default true), and `lifecycle_manager_navigation` activates it. The node list and parameter merge moved to plain-Python `nav_layout.py`, so tests run without ROS. `docking.yaml` charger_1 pose: map (-5.95, 8.0, pi), worked out from the world's charger box. New `test_docking.py`. |
+| `bfa1509` | Job 11 cards and lab 5: `nav.launch.py` card rewritten, new `nav_layout.py` and `test_docking.py` cards, lab 5.1 moves the dock through `docking_params_file`, lab 5.2 uses `use_docking:=false`. CI runs `test_docking.py`. |
+| `9f5d77f` | The quote's charger moved from the old placeholder to the real dock pose. Robots (2), chargers (1) and every rupee figure stayed the same. |
+| `185c8f1` | Job 12. `tools/business_case.py` + `quote/scenarios.yaml`: 3 shift counts x 2 day counts x 3 wages x 3 robot prices = 54 full quote runs, break-even employer cost per hour, and the fewest shifts for a 36-month payback. The section "When an AMR pays off in an Indian factory" sits on the quote page right after the answer. Official MoSPI ASI 2024-25 wages added to `quote/sources.md` lines 28-35. `test_business_case.py` pins every number with a hand formula. |
+| `4926e31` | Job 12 cards: `business_case.py`, `scenarios.yaml`, `test_business_case.py`. COVERAGE: 75 of 75 files mapped. |
+| `5b996bb` | CodeRabbit fixes (5 of 8 findings were real; see below). |
+
+**Job 11, the docking package (official sources):**
+
+- Jazzy ships `opennav_docking` 1.3.13, executable `/opt/ros/jazzy/lib/opennav_docking/opennav_docking`. Checked inside the image with no node started.
+- The action is named `dock_robot` (`docking_server.cpp`, jazzy branch, lines 75-76). The mission's client uses the same name: `ActionClient(self, DockRobot, 'dock_robot')` (`robot_navigator.py` line 101).
+- Nav2 docs (docs.nav2.org, configuring_docking_server): "`dock_plugins` and either `docks` or `dock_database` are required."; `dock_collision_threshold` default 0.3: "the robot will not check for collisions within this distance from the dock pose".
+- The keys in `docking.yaml` were checked against Nav2's own example: `nav2_bringup/params/nav2_params.yaml` in the image, lines 405-456.
+
+**Job 12, the answer (payback in months; target 36, assumed):**
+
+| Change from the base (2 shifts, 6 days, legal minimum, list price) | Payback |
+|---|---|
+| Base | 247 |
+| 1 shift | never (loses Rs 74,920 a year) |
+| 3 shifts | 107 |
+| 7 days a week | 172 |
+| Official average factory worker (ASI 2024-25) | 479 |
+| Official pay per person engaged (upper bound) | 127 |
+| Robot -20 % | 151 |
+| Robot -40 % | 92 |
+| Legal minimum + 3 shifts + 7 days + robot -40 % (best at the minimum) | 42 |
+| Upper-bound pay + 3 shifts + robot -40 %, 6 days / 7 days | **35 / 29** (the only 2 of 54 within 36) |
+
+- Break-even at 2 shifts, 6 days, list price: Rs 83 per worked hour just to break even each year, and Rs 441 for a 36-month payback. The legal minimum costs the factory Rs 135.
+- The official average factory worker costs Rs 110 per worked hour, below the Area A minimum (Rs 135). So the minimum wage is not a low guess.
+- Why it is weak: 40 moves an hour x 90 s = 1.0 person-hour of work per hour, so 2 robots costing Rs 51.5 lakh replace about one worker per shift.
+
+### How it was verified
+
+- CI test lines on the PC: 50 passed, 2 skipped (mission, nav config, docking; the 2 skips need ROS), 173 passed (POC2 + p10), 21 passed (p06x).
+- Inside the image (test-style Docker run, no node started): `test_docking.py` 16 of 16 passed at `c5504b1`. The launch description builds with 13 nodes (docking on) and 12 (off). The 2 tests added in `5b996bb` are plain Python and ran on the PC only.
+- `factory_quote.py --check`: up to date. `make check`: passes. `check_learning_coverage.py`: 102 files OK. Harness `check --full`: 0 new.
+- CodeRabbit reviewed every round 4 change: 8 findings. 5 were fixed, each with a test or a doc fix:
+  - a params file that already lists `docking_server` would hang the manager with `use_docking:=false`;
+  - lab 5.1's excerpt put the plugin keys under the dock;
+  - edited quote inputs would be compared against a stale base;
+  - the base verdict ignored the target;
+  - a file without the 7-day option would crash.
+- The other 3 were not fixed:
+  - "a missing scenarios file crashes": refuted, a test covers it;
+  - "docking bypasses the Collision Monitor": true, and the same as Nav2, see heads-ups;
+  - one duplicate of the first finding.
+
+### What's left (heads-ups for Flow 1)
+
+- **The docking server publishes `cmd_vel` straight to the robot**, the same as Nav2 Jazzy's own launch. So the Collision Monitor's PolygonStop does not guard the final docking approach, and Nav2 skips its own collision check inside 0.3 m of the dock. That is fine in the sim; a real robot needs a decision (open question 17).
+- POC2's `behavior_server` is not remapped to `cmd_vel_nav`, unlike Nav2's own launch, so recovery moves (spin, back up) also skip the Collision Monitor. This was already true before tonight and was not changed.
+- The dock pose is worked out from the world file and the saved map, not driven. The charger block (0.2 m tall) is below the lidar (about 0.275 m), so it is not on the saved map. The first real check is step 5 in the sim.
+- The full colcon run in CI was not run locally tonight; only `test_docking.py` ran in the image.
+- The docking controller block uses Nav2 defaults.
+- `nav.launch.py` is Flow 1's file. The change lives on this branch only, until it is merged (open question 15).
+
+### Open questions for Karthik (round 4)
+
+15. Should Flow 1 take the `nav.launch.py` docking change (this branch), or add the docking server its own way?
+16. What payback would a buyer accept: 36 months (my assumption), 24, or 48? It decides which cells turn bold.
+17. On a real robot, must the Collision Monitor also guard the docking approach? Then the docking server needs a `cmd_vel` remap through the monitor, which Nav2's own launch does not do.
+18. Can you get a real number for any one factory: operator pay per hour, shifts, or moves per hour? Each one moves the answer more than any price cut.
+19. Given that the business case says no at the legal minimum, should the POC2 pitch move to 3-shift sites with higher pay (auto parts, electronics), or to selling on safety and traceability rather than labour saving?
+
