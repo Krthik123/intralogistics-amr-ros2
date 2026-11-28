@@ -59,44 +59,46 @@ Word counts are of the body.
 **To:** careers ("Send Us Your Resume") or the founder on LinkedIn. **Subject:** Factory AMR in simulation, asking about field internships
 
 > Your careers page says the work happens "in real factories — not simulations". Mine is still a simulation, which is
-> why I am writing. I built a factory parts robot in ROS 2: Nav2 with keepout and slow zones and a Collision Monitor,
+> why I am writing. I built the software for a factory parts robot in ROS 2, tested but not yet driven: Nav2 with
+> keepout and slow zones and a Collision Monitor,
 > a pick-up -> drop-off -> dock mission, and a VDA 5050 link to a fleet dashboard. I also costed it for an Indian plant
 > and found utilisation, not robot price, decides payback. I am a B.Tech ECE student at NIT Trichy. Would you take me
 > as an intern on the field or integration side, to learn what breaks on a real floor? <repo link>
 
-(107 words)
+(113 words)
 
 ### 2. ANSCER Robotics: AMRs for material handling in factories
 **To:** candidate portal (no open roles today) + a founder on LinkedIn. **Subject:** Intern request: ROS 2 factory AMR project
 
 > ANSCER builds AMRs for material handling in factories, which is exactly what my project simulates. In ROS 2 and
-> Gazebo I built a parts robot that maps the hall with SLAM (back within 4 cm after a full loop), plans with Nav2
-> around keepout zones, and docks on a charger, with every step covered by tests that run without the simulator.
+> Gazebo I built a parts robot that maps the hall with SLAM (back within 4 cm after a full loop) and is set up to plan
+> with Nav2 around keepout zones and dock on a charger; those parts pass tests without the simulator and drive next.
 > I am a B.Tech ECE student at NIT Trichy. Your careers page has no openings today; if an internship opens, could I be
 > considered? <repo link>
 
-(87 words)
+(91 words)
 
 ### 3. GOAT Robotics: GT 250 and GTX industrial AMRs, Coimbatore
 **To:** careers page / founder on LinkedIn. **Subject:** Tamil Nadu student, factory AMR project, internship?
 
-> GOAT's GTX AMRs move material inside factories; my ROS 2 project does the same in simulation: a machine-to-assembly-
+> GOAT's GTX AMRs move material inside factories; my ROS 2 project builds the same in simulation, tested but not yet
+> driven: a machine-to-assembly-
 > line mission with retries and auto-docking, Nav2 speed and keepout zones, and a Collision Monitor slow/stop layer.
 > While building it I found and fixed a gap where recovery moves skipped the Collision Monitor. I am a B.Tech ECE
 > student at NIT Trichy, a short trip from Coimbatore. Could I intern with your deployment or software team?
 > <repo link>
 
-(76 words)
+(81 words)
 
 ### 4. Addverb: warehouse automation and intralogistics, Noida
 **To:** careers.addverb.com / an engineering lead on LinkedIn. **Subject:** VDA 5050 fleet link project, internship request
 
 > Addverb ties many robots into one intralogistics system, so the fleet side of my project may interest you. I built a
 > VDA 5050 3.0.0 bridge between a fleet dashboard and a ROS 2 robot over MQTT; an end-to-end test sends a dashboard
-> order through a broker to a Nav2 goal and checks every message against the official schemas. I am a B.Tech ECE
+> order through an in-memory broker to a Nav2 goal and checks every message against the official schemas. I am a B.Tech ECE
 > student at NIT Trichy. Do you take interns in automation or simulation engineering? <repo link>
 
-(78 words)
+(79 words)
 
 ### 5. Unbox Robotics: UnboxSort, software-defined warehouse sorting, Pune
 **To:** careers page / founder on LinkedIn. **Subject:** Robotics student, warehouse robot software, internship?
@@ -112,62 +114,63 @@ Word counts are of the body.
 **To:** careers page / founder on LinkedIn. **Subject:** Intralogistics AMR project, internship request
 
 > Hachidori delivers AMRs for intralogistics; I have been learning that work by building one in simulation. My ROS 2
-> robot carries parts from a machine to an assembly line, docks on its charger with the docking error logged in
-> metres, and takes jobs from a fleet dashboard. I also sized the fleet and chargers for an Indian plant in rupees.
+> robot is built to carry parts from a machine to an assembly line, dock on its charger with the docking error logged
+> in metres, and take jobs from a fleet dashboard; it passes its tests and drives next. I also sized the fleet and chargers for an Indian plant in rupees.
 > I am a B.Tech ECE student at NIT Trichy. Would you consider me for an internship? <repo link>
 
-(78 words)
+(88 words)
 
 ### 7. Alphadroid: AMRs for Reliance, Apollo, Nestle; healthcare and retail
-**To:** careers page (lists "Robotics Internship" among its topics) / founder on LinkedIn. **Subject:** Robotics internship: AMR navigation and docking project
+**To:** careers page ("Robotics Internship" appears only as a page keyword, no posting) / founder on LinkedIn. **Subject:** Robotics internship: AMR navigation and docking project
 
 > Your AMRs work in hospitals and stores, where a robot must slow down near people and find its charger alone. My ROS 2
-> project does both in simulation: Nav2 speed zones, a Collision Monitor that slows and then stops the robot, and an
+> project is built for both in simulation, tested but not yet driven: Nav2 speed zones, a Collision Monitor that slows and then stops the robot, and an
 > auto-docking server with a measured docking error. I am a B.Tech ECE student at NIT Trichy. Are you taking robotics
 > interns this season? <repo link>
 
-(68 words)
+(75 words)
 
 ### 8. Peppermint Robotics: autonomous cleaning robots (Mumbai airport)
 **To:** the careers page's internship call. **Subject:** Internship: shipped a mobile robot stack (simulation)
 
 > Your careers page asks for interns who have shipped something that runs in a physical space. Honestly, mine runs in
-> a simulated one so far: a ROS 2 mobile robot that maps a hall with SLAM (closing the loop within 4 cm), navigates
-> with Nav2 around keepout zones, slows and stops through a Collision Monitor, and docks on its charger. The live
-> navigation tests are next. I am a B.Tech ECE student at NIT Trichy. I would like to intern on your navigation or
+> a simulated one so far: a ROS 2 mobile robot that maps a hall with SLAM (back within 4 cm of its start) and is set
+> up to navigate with Nav2 around keepout zones, slow and stop through a Collision Monitor, and dock on its charger;
+> those parts pass tests and drive next. I am a B.Tech ECE student at NIT Trichy. I would like to intern on your navigation or
 > field team. <repo link>
 
-(88 words)
+(95 words)
 
 ### 9. GreyOrange: GreyMatter fulfilment software, Gurugram
 **To:** careers.greyorange.com / an engineering manager on LinkedIn. **Subject:** Student project: fleet orders to a ROS 2 robot
 
-> GreyMatter orchestrates robots from software, and my project is a small version of that link: a fleet dashboard
+> GreyMatter orchestrates robots from software, and my project is a small, tested (not yet live) version of that link: a fleet dashboard
 > sends VDA 5050 orders over MQTT, a bridge hands the robot one station at a time, and the robot reports its state
 > every second, with a last will so the fleet knows when it drops off. I am a B.Tech ECE student at NIT Trichy. Do you
 > have internships in robotics or fleet software? <repo link>
 
-(74 words)
+(78 words)
 
 ### 10. Anzo Controls: integrator, robots and AGVs from Neemrana
 **To:** anzocontrols.com/jobs or an engineering lead. **Subject:** Automation internship: robot integration project
 
 > Anzo builds and integrates robots, AGVs and conveyors, and integration is the part I want to learn. My ROS 2 project
-> joins a simulated factory robot to a fleet dashboard and to a cost model: it sizes robots and chargers for an Indian
-> plant and works out payback in rupees from sourced inputs (two shifts at minimum wage: 247 months). I am a B.Tech ECE
+> joins a simulated factory robot to a fleet dashboard (tested, not yet live) and to a cost model: it sizes robots and
+> chargers for an Indian plant and works out payback in rupees from the sourced minimum wage and assumed prices (two
+> robots, two shifts at minimum wage: 247 months). I am a B.Tech ECE
 > student at NIT Trichy. Could I intern with your robotics or controls engineers? <repo link>
 
-(80 words)
+(91 words)
 
 ### 11. ACE Robotics: indigenous 6-axis robots and turnkey cells, Chennai
 **To:** the HR address on the careers page, subject naming the role as the page asks. **Subject:** MBA & BE Freshers: B.Tech ECE, robotics project
 
 > Your careers page lists an opening for BE freshers in Chennai, working with customers on robot automation. I am a
 > B.Tech ECE student at NIT Trichy and have been learning how automation is costed for Indian plants: my project sizes
-> a robot fleet and works out payback in rupees from sourced wage and price figures, next to a ROS 2 factory robot in
+> a robot fleet and works out payback in rupees from the sourced minimum wage, a marketplace list price and assumed costs, next to a ROS 2 factory robot in
 > simulation. I would like to be considered for an internship or the freshers role. <repo link>
 
-(79 words; graduation timing must match the role, check before sending)
+(85 words; graduation timing must match the role, check before sending)
 
 ### 12. Systemantics: ASYSTR cobots, Bengaluru
 **To:** careers page / founder on LinkedIn. **Subject:** Internship request: robotics student, ROS 2 project
@@ -193,11 +196,12 @@ Word counts are of the body.
 **To:** careers page (Field Application Engineer listed) / founder on LinkedIn. **Subject:** Field application internship: robotics student
 
 > You are hiring field application engineers, and field integration is the work I am preparing for. My ROS 2 project
-> puts a robot into a simulated factory end to end: mission, navigation, safety zones, docking, a fleet dashboard, and
+> builds a robot's whole stack for a simulated factory, tested part by part, not yet driven end to end: mission,
+> navigation, safety zones, docking, a fleet dashboard, and
 > a rupee business case that shows when automation pays off on an Indian line. I am a B.Tech ECE student at NIT
 > Trichy. Could I intern alongside your field team? <repo link>
 
-(71 words)
+(80 words)
 
 ### 15. Mowito: NeuralPick, physical AI for robot arms in manufacturing
 **To:** the founder on LinkedIn (no careers page). **Subject:** Robotics internship: factory integration side
@@ -216,6 +220,35 @@ Word counts are of the body.
 3. Recheck the careers page the same day (roles change; tonight's lines are dated 2026-11-29).
 4. NIT Trichy alumni search first for 1, 2, 3, 4, 8 and 9 (the A-fit companies with the most staff).
 5. Follow up once after about a week (research file: Nick Singh, "Follow up 3 times").
+
+## Accuracy pass (backlog Q19, 2026-11-29)
+
+The rule above says no email claims the robot has driven; eight drafts broke it in present tense ("navigates",
+"docks", "carries parts", "does the same in simulation"). Each claim was checked against the commits and a fresh test
+run (see `learn/PORTFOLIO-draft.md`, its accuracy-pass section), and the careers quotes were refetched at about
+06:00 IST with a plain fetch.
+
+| Email | Was | Now |
+|---|---|---|
+| 1 Ati | "I built a factory parts robot in ROS 2:" | "I built the software for a factory parts robot in ROS 2, tested but not yet driven:" |
+| 2 ANSCER | "plans with Nav2 ... and docks on a charger, with every step covered by tests" | "is set up to plan ... and dock ...; those parts pass tests without the simulator and drive next" (SLAM claim kept: it ran live) |
+| 3 GOAT | "does the same in simulation" | "builds the same in simulation, tested but not yet driven" |
+| 4 Addverb | "through a broker" | "through an in-memory broker" (the end-to-end test uses a fake one) |
+| 6 Hachidori | "My ROS 2 robot carries parts ..., docks ..., takes jobs" | "is built to carry ..., dock ..., take jobs ...; it passes its tests and drives next" |
+| 7 Alphadroid | To line: page "lists Robotics Internship among its topics"; body "does both in simulation" | "appears only as a page keyword, no posting" (it is a meta keyword, refetched); "is built for both in simulation, tested but not yet driven" |
+| 8 Peppermint | "closing the loop within 4 cm", "navigates ..., slows and stops ..., docks" | "back within 4 cm of its start", "is set up to navigate, slow and stop, and dock; those parts pass tests and drive next" |
+| 9 GreyOrange | "a small version of that link" | "a small, tested (not yet live) version" |
+| 10 Anzo | "from sourced inputs"; fleet link with no status | "from the sourced minimum wage and assumed prices (two robots ...)"; "(tested, not yet live)": 33 of 39 quote inputs are assumed |
+| 11 ACE | "from sourced wage and price figures" | "from the sourced minimum wage, a marketplace list price and assumed costs" |
+| 14 Perceptyne | "puts a robot into a simulated factory end to end" | "builds a robot's whole stack for a simulated factory, tested part by part, not yet driven end to end" |
+
+Word counts recounted (70-113, all inside the 50-125 rule). Emails 5, 12, 13 and 15 checked and unchanged.
+
+Careers quotes refetched: Ati "in real factories — not simulations" and "Send Us Your Resume", Peppermint's internship
+call, and Systemantics' two intern quotes all still on the page. Not reconfirmed with a plain fetch, because those
+pages load by JavaScript: Ati's two role names and CynLr's "Freshers or Internship" group (seen in a browser for Q17).
+ANSCER, GOAT, Addverb, Unbox, Hachidori, GreyOrange, Anzo, ACE and Perceptyne were not refetched; recheck all on the
+day of sending (checklist item 3).
 
 ## Open questions
 
