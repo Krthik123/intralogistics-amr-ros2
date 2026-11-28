@@ -15,7 +15,7 @@ Settings for slam_toolbox (SLAM: simultaneous localization and mapping, building
 
 1. slam.launch.py passes this file to slam_toolbox's own launch file. `ros2_ws/src/amr_bringup/launch/slam.launch.py:generate_launch_description`
 2. Frames: slam_toolbox looks up `odom -> base_link` (from the EKF started in the same launch) for each scan's starting guess. `ros2_ws/src/amr_bringup/launch/slam.launch.py:generate_launch_description`
-3. A new scan is used only after the robot moved 0.5 m or turned 0.5 rad (`minimum_travel_distance`, `minimum_travel_heading`), and at most every 0.5 s (`minimum_time_interval`). `ros2_ws/src/amr_bringup/launch/slam.launch.py:generate_launch_description` (the include that starts slam_toolbox)
+3. Scan selection: the first scan is always used. After it, a scan is used only if at least 0.5 s passed since the last used scan (`minimum_time_interval`) and the robot moved at least about 0.45 m (0.8 x the square of `minimum_travel_distance` 0.5 m, compared with the squared distance). Because `check_min_dist_and_heading_precisely` is false, turning in place does not pass this check, even past 0.5 rad; `minimum_travel_heading` is only checked occasionally inside the mapper (source: slam_toolbox `src/slam_toolbox_common.cpp`, `shouldProcessScan`, branch jazzy). `ros2_ws/src/amr_bringup/launch/slam.launch.py:generate_launch_description` (the include that starts slam_toolbox)
 4. Scan matching: search 0.5 m around the guess at 0.01 m steps (`correlation_search_space_*`) and +-0.349 rad of heading, for the pose where the scan best fits the map. `ros2_ws/src/amr_bringup/launch/slam.launch.py:generate_launch_description`
 5. Loop closure: when the robot is within 3 m (`loop_search_maximum_distance`) of an old part of the map and a chain of at least 10 scans matches well, the pose graph is corrected by the Ceres solver (a least-squares optimiser). `ros2_ws/src/amr_bringup/launch/slam.launch.py:generate_launch_description`
 6. Every 5 s (`map_update_interval`) the grid is redrawn and published. `ros2_ws/src/amr_bringup/launch/slam.launch.py:generate_launch_description`
@@ -30,6 +30,7 @@ Settings for slam_toolbox (SLAM: simultaneous localization and mapping, building
 
 - `base_frame` back to `base_footprint`: no map at all.
 - `minimum_travel_distance` too large on short aisles: too few scans, gaps in the walls.
+- Long spins in place: no new scans are added while turning (see step 3), so the map is not updated until the robot drives on.
 - `correlation_search_space_dimension` too small for the odometry error: matches fail and the map doubles walls.
 - `do_loop_closing: false`: drift is never corrected; the end of a loop does not meet its start.
 
@@ -37,7 +38,7 @@ Settings for slam_toolbox (SLAM: simultaneous localization and mapping, building
 
 ```mermaid
 flowchart LR
-    A[/scan] --> B{moved 0.5 m or turned 0.5 rad?}
+    A[/scan] --> B{0.5 s passed and moved about 0.45 m?}
     C[odom to base_link] --> D
     B -->|yes| D[scan matching, 0.5 m window]
     D --> E[pose graph]
