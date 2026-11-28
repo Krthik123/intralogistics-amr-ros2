@@ -181,3 +181,31 @@ def test_demo_preflight_refuses_other_amr_containers():
     """Shared defaults mean a running `make sim` would join the demo, so demo.sh must check for it."""
     text = DEMO.read_text(encoding="utf-8")
     assert "label=com.docker.compose.service=amr" in text
+
+
+def test_a_second_demo_is_refused_while_the_lock_is_held(tmp_path):
+    """CodeRabbit, 2026-11-29: two demos that pass preflight at the same moment would both start; demo.sh now
+    takes one exclusive lock for every partition before preflight and holds it until it exits."""
+    import fcntl
+
+    lock = tmp_path / "poc2-demo.lock"
+    with open(lock, "w") as held:
+        fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        result = _run(DEMO, POC2_DEMO_LOCK=str(lock), ROS_DOMAIN_ID="45", GZ_PARTITION="poc2-lock-test")
+    assert result.returncode == 1
+    assert "another demo is starting or running" in result.stderr
+    assert "missing:" not in result.stderr and "blocked:" not in result.stderr  # refused before preflight ran
+
+
+def test_the_lock_comes_before_preflight_and_dry_runs_skip_it():
+    text = DEMO.read_text(encoding="utf-8")
+    assert text.index("flock -n 9") < text.index("  preflight ||")
+    dry = _run(DEMO, "--dry-run", POC2_DEMO_LOCK="/nonexistent-dir/poc2-demo.lock")
+    assert dry.returncode == 0, dry.stderr
+
+
+def test_record_starts_the_demo_without_terminal_input():
+    """CodeRabbit, 2026-11-29: under `set -m` the demo is a background job; one that reads the terminal is
+    stopped by SIGTTIN and the recording hangs, so its stdin comes from /dev/null."""
+    lines = [line.strip() for line in RECORD.read_text(encoding="utf-8").splitlines()]
+    assert 'bash "$HERE/tools/demo.sh" </dev/null &' in lines

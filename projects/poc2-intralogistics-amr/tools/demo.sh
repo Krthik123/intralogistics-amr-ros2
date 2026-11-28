@@ -59,6 +59,7 @@ fi
 
 COMPOSE=(docker compose -p "$COMPOSE_PROJECT" -f "$SHARED/docker-compose.yml")
 ISOLATE=(-e "ROS_DOMAIN_ID=$ROS_DOMAIN_ID" -e "GZ_PARTITION=$GZ_PARTITION")
+DEMO_LOCK="${POC2_DEMO_LOCK:-${XDG_RUNTIME_DIR:-/tmp}/poc2-demo.lock}"  # shared by every demo on this PC
 ROS_ENV="export ROS_DOMAIN_ID=$ROS_DOMAIN_ID GZ_PARTITION=$GZ_PARTITION && source /opt/ros/jazzy/setup.bash"
 
 # Print each command (shell-quoted) before running it; in --dry-run only print.
@@ -127,6 +128,10 @@ if (( DRY_RUN == 1 )); then
   note "dry run: commands are printed, nothing is started"
   note "real runs first check: docker, image $IMAGE, no running $STACK_NAME or other amr container, paho-mqtt in the image, fastapi+uvicorn+paho on the PC, MQTT_HOST=broker in compose"
 else
+  # One lock for every partition, held until this script exits: demos share the MQTT topics, and two runs
+  # that pass preflight at the same moment would both start (CodeRabbit, 2026-11-29).
+  exec 9>"$DEMO_LOCK"
+  flock -n 9 || { echo "another demo is starting or running (lock $DEMO_LOCK); only one runs at a time" >&2; exit 1; }
   preflight || { echo "demo not started: fix the lines above" >&2; exit 1; }
 fi
 

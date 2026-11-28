@@ -92,7 +92,9 @@ mkdir -p "$(dirname "$OUT")"
 
 note "1. start the demo in the background"
 set -m                       # job control: the demo gets its own process group, so Ctrl-C reaches uvicorn too
-bash "$HERE/tools/demo.sh" &
+# stdin from /dev/null: in its own process group the demo is not the terminal's foreground job, so a
+# `compose run` that reads the terminal would be stopped by SIGTTIN and hang the recording (CodeRabbit).
+bash "$HERE/tools/demo.sh" </dev/null &
 DEMO_PID=$!
 set +m
 FFMPEG_PID=""
