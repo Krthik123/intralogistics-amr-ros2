@@ -289,7 +289,7 @@ def render_page(quote: FactoryQuote, entries: dict[str, Entry]) -> str:
         f"# Factory quote: {quote.site_name}",
         "",
         "> **ASSUMED PRICES, NOT A REAL QUOTE.** "
-        f"{len(assumed)} of {len(entries)} inputs are assumed, including every rupee value. "
+        f"{len(assumed)} of {len(entries)} inputs are assumed. The sourced prices are a marketplace list price and the legal minimum wage, not a vendor quote or a payroll. "
         "Replace them with a vendor quote and the buyer's figures before sending this to anyone.",
         "",
         "Written by `tools/factory_quote.py` from `quote/factory_inputs.yaml` (POC2 ship-plan step 7). "
@@ -333,7 +333,7 @@ def render_page(quote: FactoryQuote, entries: dict[str, Entry]) -> str:
         "",
         "## Not real yet",
         "",
-        "- Every rupee value is assumed; there is no vendor quote and no buyer payroll figure.",
+        "- The AMR price is one marketplace list price and the wage is the central legal minimum (`quote/sources.md`); a vendor quote and the buyer's payroll replace both. Charger price and service share are still assumed.",
         "- The factory is POC2's warehouse floor with machine A, line B and the charger at the mission placeholders; ship-plan step 4 sets the real stations.",
         "- Speed is Nav2's configured top speed (0.5 m/s), not a speed measured over a whole mission.",
         "- Both simulators are simple: no traffic between robots, no breakdowns, one part per move. The battery model is not from a datasheet (POC2's robot has no battery model).",

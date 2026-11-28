@@ -33,7 +33,7 @@ Words: **capex** = one-time spend on equipment. **Payback** = months until the y
 ## 4. Parameters and decisions
 
 - All numbers live in `quote/factory_inputs.yaml` (see its card). This file holds none.
-- Result on 2026-11-29: **2 robots, 1 charger, total capex Rs 51,50,000, payback 53.3 months**. Every rupee value is assumed, so this is an example, not a price.
+- Result on 2026-11-29: **2 robots, 1 charger, total capex Rs 51,50,000, payback 53.3 months** with the old assumed wage (Rs 250/hour). Round 3 (same day): with the cited legal minimum wage (Rs 105/hour, overhead 1.29) the labour saving falls to Rs 6,50,160 a year and **payback becomes 247.0 months**: at minimum wage two Rs 25 lakh robots do not pay back. Still an example, not a price: 33 of 39 inputs are assumed.
 - Coder choice: reuse p10 and p06x unchanged (their 73 and 21 tests still pass) instead of rewriting them.
 - Coder choice: charger service and electricity are not counted (p10's running cost covers robots only); the page says so.
 

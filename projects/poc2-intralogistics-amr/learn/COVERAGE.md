@@ -3,7 +3,7 @@
 Every file in `projects/poc2-intralogistics-amr/` (tracked in git; `build/`, `install/`, `log/` and `learn/` itself skipped) mapped to its card. Written 2026-11-29 by the night Flow 2 session.
 
 - Files: 69. Logic files: 44, each with its own full card and a Mermaid diagram. Setup, data and document files: 25, each with its own card or the shared card `algorithms/setup-files.md`.
-- Mapped: 69 of 69 (100%). Round 3 (2026-11-29) added `tests/test_broker_env.py` (job 6) and the factory draft: `worlds/factory.sdf`, `config/factory_stations.yaml`, `amr_mission/config/mission_factory.yaml`, `tests/test_factory_stations.py` (job 9). The break-it lab sheets live in `learn/labs/` (not code, no cards). Round 2 (2026-11-29) added the factory quote (step 7) and the demo scripts (step 9).
+- Mapped: 70 of 70 (100%). Round 3 (2026-11-29) added `tests/test_broker_env.py` (job 6), `quote/sources.md` (job 10) and the factory draft: `worlds/factory.sdf`, `config/factory_stations.yaml`, `amr_mission/config/mission_factory.yaml`, `tests/test_factory_stations.py` (job 9). The break-it lab sheets live in `learn/labs/` (not code, no cards). Round 2 (2026-11-29) added the factory quote (step 7) and the demo scripts (step 9).
 - Machine check: `python3 projects/poc-shared/tools/check_learning_coverage.py` from the repo root (every code and config file has a complete six-section card with working `file.py:function` pointers). Result on 2026-11-29 after round 2: `learning coverage OK: 92 file(s) checked` (POC1, POC2 and poc-shared together; shell scripts are not checked by it, their cards are listed here).
 
 Logic file = its content decides behaviour (code, launch, robot and world models, tuned config, build recipes). Setup file = build markers, package metadata, saved maps, documents, stock settings.
@@ -20,6 +20,7 @@ Logic file = its content decides behaviour (code, launch, robot and world models
 | `night-report-flow2.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
 | `quote/factory-quote.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
 | `quote/factory_inputs.yaml` | logic | [quote__factory_inputs.yaml.md](algorithms/quote__factory_inputs.yaml.md) | yes |
+| `quote/sources.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
 | `ros2_ws/.gitignore` | setup | [ros2_ws__.gitignore.md](algorithms/ros2_ws__.gitignore.md) | yes |
 | `ros2_ws/src/amr_bringup/CMakeLists.txt` | setup | [ros2_ws__src__amr_bringup__CMakeLists.txt.md](algorithms/ros2_ws__src__amr_bringup__CMakeLists.txt.md) | yes |
 | `ros2_ws/src/amr_bringup/config/collision_monitor.yaml` | logic | [ros2_ws__src__amr_bringup__config__collision_monitor.yaml.md](algorithms/ros2_ws__src__amr_bringup__config__collision_monitor.yaml.md) | yes |

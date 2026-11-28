@@ -35,12 +35,24 @@ def test_every_input_has_a_unit_and_a_source(entries):
         assert entry.unit and entry.source, entry.key
 
 
-def test_only_poc2_facts_are_marked_sourced(entries):
-    # The floor and the speed come from POC2 files; every rupee value is assumed.
+def test_only_poc2_facts_and_cited_prices_are_marked_sourced(entries):
+    # The floor and the speed come from POC2 files; four prices cite quote/sources.md (round 3, job 10).
     assert not entries["floor"].assumed
     assert not entries["robot.speed_m_per_s"].assumed
-    for key in ("robot.capex_per_amr_inr", "labour.operator_wage_inr_per_hour", "dock.charger_capex_inr"):
-        assert entries[key].assumed, key
+    cited = ("robot.capex_per_amr_inr", "labour.operator_wage_inr_per_hour", "labour.overhead_factor", "site.shift_hours_per_day")
+    for key in cited:
+        assert entries[key].source.startswith("quote/sources.md:"), key
+    assert entries["dock.charger_capex_inr"].assumed
+    assert sum(entry.assumed for entry in entries.values()) == 33
+
+
+def test_second_hand_sources_say_so(entries):
+    # Every cited price line in quote/sources.md is labelled OFFICIAL or SECOND-HAND, or is the overhead sum.
+    lines = (fq.POC2 / "quote/sources.md").read_text(encoding="utf-8").splitlines()
+    for entry in entries.values():
+        if entry.source.startswith("quote/sources.md:"):
+            line = lines[int(entry.source.split()[0].split(":")[1]) - 1]
+            assert "SECOND-HAND" in line or "OFFICIAL" in line or "parts on lines" in line, entry.key
 
 
 def test_speed_is_nav2_top_speed(entries):
@@ -59,19 +71,19 @@ def test_poc2_factory_needs_two_robots_and_one_charger(quote):
 
 def test_rupees_match_the_hand_formula(quote):
     moves_per_year = 40 * 8 * 2 * 300  # 192,000
-    labour = moves_per_year * 90 / 3600 * 250 * 1.30  # 4,800 h x Rs 250 x 1.3 = Rs 15,60,000
+    labour = moves_per_year * 90 / 3600 * 105 * 1.29  # 4,800 h x Rs 105 x 1.29 = Rs 6,50,160
     robot_capex = 2 * 2_500_000  # Rs 50,00,000
     running = robot_capex * 0.08  # Rs 4,00,000
     charger_capex = 1 * 150_000
-    net = labour - running  # Rs 11,60,000
-    assert quote.cost.labour_saving_inr_per_year == pytest.approx(1_560_000)
-    assert labour == pytest.approx(1_560_000)
+    net = labour - running  # Rs 2,50,160
+    assert quote.cost.labour_saving_inr_per_year == pytest.approx(650_160)
+    assert labour == pytest.approx(650_160)
     assert quote.cost.capex_total_inr == robot_capex
     assert quote.cost.running_cost_inr_per_year == pytest.approx(running)
     assert quote.charger_capex_total_inr == charger_capex
     assert quote.capex_total_inr == robot_capex + charger_capex
-    assert quote.payback_months == pytest.approx((robot_capex + charger_capex) / (net / 12))  # about 53.3
-    assert quote.payback_months == pytest.approx(53.28, abs=0.01)
+    assert quote.payback_months == pytest.approx((robot_capex + charger_capex) / (net / 12))  # about 247
+    assert quote.payback_months == pytest.approx(247.04, abs=0.01)
 
 
 def test_busy_time_per_move_is_drive_plus_two_stops(quote):

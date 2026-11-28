@@ -4,7 +4,7 @@
 #   - "<file>:<line> ..." : a POC2 file and line the value is read from (paths from projects/poc2-intralogistics-amr/;
 #     the quote tool checks the file and line exist and, for a number, that the line holds it), or
 #   - "assumed: ..."      : no source yet. The quote page lists every assumed value and says it is not a real quote.
-# Rupee values are assumed (no vendor quote, no buyer payroll yet), so the page is an example, not a price.
+# AMR price, wage, overhead and shift length cite quote/sources.md (round 3); the other rupee values are assumed, so the page is an example, not a price.
 #
 # Frames: POC2's map frame starts where the robot starts, world (0, -4) (launch/sim.launch.py:34),
 # so world = map + (0, -4). The p10 floor format needs positive coordinates from a south-west corner,
@@ -18,7 +18,7 @@ site: # how busy the factory is
   shift_hours_per_day:
     value: 8
     unit: hours per shift
-    source: "assumed: one standard Indian factory shift"
+    source: "quote/sources.md:10 OSH Code 2020 s.25(1)(a) eight hours in a day (second-hand host: PRS India copy)"
   shifts_per_day:
     value: 2
     unit: shifts per day
@@ -71,17 +71,17 @@ robot: # one POC2 AMR
   capex_per_amr_inr:
     value: 2500000
     unit: rupees per AMR, one time
-    source: "assumed: p10 example value (projects/p10-amr-quote/examples/decisions.demo.yaml), not a vendor quote"
+    source: "quote/sources.md:7 Virya AMR 10 list price, Bengaluru (second-hand: IndiaMART listing, not a quote)"
 
 labour: # the human work one AMR replaces
   operator_wage_inr_per_hour:
-    value: 250
+    value: 105
     unit: rupees per paid hour
-    source: "assumed: p10 example value, not a payroll figure"
+    source: "quote/sources.md:8 central minimum wage, warehouse loading, unskilled, Area A, 840 per day / 8 h (second-hand host; a legal floor, not a payroll figure)"
   overhead_factor:
-    value: 1.30
+    value: 1.29
     unit: multiplier on the wage (PF, ESI, bonus, leave)
-    source: "assumed: p10 coder default"
+    source: "quote/sources.md:9 EPF 12 % + EDLI 0.5 % + ESI 3.25 % + leave 1/20 + bonus 8.33 % (ESI official; the rest second-hand)"
   human_seconds_per_task:
     value: 90.0
     unit: seconds per part move by a person

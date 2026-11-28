@@ -13,9 +13,10 @@ Prove that the POC2 factory inputs give the expected answer (2 robots, 1 charger
 ## 3. Algorithm
 
 1. Load the inputs once for all tests and build the quote once. `tests/test_factory_quote.py:entries`, `tests/test_factory_quote.py:quote`
-2. Every entry has a unit and a source; the floor and the speed are sourced; every rupee value is marked assumed. `tests/test_factory_quote.py:test_only_poc2_facts_are_marked_sourced`
+2. Every entry has a unit and a source; the floor and the speed are sourced; AMR price, wage, overhead and shift length cite `quote/sources.md`; the charger price is still assumed; exactly 33 entries are assumed. `tests/test_factory_quote.py:test_only_poc2_facts_and_cited_prices_are_marked_sourced`
+2b. Every cited `sources.md` line says OFFICIAL or SECOND-HAND (or is the overhead sum). `tests/test_factory_quote.py:test_second_hand_sources_say_so`
 3. Pin the simulator answers: the search tried 1 then 2 robots, 1 robot left moves unserved, 2 robots and 1 charger were chosen, and the charger tolerance was met. These are regression numbers from the seeded runs. `tests/test_factory_quote.py:test_poc2_factory_needs_two_robots_and_one_charger`
-4. Check the rupees against a formula written out by hand in the test, not copied from the code: 192,000 moves a year x 90 s / 3600 x Rs 250 an hour x 1.3 = Rs 15,60,000 saved; capex Rs 50,00,000 + Rs 1,50,000; payback about 53.3 months. `tests/test_factory_quote.py:test_rupees_match_the_hand_formula`
+4. Check the rupees against a formula written out by hand in the test, not copied from the code: 192,000 moves a year x 90 s / 3600 x Rs 105 an hour x 1.29 = Rs 6,50,160 saved; capex Rs 50,00,000 + Rs 1,50,000; net Rs 2,50,160 a year; payback about 247.0 months. `tests/test_factory_quote.py:test_rupees_match_the_hand_formula`
 5. Check the busy time per move is about a minute (two 20 s stops plus a short drive, slowed by 92 % availability). `tests/test_factory_quote.py:test_busy_time_per_move_is_drive_plus_two_stops`
 6. Rebuild the page in memory and compare it with the saved file; check the warning and the total. Run `--check` mode too. `tests/test_factory_quote.py:test_saved_page_is_up_to_date`
 7. Write broken copies of the inputs to a temporary folder and expect a refusal: no source, a cited line that does not hold the value, a source that is neither "assumed" nor a file line, a cited file that does not exist. `tests/test_factory_quote.py:test_a_source_line_that_does_not_hold_the_value_is_refused`

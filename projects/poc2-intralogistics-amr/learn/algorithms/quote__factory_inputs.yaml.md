@@ -24,7 +24,8 @@ This file has no code; the steps are how the tool uses it.
 ## 4. Parameters and decisions
 
 - **Sourced (2 of 39):** the floor (walls, shelves, aisles, stations, charger from `warehouse.sdf`, `map_drive.py`, `mission.yaml`, `docking.yaml`) and `robot.speed_m_per_s` 0.5 m/s from `nav2_params.yaml:170` (a configured limit, not a measured speed).
-- **Assumed (37 of 39):** 40 part moves an hour, two 8-hour shifts, 300 days; robot Rs 25,00,000 and wage Rs 250/hour (p10's example values); charger Rs 1,50,000; battery 600 Wh, 250 W working, 20 W idle (p06x demo values; POC2's robot model has no battery); 2 % loss tolerance.
+- **Cited from `quote/sources.md` (4 of 39, round 3):** robot Rs 25,00,000 (one IndiaMART list price, second-hand), wage Rs 105/hour (central legal minimum for warehouse loading, 840 a day / 8 h, second-hand host), overhead 1.29 (EPF + EDLI + ESI + leave + bonus; only ESI read from the official page), 8-hour shift (OSH Code 2020 s.25, second-hand host). The tool checks the cited `sources.md` line holds the number, the same check as a POC2 file line.
+- **Assumed (33 of 39):** 40 part moves an hour, two shifts, 300 days; charger Rs 1,50,000; service 8 % of capex a year; battery 600 Wh, 250 W working, 20 W idle (p06x demo values; POC2's robot model has no battery); 2 % loss tolerance.
 - The station positions are mission placeholders; ship-plan step 4 (turn the warehouse into a factory) sets the real ones, then this file changes.
 - Karthik decides: the real order rate and the prices, once a buyer or vendor gives them.
 
@@ -42,7 +43,9 @@ flowchart LR
     W["warehouse.sdf, map_drive.py"] -->|floor, aisles| F["floor entry"]
     M["mission.yaml, docking.yaml"] -->|stations, charger| F
     N["nav2_params.yaml:170"] -->|0.5 m/s| R["robot.speed"]
-    A["assumed values"] -->|prices, orders, battery| X["37 assumed entries"]
+    S["quote/sources.md"] -->|AMR price, wage, overhead, shift| P["4 cited entries"]
+    A["assumed values"] -->|charger, orders, battery| X["33 assumed entries"]
+    P --> T
     F --> T["factory_quote.py"]
     R --> T
     X --> T
