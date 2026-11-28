@@ -1,0 +1,65 @@
+# POC2 card coverage
+
+Every file in `projects/poc2-intralogistics-amr/` (tracked in git; `build/`, `install/`, `log/`, `learn/` skipped) mapped to its card. Generated 2026-11-29 by the night Flow 2 session.
+
+- Files: 54. Logic files: 33, each with its own full card and a Mermaid diagram. Setup and data files: 21, each with its own short card or the shared card `algorithms/setup-files.md`.
+- Mapped: 54 of 54 (100%).
+
+Logic file = a file whose content decides behaviour (code, launch, robot and world models, tuned config, build recipes). Setup file = build markers, package metadata, saved maps, documents, stock settings.
+
+| File | Kind | Card | Diagram |
+|---|---|---|---|
+| `LEARNING.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
+| `Makefile` | logic | [Makefile.md](algorithms/Makefile.md) | yes |
+| `PC_CHECKS.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
+| `README.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
+| `docker/Dockerfile` | logic | [docker__Dockerfile.md](algorithms/docker__Dockerfile.md) | yes |
+| `ros2_ws/.gitignore` | setup | [ros2_ws__.gitignore.md](algorithms/ros2_ws__.gitignore.md) | - |
+| `ros2_ws/src/amr_bringup/CMakeLists.txt` | setup | [ros2_ws__src__amr_bringup__CMakeLists.txt.md](algorithms/ros2_ws__src__amr_bringup__CMakeLists.txt.md) | - |
+| `ros2_ws/src/amr_bringup/config/collision_monitor.yaml` | logic | [ros2_ws__src__amr_bringup__config__collision_monitor.yaml.md](algorithms/ros2_ws__src__amr_bringup__config__collision_monitor.yaml.md) | yes |
+| `ros2_ws/src/amr_bringup/config/docking.yaml` | logic | [ros2_ws__src__amr_bringup__config__docking.yaml.md](algorithms/ros2_ws__src__amr_bringup__config__docking.yaml.md) | yes |
+| `ros2_ws/src/amr_bringup/config/ekf.yaml` | logic | [ros2_ws__src__amr_bringup__config__ekf.yaml.md](algorithms/ros2_ws__src__amr_bringup__config__ekf.yaml.md) | yes |
+| `ros2_ws/src/amr_bringup/config/nav2_params.yaml` | logic | [ros2_ws__src__amr_bringup__config__nav2_params.yaml.md](algorithms/ros2_ws__src__amr_bringup__config__nav2_params.yaml.md) | yes |
+| `ros2_ws/src/amr_bringup/config/slam.yaml` | setup | [setup-files.md](algorithms/setup-files.md) | - |
+| `ros2_ws/src/amr_bringup/launch/localize.launch.py` | logic | [ros2_ws__src__amr_bringup__launch__localize.launch.py.md](algorithms/ros2_ws__src__amr_bringup__launch__localize.launch.py.md) | yes |
+| `ros2_ws/src/amr_bringup/launch/nav.launch.py` | logic | [ros2_ws__src__amr_bringup__launch__nav.launch.py.md](algorithms/ros2_ws__src__amr_bringup__launch__nav.launch.py.md) | yes |
+| `ros2_ws/src/amr_bringup/launch/sim.launch.py` | logic | [ros2_ws__src__amr_bringup__launch__sim.launch.py.md](algorithms/ros2_ws__src__amr_bringup__launch__sim.launch.py.md) | yes |
+| `ros2_ws/src/amr_bringup/launch/slam.launch.py` | logic | [ros2_ws__src__amr_bringup__launch__slam.launch.py.md](algorithms/ros2_ws__src__amr_bringup__launch__slam.launch.py.md) | yes |
+| `ros2_ws/src/amr_bringup/launch/zone_geometry.py` | logic | [ros2_ws__src__amr_bringup__launch__zone_geometry.py.md](algorithms/ros2_ws__src__amr_bringup__launch__zone_geometry.py.md) | yes |
+| `ros2_ws/src/amr_bringup/maps/keepout_mask.pgm` | setup | [setup-files.md](algorithms/setup-files.md) | - |
+| `ros2_ws/src/amr_bringup/maps/keepout_mask.yaml` | logic | [ros2_ws__src__amr_bringup__maps__keepout_mask.yaml.md](algorithms/ros2_ws__src__amr_bringup__maps__keepout_mask.yaml.md) | yes |
+| `ros2_ws/src/amr_bringup/maps/make_filter_masks.py` | logic | [ros2_ws__src__amr_bringup__maps__make_filter_masks.py.md](algorithms/ros2_ws__src__amr_bringup__maps__make_filter_masks.py.md) | yes |
+| `ros2_ws/src/amr_bringup/maps/speed_mask.pgm` | setup | [setup-files.md](algorithms/setup-files.md) | - |
+| `ros2_ws/src/amr_bringup/maps/speed_mask.yaml` | logic | [ros2_ws__src__amr_bringup__maps__speed_mask.yaml.md](algorithms/ros2_ws__src__amr_bringup__maps__speed_mask.yaml.md) | yes |
+| `ros2_ws/src/amr_bringup/maps/warehouse.pgm` | setup | [setup-files.md](algorithms/setup-files.md) | - |
+| `ros2_ws/src/amr_bringup/maps/warehouse.yaml` | setup | [setup-files.md](algorithms/setup-files.md) | - |
+| `ros2_ws/src/amr_bringup/models/amr/model.sdf` | logic | [ros2_ws__src__amr_bringup__models__amr__model.sdf.md](algorithms/ros2_ws__src__amr_bringup__models__amr__model.sdf.md) | yes |
+| `ros2_ws/src/amr_bringup/package.xml` | setup | [ros2_ws__src__amr_bringup__package.xml.md](algorithms/ros2_ws__src__amr_bringup__package.xml.md) | - |
+| `ros2_ws/src/amr_bringup/worlds/warehouse.sdf` | logic | [ros2_ws__src__amr_bringup__worlds__warehouse.sdf.md](algorithms/ros2_ws__src__amr_bringup__worlds__warehouse.sdf.md) | yes |
+| `ros2_ws/src/amr_mission/amr_mission/__init__.py` | logic | [ros2_ws__src__amr_mission__amr_mission____init__.py.md](algorithms/ros2_ws__src__amr_mission__amr_mission____init__.py.md) | yes |
+| `ros2_ws/src/amr_mission/amr_mission/mission.py` | logic | [ros2_ws__src__amr_mission__amr_mission__mission.py.md](algorithms/ros2_ws__src__amr_mission__amr_mission__mission.py.md) | yes |
+| `ros2_ws/src/amr_mission/amr_mission/mission_logic.py` | logic | [ros2_ws__src__amr_mission__amr_mission__mission_logic.py.md](algorithms/ros2_ws__src__amr_mission__amr_mission__mission_logic.py.md) | yes |
+| `ros2_ws/src/amr_mission/config/mission.yaml` | logic | [ros2_ws__src__amr_mission__config__mission.yaml.md](algorithms/ros2_ws__src__amr_mission__config__mission.yaml.md) | yes |
+| `ros2_ws/src/amr_mission/package.xml` | setup | [ros2_ws__src__amr_mission__package.xml.md](algorithms/ros2_ws__src__amr_mission__package.xml.md) | - |
+| `ros2_ws/src/amr_mission/resource/amr_mission` | setup | [setup-files.md](algorithms/setup-files.md) | - |
+| `ros2_ws/src/amr_mission/setup.cfg` | setup | [ros2_ws__src__amr_mission__setup.cfg.md](algorithms/ros2_ws__src__amr_mission__setup.cfg.md) | - |
+| `ros2_ws/src/amr_mission/setup.py` | setup | [ros2_ws__src__amr_mission__setup.py.md](algorithms/ros2_ws__src__amr_mission__setup.py.md) | - |
+| `ros2_ws/src/amr_mission/test/test_mission_logic.py` | logic | [ros2_ws__src__amr_mission__test__test_mission_logic.py.md](algorithms/ros2_ws__src__amr_mission__test__test_mission_logic.py.md) | yes |
+| `ros2_ws/src/amr_tests/CMakeLists.txt` | setup | [setup-files.md](algorithms/setup-files.md) | - |
+| `ros2_ws/src/amr_tests/package.xml` | setup | [ros2_ws__src__amr_tests__package.xml.md](algorithms/ros2_ws__src__amr_tests__package.xml.md) | - |
+| `ros2_ws/src/amr_tests/test_nav_config.py` | logic | [ros2_ws__src__amr_tests__test_nav_config.py.md](algorithms/ros2_ws__src__amr_tests__test_nav_config.py.md) | yes |
+| `ros2_ws/src/amr_tests/test_navigation.py` | logic | [ros2_ws__src__amr_tests__test_navigation.py.md](algorithms/ros2_ws__src__amr_tests__test_navigation.py.md) | yes |
+| `ros2_ws/src/amr_vda5050/amr_vda5050/__init__.py` | logic | [ros2_ws__src__amr_vda5050__amr_vda5050____init__.py.md](algorithms/ros2_ws__src__amr_vda5050__amr_vda5050____init__.py.md) | yes |
+| `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py` | logic | [ros2_ws__src__amr_vda5050__amr_vda5050__bridge.py.md](algorithms/ros2_ws__src__amr_vda5050__amr_vda5050__bridge.py.md) | yes |
+| `ros2_ws/src/amr_vda5050/amr_vda5050/config.py` | logic | [ros2_ws__src__amr_vda5050__amr_vda5050__config.py.md](algorithms/ros2_ws__src__amr_vda5050__amr_vda5050__config.py.md) | yes |
+| `ros2_ws/src/amr_vda5050/amr_vda5050/messages.py` | logic | [ros2_ws__src__amr_vda5050__amr_vda5050__messages.py.md](algorithms/ros2_ws__src__amr_vda5050__amr_vda5050__messages.py.md) | yes |
+| `ros2_ws/src/amr_vda5050/amr_vda5050/mqtt_link.py` | logic | [ros2_ws__src__amr_vda5050__amr_vda5050__mqtt_link.py.md](algorithms/ros2_ws__src__amr_vda5050__amr_vda5050__mqtt_link.py.md) | yes |
+| `ros2_ws/src/amr_vda5050/amr_vda5050/ros_node.py` | logic | [ros2_ws__src__amr_vda5050__amr_vda5050__ros_node.py.md](algorithms/ros2_ws__src__amr_vda5050__amr_vda5050__ros_node.py.md) | yes |
+| `ros2_ws/src/amr_vda5050/package.xml` | setup | [ros2_ws__src__amr_vda5050__package.xml.md](algorithms/ros2_ws__src__amr_vda5050__package.xml.md) | - |
+| `ros2_ws/src/amr_vda5050/resource/amr_vda5050` | setup | [setup-files.md](algorithms/setup-files.md) | - |
+| `ros2_ws/src/amr_vda5050/setup.cfg` | setup | [ros2_ws__src__amr_vda5050__setup.cfg.md](algorithms/ros2_ws__src__amr_vda5050__setup.cfg.md) | - |
+| `ros2_ws/src/amr_vda5050/setup.py` | setup | [ros2_ws__src__amr_vda5050__setup.py.md](algorithms/ros2_ws__src__amr_vda5050__setup.py.md) | - |
+| `tests/test_radish_to_bag.py` | logic | [tests__test_radish_to_bag.py.md](algorithms/tests__test_radish_to_bag.py.md) | yes |
+| `tools/check_sim_files.py` | logic | [tools__check_sim_files.py.md](algorithms/tools__check_sim_files.py.md) | yes |
+| `tools/map_drive.py` | logic | [tools__map_drive.py.md](algorithms/tools__map_drive.py.md) | yes |
+| `tools/radish_to_bag.py` | logic | [tools__radish_to_bag.py.md](algorithms/tools__radish_to_bag.py.md) | yes |
