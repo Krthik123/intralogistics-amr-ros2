@@ -73,6 +73,7 @@ class _Sim:
         self.wait_s = 0.0
         self.max_queue = 0
         self.depleted_s = 0.0
+        self.unservable = 0   # tasks longer than a full charge can carry, dropped so the queue keeps moving
 
     def _push(self, t: float, kind: int, robot_id: int = -1, value: float = 0.0) -> None:
         heapq.heappush(self.heap, (t, next(self.seq), kind, robot_id, value))
@@ -103,6 +104,7 @@ class _Sim:
         """An idle robot decides: charge, take the next task, or wait."""
         if r.state != IDLE:
             return
+        self._drain(r, t)   # decide on the charge the robot has now, not at its last state change
         has_task = bool(self.pending)
         if wants_charge(self.scn.policy, self._soc(r), has_task, t, self.b, self.p):
             if charge_target(self.scn.policy, self.p) > self._soc(r):
@@ -117,6 +119,13 @@ class _Sim:
                 r.energy_wh -= energy
                 r.min_energy_wh = min(r.min_energy_wh, r.energy_wh)
             self._push(t + duration, TASK_DONE, r.id)
+        elif energy > (charge_target(self.scn.policy, self.p) - self.b.reserve_soc) * self.cap:
+            # Even a charge to the policy's target cannot carry this task above the reserve. Without this rule
+            # every robot would shuttle to the charger forever behind it (with trip_s 0, at one instant).
+            # It is dropped and counts as a lost task against the baseline.
+            self.pending.popleft()
+            self.unservable += 1
+            self._dispatch(r, t)
         else:
             self._start_trip(r, t)   # cannot afford the next task: charge first
 
@@ -158,8 +167,15 @@ class _Sim:
             self._start_charge(self.charge_queue.popleft(), t)
 
     def _kick_idle(self, t: float) -> None:
+        """A task arrived: idle robots take it, while tasks are waiting."""
         for r in self.robots:
             if self.pending and r.state == IDLE:
+                self._dispatch(r, t)
+
+    def _window_opens(self, t: float) -> None:
+        """A scheduled window opened: every idle robot decides, task or not, so low robots go to charge."""
+        for r in self.robots:
+            if r.state == IDLE:
                 self._dispatch(r, t)
 
     def run(self) -> RunResult:
@@ -177,12 +193,16 @@ class _Sim:
             AT_CHARGER: lambda r, t, _v: self._at_charger(r, t),
             CHARGE_DONE: lambda r, t, _v: self._charge_done(r, t),
             BACK: lambda r, t, _v: self._on_back(r, t),
-            KICK: lambda r, t, _v: self._kick_idle(t),
+            KICK: lambda r, t, _v: self._window_opens(t),
         }
         while self.heap and self.heap[0][0] <= self.w.horizon_s:
             t, _, kind, robot_id, value = heapq.heappop(self.heap)
             robot = self.robots[robot_id] if robot_id >= 0 else None
             handlers[kind](robot, t, value)
+        end = self.w.horizon_s
+        for r in self.robots:
+            self._drain(r, end)   # idle drain up to the end of the shift, also for robots that never moved again
+        self.wait_s += sum(end - r.queued_at for r in self.charge_queue)   # robots still waiting at the end
         min_wh = min(r.min_energy_wh for r in self.robots)
         return RunResult(
             policy=self.scn.policy,
@@ -196,6 +216,7 @@ class _Sim:
             max_queue=self.max_queue,
             min_soc=1.0 if self.inf else min_wh / self.cap,
             depleted_robot_s=self.depleted_s,
+            unservable_tasks=self.unservable,
         )
 
     def _on_arrive(self, _robot: None, t: float, duration: float) -> None:

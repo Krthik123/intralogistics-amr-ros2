@@ -43,19 +43,28 @@ def _chart(curves: list[dict], tolerance: float, max_chargers: int) -> str:
     return "\n".join(parts) + f'\n<p class="legend">{legend}</p>'
 
 
+def _input_text(value: float | list[float]) -> str:
+    """One recorded input as text: a number, or a list of numbers (the scheduled window starts)."""
+    if isinstance(value, list):
+        return ", ".join(f"{item:g}" for item in value) or "none"
+    return f"{value:g}"
+
+
 def build_html(result: dict) -> str:
     """Return a standalone HTML page for one planner result (see contracts/output.schema.json)."""
     rec = result["recommendation"]
     tolerance = rec["tolerance_pct"]
-    max_chargers = max(c["chargers"] for c in result["curves"])
-    if rec["met"]:
+    max_chargers = max((c["chargers"] for c in result["curves"]), default=0)
+    if rec["policy"] is None or rec["throughput_loss_pct_mean"] is None:
+        headline = f"No recommendation: no charger count up to {max_chargers} gave a result."
+    elif rec["met"]:
         headline = (f"Buy <strong>{rec['chargers']}</strong> charger(s); run the "
                     f"<strong>{escape(rec['policy'])}</strong> policy. Throughput loss "
                     f"{rec['throughput_loss_pct_mean']:.2f} % (tolerance {tolerance:g} %).")
     else:
         headline = (f"No charger count up to {max_chargers} meets the {tolerance:g} % tolerance. "
                     f"Lowest loss: {rec['throughput_loss_pct_mean']:.2f} % with {escape(rec['policy'])} "
-                    f"and {max_chargers} charger(s).")
+                    f"and {rec['chargers']} charger(s).")
     per_rows = ""
     for p in rec["per_policy"]:
         min_c = p["min_chargers"] if p["min_chargers"] is not None else "not met"
@@ -69,7 +78,7 @@ def build_html(result: dict) -> str:
         f"<td>{c['charges_per_run_mean']:.1f}</td></tr>"
         for c in result["curves"]
     )
-    inputs = "".join(f"<li>{escape(k)} = {v:g}</li>" for k, v in sorted(result["inputs"].items()))
+    inputs = "".join(f"<li>{escape(k)} = {_input_text(v)}</li>" for k, v in sorted(result["inputs"].items()))
     notes = "".join(f"<li>{escape(n)}</li>" for n in result["notes"])
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">

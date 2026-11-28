@@ -57,6 +57,21 @@ def _loss_pct(baseline: int, completed: int) -> float:
     return 100.0 * (baseline - completed) / baseline
 
 
+def _is_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def recorded_inputs(cfg: dict) -> dict:
+    """Every numeric input, and every list of numbers (the scheduled window starts), as the result records them."""
+    inputs: dict = {}
+    for key, value in cfg.items():
+        if _is_number(value):
+            inputs[key] = float(value)
+        elif isinstance(value, (list, tuple)) and all(_is_number(item) for item in value):
+            inputs[key] = [float(item) for item in value]
+    return inputs
+
+
 def plan(cfg: dict) -> dict:
     """Run the sweep and return a dict that matches contracts/output.schema.json."""
     seeds = list(range(int(cfg["workload.replications"])))
@@ -104,11 +119,11 @@ def plan(cfg: dict) -> dict:
         pick = min(candidates, key=lambda p: (p["min_chargers"], p["throughput_loss_pct_mean"]))
         met = True
     else:
-        # Nothing meets the tolerance: report the lowest loss the dock can reach, honestly flagged.
-        top = [c for c in curves if c["chargers"] == max_chargers]
-        best_top = min(top, key=lambda c: c["throughput_loss_pct_mean"])
-        pick = {"policy": best_top["policy"], "min_chargers": max_chargers,
-                "throughput_loss_pct_mean": best_top["throughput_loss_pct_mean"]}
+        # Nothing meets the tolerance: report the lowest loss any tested row reached, honestly flagged.
+        # Every row counts, not only max_chargers: loss is not always lower with one more charger.
+        lowest = min(curves, key=lambda c: (c["throughput_loss_pct_mean"], c["chargers"]))
+        pick = {"policy": lowest["policy"], "min_chargers": lowest["chargers"],
+                "throughput_loss_pct_mean": lowest["throughput_loss_pct_mean"]}
         met = False
 
     notes = [
@@ -121,11 +136,7 @@ def plan(cfg: dict) -> dict:
 
     return {
         "schema_version": "1.0",
-        "inputs": {
-            key: float(value)
-            for key, value in cfg.items()
-            if isinstance(value, (int, float)) and not isinstance(value, bool)
-        },
+        "inputs": recorded_inputs(cfg),
         "baseline_completed_mean": baseline_mean,
         "curves": curves,
         "recommendation": {

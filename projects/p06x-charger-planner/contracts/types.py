@@ -69,3 +69,4 @@ class RunResult:
     max_queue: int              # longest line of robots waiting for a charger, count
     min_soc: float              # lowest state of charge any robot reached, fraction
     depleted_robot_s: float     # robot-seconds spent at 0 % charge (upper bound by linear drain), seconds
+    unservable_tasks: int = 0   # tasks longer than a full charge can carry, dropped (counted as lost), count
