@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "p10-amr-quote/report.schema.json",
+  "title": "P10 AMR quote report",
+  "description": "The quote the tool writes. Every rupee figure is INR and comes from decisions.yaml or the floor file, never a guess.",
+  "type": "object",
+  "required": ["schema_version", "site_name", "site", "search", "recommended_robots", "cost", "assumptions", "not_real", "generated_by"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1"},
+    "site_name": {"type": "string", "minLength": 1},
+    "site": {
+      "type": "object",
+      "required": ["orders_per_hour", "shift_hours_per_day", "shifts_per_day", "working_days_per_year"],
+      "additionalProperties": false,
+      "properties": {
+        "orders_per_hour": {"type": "number", "minimum": 0},
+        "shift_hours_per_day": {"type": "number", "exclusiveMinimum": 0},
+        "shifts_per_day": {"type": "integer", "minimum": 1},
+        "working_days_per_year": {"type": "integer", "minimum": 1}
+      }
+    },
+    "search": {
+      "type": "array",
+      "description": "One row per fleet size tried, smallest first.",
+      "items": {
+        "type": "object",
+        "required": ["robots", "throughput_per_hour", "utilisation_mean", "unserved", "meets_target"],
+        "additionalProperties": false,
+        "properties": {
+          "robots": {"type": "integer", "minimum": 1},
+          "throughput_per_hour": {"type": "number", "minimum": 0},
+          "utilisation_mean": {"type": "number", "minimum": 0, "maximum": 1},
+          "unserved": {"type": "integer", "minimum": 0},
+          "meets_target": {"type": "boolean"}
+        }
+      }
+    },
+    "recommended_robots": {"type": ["integer", "null"], "minimum": 1},
+    "cost": {
+      "type": ["object", "null"],
+      "description": "null when no fleet size met the target, so no rupee figure is given.",
+      "required": ["robots", "capex_total_inr", "labour_saving_inr_per_year", "running_cost_inr_per_year", "net_saving_inr_per_year", "payback_months"],
+      "additionalProperties": false,
+      "properties": {
+        "robots": {"type": "integer", "minimum": 1},
+        "capex_total_inr": {"type": "number", "minimum": 0},
+        "labour_saving_inr_per_year": {"type": "number", "minimum": 0},
+        "running_cost_inr_per_year": {"type": "number", "minimum": 0},
+        "net_saving_inr_per_year": {"type": "number"},
+        "payback_months": {"type": ["number", "null"], "minimum": 0}
+      }
+    },
+    "assumptions": {"type": "array", "items": {"type": "string"}},
+    "not_real": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "generated_by": {"const": "p10-amr-quote"}
+  }
+}

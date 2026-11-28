@@ -1,0 +1,136 @@
+# Every tunable of the charger planner. Each entry: value, unit, source, comment.
+# source is either "user input" (a number the founder or a site must supply) or
+# "assumption" (a coder default that has no source yet; replace it before any claim is made).
+# Nothing here is measured. The demo uses these values with synthetic arrivals.
+
+fleet:
+  robots:
+    value: 12
+    unit: count
+    source: user input
+    comment: Number of warehouse robots in one fleet. Demo value only.
+
+battery:
+  capacity_wh:
+    value: 600
+    unit: watt-hours
+    source: user input
+    comment: Usable energy of one robot battery. Read it from the robot's datasheet.
+  drive_power_w:
+    value: 250
+    unit: watts
+    source: user input
+    comment: Average power while carrying out a task. Measure it on the robot, or read it from the spec sheet.
+  idle_power_w:
+    value: 20
+    unit: watts
+    source: user input
+    comment: Power drawn while idle, driving to a charger or waiting in a queue.
+  start_soc:
+    value: 0.95
+    unit: fraction (0 to 1)
+    source: user input
+    comment: Charge each robot has when the shift starts.
+  knee_soc:
+    value: 0.8
+    unit: fraction (0 to 1)
+    source: assumption
+    comment: Charge level where the charger starts to slow down. Typical lithium-ion charging slows above about 80 %; check the cell datasheet.
+  taper_end_fraction:
+    value: 0.1
+    unit: fraction (0 to 1)
+    source: assumption
+    comment: Charge power at 100 % as a share of the charger power. The power falls in a straight line from the knee.
+  reserve_soc:
+    value: 0.10
+    unit: fraction (0 to 1)
+    source: user input
+    comment: A robot will not take a task that would leave it below this charge.
+  critical_soc:
+    value: 0.05
+    unit: fraction (0 to 1)
+    source: user input
+    comment: Below this a robot must charge now, whatever the policy says.
+
+dock:
+  trip_s:
+    value: 60
+    unit: seconds
+    source: user input
+    comment: Time to drive from the work area to the charger, one way. The robot drives back the same time.
+  charger_power_w:
+    value: 1000
+    unit: watts
+    source: user input
+    comment: Power each charger delivers. Read it from the charger's specification.
+  max_chargers:
+    value: 8
+    unit: count
+    source: user input
+    comment: Largest charger count the planner tests when it looks for a recommendation.
+
+policy:
+  threshold_below_soc:
+    value: 0.25
+    unit: fraction (0 to 1)
+    source: assumption
+    comment: Threshold policy starts a charge when the robot falls below this level.
+  threshold_to_soc:
+    value: 0.95
+    unit: fraction (0 to 1)
+    source: assumption
+    comment: Threshold policy charges up to this level.
+  opportunity_below_soc:
+    value: 0.80
+    unit: fraction (0 to 1)
+    source: assumption
+    comment: Opportunity policy charges a robot that is idle with no task waiting when it is below this level.
+  opportunity_to_soc:
+    value: 0.95
+    unit: fraction (0 to 1)
+    source: assumption
+    comment: Opportunity policy charges up to this level.
+  scheduled_window_starts_s:
+    value: [7200, 14400, 21600]
+    unit: seconds from shift start
+    source: user input
+    comment: Start of each scheduled charging window, for example shift breaks.
+  scheduled_window_length_s:
+    value: 1800
+    unit: seconds
+    source: user input
+    comment: How long each scheduled window stays open.
+  scheduled_to_soc:
+    value: 0.95
+    unit: fraction (0 to 1)
+    source: assumption
+    comment: Scheduled policy charges up to this level inside a window.
+
+workload:
+  tasks_per_hour:
+    value: 240
+    unit: tasks per hour
+    source: user input
+    comment: Average task arrivals for the whole fleet. Demo value only, not a measured load.
+  mean_task_s:
+    value: 120
+    unit: seconds
+    source: user input
+    comment: Average time to finish one task.
+  horizon_s:
+    value: 28800
+    unit: seconds
+    source: user input
+    comment: Simulated shift length. 28800 s is eight hours.
+  replications:
+    value: 5
+    unit: count
+    source: assumption
+    comment: Number of random seeds averaged for each result.
+
+planner:
+  loss_tolerance_pct:
+    value: 2.0
+    unit: percent
+    source: user input
+    comment: Largest throughput loss to charging the fleet may have. A charger count that meets it is recommended.

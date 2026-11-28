@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Charger planner result",
+  "type": "object",
+  "required": ["schema_version", "inputs", "baseline_completed_mean", "curves", "recommendation", "notes"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "inputs": {
+      "type": "object",
+      "description": "Numeric inputs copied from contracts/decisions.yaml, keyed by section.key",
+      "additionalProperties": {"type": "number"}
+    },
+    "baseline_completed_mean": {"type": "number", "minimum": 0, "description": "Tasks completed with no charging limit, mean over seeds"},
+    "curves": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["policy", "chargers", "throughput_loss_pct_mean", "charger_utilisation_mean", "mean_queue_wait_s", "min_soc_mean", "depleted_robot_s_mean", "charges_per_run_mean"],
+        "properties": {
+          "policy": {"enum": ["threshold", "opportunity", "scheduled"]},
+          "chargers": {"type": "integer", "minimum": 1},
+          "throughput_loss_pct_mean": {"type": "number"},
+          "throughput_loss_pct_min": {"type": "number"},
+          "throughput_loss_pct_max": {"type": "number"},
+          "charger_utilisation_mean": {"type": "number", "minimum": 0, "maximum": 1},
+          "mean_queue_wait_s": {"type": "number", "minimum": 0},
+          "min_soc_mean": {"type": "number", "minimum": 0, "maximum": 1},
+          "depleted_robot_s_mean": {"type": "number", "minimum": 0},
+          "charges_per_run_mean": {"type": "number", "minimum": 0}
+        }
+      }
+    },
+    "recommendation": {
+      "type": "object",
+      "required": ["met", "policy", "chargers", "throughput_loss_pct_mean", "tolerance_pct", "per_policy"],
+      "properties": {
+        "met": {"type": "boolean", "description": "True when some tested charger count meets the tolerance"},
+        "policy": {"type": ["string", "null"]},
+        "chargers": {"type": ["integer", "null"]},
+        "throughput_loss_pct_mean": {"type": ["number", "null"]},
+        "tolerance_pct": {"type": "number"},
+        "per_policy": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["policy", "min_chargers", "throughput_loss_pct_mean"],
+            "properties": {
+              "policy": {"enum": ["threshold", "opportunity", "scheduled"]},
+              "min_chargers": {"type": ["integer", "null"]},
+              "throughput_loss_pct_mean": {"type": ["number", "null"]}
+            }
+          }
+        }
+      }
+    },
+    "notes": {"type": "array", "items": {"type": "string"}}
+  }
+}

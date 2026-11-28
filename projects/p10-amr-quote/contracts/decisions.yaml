@@ -1,0 +1,28 @@
+# P10 AMR quote: every tunable value, one place. Read by contracts/p10_types.py:load_decisions.
+# Rule: a rupee value stays null until the founder or a real buyer gives it. The quote is refused
+# while a value it needs is null, and the error names the key. Never fill a rupee value from a guess.
+# Units are in each comment. "Coder default" = a starting value chosen by the builder, not sourced.
+
+currency: INR # text, only INR is allowed. Rupees is the only money unit in this product.
+
+robot: # one AMR (autonomous mobile robot, a warehouse robot that drives itself)
+  speed_m_per_s: 1.2 # metres per second, cruise speed on a straight aisle. Coder default; check against POC2 nav2_params before quoting.
+  load_unload_s: 20.0 # seconds at a pick station or dock to load or unload one tote. Coder default, untested.
+  availability: 0.92 # fraction 0 to 1, share of shift time a robot is up and not charging or repairing. Coder default, untested.
+  capex_per_amr_inr: null # rupees, one-time price of one AMR with software, from a vendor quote. Founder or buyer must give.
+
+labour: # the human work the robots replace
+  operator_wage_inr_per_hour: null # rupees per paid hour of the operator who moves totes by hand or forklift. Buyer's payroll figure.
+  overhead_factor: 1.30 # multiplier 1 or more on the wage for PF, ESI, bonus and leave. Coder default; replace with the buyer's HR figure.
+  human_seconds_per_task: 90.0 # seconds one person takes for one tote move (walk, lift, drop). Coder default, untested; time it on the buyer's floor.
+
+running: # yearly cost of keeping one AMR working
+  service_pct_of_capex_per_year: 0.08 # fraction 0 to 1 of capex per AMR per year for service, spares and software support. Coder default; vendor contract replaces it.
+
+sim: # the fleet simulator runs (no ROS, pure Python discrete-event)
+  sim_hours: 8.0 # simulated hours per run, one shift. Stats are taken after warm-up.
+  warmup_hours: 0.5 # hours at the start of each run that are not counted.
+  peak_factor: 1.5 # multiplier 1 or more on orders_per_hour during the busiest hour. Coder default; the floor file may replace it.
+  random_seed: 1 # integer. Same seed gives the same order times, so a quote can be reproduced.
+  max_robots: 40 # robots, the highest fleet size tried when searching for the number needed.
+  utilisation_target: 0.80 # fraction 0 to 1. A fleet is enough when every order is served and mean robot utilisation is at or below this.

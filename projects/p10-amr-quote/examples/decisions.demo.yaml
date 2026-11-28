@@ -1,0 +1,26 @@
+# DEMO inputs only. The rupee values below are example numbers typed to show the tool working.
+# They are NOT market figures and NOT a quote. The quote report marks them as example inputs.
+# A real quote uses contracts/decisions.yaml with values from the vendor and the buyer.
+currency: INR
+
+robot:
+  speed_m_per_s: 1.2 # metres per second, cruise speed. Coder default; same as contracts/decisions.yaml.
+  load_unload_s: 20.0 # seconds per tote load or unload. Coder default.
+  availability: 0.92 # fraction, share of shift a robot is up. Coder default.
+  capex_per_amr_inr: 2500000 # rupees per AMR. EXAMPLE VALUE, not sourced.
+
+labour:
+  operator_wage_inr_per_hour: 250 # rupees per paid hour. EXAMPLE VALUE, not sourced.
+  overhead_factor: 1.30 # multiplier on wage. Coder default.
+  human_seconds_per_task: 90.0 # seconds per tote move by a person. Coder default.
+
+running:
+  service_pct_of_capex_per_year: 0.08 # fraction of capex per year. Coder default.
+
+sim:
+  sim_hours: 8.0 # simulated hours per run.
+  warmup_hours: 0.5 # hours not counted.
+  peak_factor: 1.5 # busiest-hour multiplier. Coder default.
+  random_seed: 1 # integer seed.
+  max_robots: 40 # highest fleet size tried.
+  utilisation_target: 0.80 # fraction, target mean utilisation.

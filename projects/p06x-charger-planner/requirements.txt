@@ -1,0 +1,12 @@
+# Pinned for Python 3.12. Install with: python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+jsonschema==4.23.0
+attrs==26.1.0
+jsonschema-specifications==2025.9.1
+referencing==0.37.0
+rpds-py==2026.9.1
+typing_extensions==4.16.0
+pytest==8.3.4
+iniconfig==2.3.1
+packaging==26.3
+pluggy==1.7.0
+PyYAML==6.0.2

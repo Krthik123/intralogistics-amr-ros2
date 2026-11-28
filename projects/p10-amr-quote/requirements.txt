@@ -1,0 +1,5 @@
+# Python packages for the P10 pure-Python core and its tests. Python 3.12 is the target (CLAUDE.md).
+# No ROS, Gazebo or Docker needed for these. Install: pip install -r requirements.txt
+pytest>=8,<10
+pyyaml>=6,<7
+jsonschema>=4.20,<5
