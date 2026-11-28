@@ -26,7 +26,7 @@ Turns the buyer's floor description (a JSON file of aisles, stations, docks, cha
 ## 4. Parameters and decisions
 
 - `ON_AISLE_TOL_M` = 0.05 m. A station this close to an aisle line is on it. Coder default, a rounding allowance for numbers typed by hand.
-- `POINT_DECIMALS` = 2. Points within 0.01 m are one node. Coder default.
+- `POINT_DECIMALS` = 2. Each aisle point is rounded to 2 decimals (0.01 m) and points that round to the same numbers are one node. Points closer than 0.01 m can still round apart (0.004 rounds to 0.00, 0.006 to 0.01), so type a shared crossing point with the same numbers in both aisles. Coder default.
 - `ID_PATTERN` (letter first, then letters, digits, underscore). Coder choice: the ids become names in the Gazebo world, so spaces and symbols are refused here.
 - Shelf `at` is the south-west corner, not the centre. Coder choice; the format text does not say which. Confirm with a buyer's drawing.
 - Shift hours must be above 0 and at most 24. Coder choice: a day cannot have more hours than that.
@@ -34,7 +34,7 @@ Turns the buyer's floor description (a JSON file of aisles, stations, docks, cha
 
 ## 5. What breaks
 
-- A station typed a few centimetres off the aisle line: it is not on the aisle, so it is joined by a straight spur to the nearest aisle node. The robot then drives to that node and back, which can be a long way on a big hall. Check the station coordinates against the drawing.
+- A station typed more than 5 cm (`ON_AISLE_TOL_M`) off the aisle line, for example 0.08 m: it is not on the aisle, so it is joined by a straight spur to the nearest aisle node. The robot then drives to that node and back, which can be a long way on a big hall. Check the station coordinates against the drawing.
 - Two aisle lines that cross without a node at the crossing would split the graph in two; the test `test_graph_is_one_connected_piece` guards against it.
 - Aisle ends placed on another aisle's line (T-junctions) are added to that aisle's chain, so robots can turn there.
 - A shelf placed across an aisle is accepted: the reader does not check obstacles against aisles. Simulated robots would drive through it.

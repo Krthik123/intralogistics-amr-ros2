@@ -43,7 +43,7 @@ From the repo root:
 python3 -m pytest projects/p10-amr-quote -q
 ```
 
-All 73 tests run with nothing skipped (floor loader, simulator, cost model, Gazebo world writer, quote and command line).
+All 79 tests run with nothing skipped (floor loader, simulator, cost model, Gazebo world writer, quote and command line).
 
 ## Where things are
 

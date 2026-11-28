@@ -20,7 +20,7 @@ if str(_CONTRACTS) not in sys.path:
 from p10_types import Box, Edge, FloorGraph, Node, NodeKind, SiteProfile  # noqa: E402
 
 ON_AISLE_TOL_M = 0.05  # a station this close to an aisle line sits on that aisle
-POINT_DECIMALS = 2  # aisle points that agree to 0.01 m are one node
+POINT_DECIMALS = 2  # aisle points that round to the same 2 decimals (0.01 m) are one node
 ID_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 REQUIRED_KEYS = (
     "name",

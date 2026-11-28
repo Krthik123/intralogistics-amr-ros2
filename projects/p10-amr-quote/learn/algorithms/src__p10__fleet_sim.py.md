@@ -39,7 +39,7 @@ Plays tote moves on the buyer's floor in simulated time: orders arrive at random
 - Warm-up longer than the run: the counted window is empty and utilisation has no meaning. `run_fleet` raises before it divides.
 - Peak factor below 1: the busiest hour would be quieter than the rest. `make_tasks` refuses it.
 - Disconnected aisles (one-way gaps): some pick or dock cannot be reached, so `_Distances.metres` raises and names the nodes.
-- Real floors with crossing traffic: the simulator shows more robots than a real floor needs, because robots never wait for each other. This is stated in the module docstring and in the quote.
+- Real floors with crossing traffic: robots in the simulator never wait for each other, so trips run faster than on a real floor and the simulator can show fewer robots than a real floor needs. The module docstring and the quote say traffic is not modelled.
 
 ## 6. Diagram
 

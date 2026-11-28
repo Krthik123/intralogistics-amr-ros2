@@ -37,10 +37,10 @@ The demo says on screen, in plain words, that the rupee values are example input
 |---|---|---|---|
 | D1 | `python3 -m pytest projects/p10-amr-quote -q` | Contracts, floor graph, simulator, cost model, quote and CLI pass their tests | ends with `passed` and no `failed` |
 | D2 | `PYTHONPATH=src python3 -m p10 quote examples/floor_small.json --decisions contracts/decisions.yaml --out out/` (run from `projects/p10-amr-quote/`) | Empty rupee inputs refuse the quote | `refused:` line naming `robot.capex_per_amr_inr`, exit status 2 |
-| D3 | `PYTHONPATH=src python3 -m p10 quote examples/floor_small.json --decisions examples/decisions.demo.yaml --out out/` | A full quote is written | `wrote out/report.json` and `wrote out/quote.html` |
+| D3 | `PYTHONPATH=src python3 -m p10 quote examples/floor_small.json --decisions examples/decisions.demo.yaml --out out/` (run from `projects/p10-amr-quote/`) | A full quote is written | `wrote out/report.json` and `wrote out/quote.html` |
 | D4 | `python3 -c "import json,jsonschema; jsonschema.Draft202012Validator(json.load(open('contracts/report.schema.json'))).validate(json.load(open('out/report.json'))); print('valid')"` (from `projects/p10-amr-quote`) | The report matches its contract | `valid` |
 | D5 | `python3 projects/poc-shared/tools/check_learning_coverage.py` (from the repo root) | Every source, config and test file has an algorithm card | `learning coverage OK` |
-| D6 | `PYTHONPATH=src python3 -m p10 quote examples/floor_small.json --decisions examples/decisions.demo.yaml --out out/ --seed 1` run twice, then `diff` the two `report.json` files | The same inputs give the same report | `diff` prints nothing |
+| D6 | From `projects/p10-amr-quote/`: the D3 command with `--seed 1` twice, once with `--out out/d6a/` and once with `--out out/d6b/`, then `diff out/d6a/report.json out/d6b/report.json` (one `out/` would overwrite the first report) | The same inputs give the same report | `diff` prints nothing |
 | D7 | PC check, see `PC_CHECKS.md` (Gazebo loads the generated world) | The generated world is a valid Gazebo file | `gz sdf -k` prints `Valid` |
 
 D1 to D6 run in a plain Python sandbox with no ROS, Docker or GPU. D7 needs the PC.

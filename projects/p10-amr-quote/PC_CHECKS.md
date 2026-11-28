@@ -41,3 +41,11 @@ cd /home/user/robo- && mkdir -p projects/p10-amr-quote/out && PYTHONPATH=project
 ```
 
 Expected: `wrote projects/p10-amr-quote/out/floor_small.sdf`, then `gz sdf -k` prints `Valid`. If it prints a parser error, note the line number and the message in BUILD_REPORT.md; do not change the SDF element names without a new card. This command was not run in the cloud sandbox: `gz` is not installed there.
+
+## Note (2026-11-29, POC2 copy): run the `cd` steps in a subshell
+
+CodeRabbit (POC2 backlog Q12): P10-C1 step 1 and P10-C3 step 1 start with `cd projects/p10-amr-quote && ...`, and the next step repeats the `projects/p10-amr-quote/` path from the repo root. In one terminal the first `cd` stays in effect, so the next path is wrong. Earlier entries are not edited (rule above); run those steps in brackets instead, which keeps the terminal in the repo root:
+```bash
+(cd projects/p10-amr-quote && PYTHONPATH=src python3 -m p10 world examples/floor_small.json --out out/floor_small.sdf)
+(cd projects/p10-amr-quote && bash demo/run_demo.sh)
+```

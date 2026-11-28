@@ -22,7 +22,9 @@ The one set of data shapes every part of P10 uses to talk to the others: the flo
 
 - `_fraction` range 0 to 1: a share of time or a share of capex. Set by the lead; a value outside the range is a typing error, not a choice.
 - `overhead_factor` must be 1.0 or more: a multiplier below 1 would mean the labour costs less than the wage. Coder default, lead's rule.
-- `warmup_hours` less than `sim_hours`: otherwise the counted time is zero. Coder default.
+- `warmup_hours` 0 or more and less than `sim_hours`: otherwise the counted time is zero or longer than the run. Coder default.
+- `peak_factor` 1 or more, as `decisions.yaml` says: below 1 the busiest hour would be quieter than the rest.
+- A rupee value must be a finite number, 0 or more, or null: NaN and infinity are refused (YAML reads `.nan` and `.inf` as numbers, and NaN would pass a plain `< 0` check).
 - `max_robots` at least 1. Coder default.
 - Every rupee key in `decisions.yaml`: set by the founder or the buyer, never the coder.
 
