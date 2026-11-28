@@ -1,0 +1,194 @@
+"""Tests for tools/business_case.py: the round 4 scenarios, pinned through the quote tool.
+
+Every expected number here is worked by hand from the quote's own formulas and must match what the tool
+computes; none is copied from the page. Plain Python, no ROS. Run from the repo root:
+    python3 -m pytest projects/poc2-intralogistics-amr/tests/test_business_case.py -q
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+POC2 = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(POC2 / "tools"))
+
+import business_case as bc  # noqa: E402
+import factory_quote as fq  # noqa: E402
+
+CAPEX = 2 * 2_500_000 + 150_000  # 2 robots + 1 charger at list price
+SERVICE = 0.08 * 2 * 2_500_000  # robot service per year at list price
+MIN_COST = 105 * 1.29  # legal minimum, employer cost per worked hour (Rs 135.45)
+UPPER_COST = 159.4 * 1.16  # ASI emoluments per person engaged (Rs 184.90)
+
+
+def hours(shifts: int, days: int) -> float:
+    """Human work hours saved a year: 40 moves an hour x 8 h x shifts x days x 90 s."""
+    return 40 * 8 * shifts * days * 90 / 3600
+
+
+def payback(cost_per_hour: float, shifts: int, days: int, price: float = 1.0) -> float:
+    capex = 2 * 2_500_000 * price + 150_000
+    net = hours(shifts, days) * cost_per_hour - SERVICE * price
+    return capex / (net / 12)
+
+
+@pytest.fixture(scope="module")
+def entries():
+    return fq.load_inputs()
+
+
+@pytest.fixture(scope="module")
+def scen():
+    return bc.load_scenarios()
+
+
+@pytest.fixture(scope="module")
+def case(entries, scen):
+    return bc.build(entries, scen)
+
+
+# ---- inputs ----------------------------------------------------------------------------------------------
+
+def test_every_scenario_value_is_sourced_or_assumed(scen):
+    entries = [scen.target_payback_months, scen.shifts, scen.price_factors, *scen.days.values()]
+    for wage in scen.wages.values():
+        entries += [wage.wage, wage.overhead]
+    for entry in entries:
+        assert entry.unit and entry.source
+        assert entry.assumed or ":" in entry.source.split()[0], entry.key
+
+
+def test_asi_wages_cite_official_lines(scen):
+    lines = (POC2 / "quote" / "sources.md").read_text(encoding="utf-8").splitlines()
+    for key in ("asi_average_worker", "asi_emoluments_per_person"):
+        wage = scen.wages[key]
+        assert not wage.wage.assumed and not wage.overhead.assumed
+        line_no = int(wage.wage.source.split()[0].split(":")[1])
+        assert lines[line_no - 1].startswith("asi_")
+    assert "OFFICIAL (MoSPI)" in lines[29] and "228037" in lines[29]  # sources.md line 30
+    assert "OFFICIAL (MoSPI)" in lines[30] and "382451" in lines[30]  # sources.md line 31
+    assert 228037 / (300 * 8) == pytest.approx(95.0, abs=0.05)
+    assert 382451 / (300 * 8) == pytest.approx(159.4, abs=0.05)
+
+
+def test_the_above_minimum_wage_is_above_the_minimum(scen):
+    upper = scen.wages["asi_emoluments_per_person"].cost_per_hour
+    minimum = scen.wages["legal_minimum"].cost_per_hour
+    assert upper == pytest.approx(UPPER_COST) and upper > minimum
+    # The official average worker costs LESS per worked hour than the Area A minimum: a finding, kept visible.
+    assert scen.wages["asi_average_worker"].cost_per_hour < minimum
+
+
+def test_a_bad_scenario_source_is_refused(tmp_path):
+    raw = yaml.safe_load(bc.DEFAULT_SCENARIOS.read_text(encoding="utf-8"))
+    raw["wages"]["asi_average_worker"]["wage_inr_per_hour"]["source"] = "quote/sources.md:33 but wrong"
+    raw["wages"]["asi_average_worker"]["wage_inr_per_hour"]["value"] = 120.0
+    path = tmp_path / "scenarios.yaml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    with pytest.raises(fq.InputError, match="does not contain the value"):
+        bc.load_scenarios(path)
+
+
+# ---- overrides change only what they name -----------------------------------------------------------------
+
+def test_a_scenario_changes_only_its_named_inputs(entries, scen):
+    changes = bc.overrides(scen, 3, "seven_day", "asi_emoluments_per_person", 0.6, entries)
+    changed = bc.apply(entries, changes)
+    differ = {key for key in entries if changed[key].value != entries[key].value}
+    assert differ == set(changes)
+    assert changed["robot.capex_per_amr_inr"].value == pytest.approx(1_500_000)
+    assert all(changed[key].source.startswith("scenario override of:") for key in changes)
+    assert entries["site.shifts_per_day"].value == 2  # the inputs themselves are untouched
+
+
+def test_an_unknown_override_is_refused(entries):
+    with pytest.raises(fq.InputError, match="not a quote input"):
+        bc.apply(entries, {"site.no_such_input": 1})
+
+
+# ---- pinned scenario numbers -------------------------------------------------------------------------------
+
+def test_base_scenario_is_the_plain_quote(entries, case):
+    base = case.get()
+    quote = fq.build_quote(entries)
+    assert base.payback_months == pytest.approx(quote.payback_months)
+    assert base.payback_months == pytest.approx(payback(MIN_COST, 2, 300))  # 247.0
+
+
+def test_robot_and_charger_counts_never_change(case):
+    # Shifts, days, wage and price do not change the hourly load, so p10 and p06x give the same fleet.
+    assert {(r.robots, r.chargers) for r in case.grid.values()} == {(2, 1)}
+    assert len(case.grid) == 3 * 2 * 3 * 3
+
+
+@pytest.mark.parametrize("change, shifts, days, cost, price, expected", [
+    ({"shifts": 3}, 3, 300, MIN_COST, 1.0, 107.4),
+    ({"days": "seven_day"}, 2, 350, MIN_COST, 1.0, 172.4),
+    ({"wage": "asi_average_worker"}, 2, 300, 95.0 * 1.16, 1.0, 479.2),
+    ({"wage": "asi_emoluments_per_person"}, 2, 300, UPPER_COST, 1.0, 126.8),
+    ({"price": 0.8}, 2, 300, MIN_COST, 0.8, 150.8),
+    ({"price": 0.6}, 2, 300, MIN_COST, 0.6, 92.2),
+    ({"shifts": 3, "days": "seven_day", "wage": "asi_emoluments_per_person", "price": 0.6}, 3, 350, UPPER_COST, 0.6, 28.8),
+    ({"shifts": 3, "wage": "asi_emoluments_per_person", "price": 0.6}, 3, 300, UPPER_COST, 0.6, 34.6),
+])
+def test_scenario_payback_matches_the_hand_formula(case, change, shifts, days, cost, price, expected):
+    result = case.get(**{**bc.BASE, **change})
+    assert result.payback_months == pytest.approx(payback(cost, shifts, days, price))
+    assert result.payback_months == pytest.approx(expected, abs=0.05)
+
+
+def test_one_shift_never_pays_back_at_the_minimum(case):
+    result = case.get(shifts=1)
+    assert result.net_inr == pytest.approx(hours(1, 300) * MIN_COST - SERVICE)  # -74,920
+    assert result.net_inr < 0 and result.payback_months is None
+
+
+# ---- break-even points, checked by running the tool at them ------------------------------------------------
+
+def test_break_even_cost_formulas(case):
+    base = case.get()
+    assert base.hours_saved == pytest.approx(hours(2, 300))  # 4,800
+    assert base.break_even_cost_per_hour() == pytest.approx(SERVICE / 4800)  # Rs 83.33
+    assert base.break_even_cost_per_hour(36) == pytest.approx((SERVICE + 12 * CAPEX / 36) / 4800)  # Rs 440.97
+
+
+@pytest.mark.parametrize("target, check", [(None, "net"), (36, "payback")])
+def test_tool_agrees_at_the_break_even_wage(entries, case, target, check):
+    base = case.get()
+    wage = base.break_even_cost_per_hour(target) / 1.29  # base wage that gives that employer cost
+    quote = fq.build_quote(bc.apply(entries, {"labour.operator_wage_inr_per_hour": wage}))
+    if check == "net":
+        assert quote.cost.net_saving_inr_per_year == pytest.approx(0, abs=1e-6)
+    else:
+        assert quote.payback_months == pytest.approx(36)
+
+
+def test_fewest_shifts_to_reach_the_target(case):
+    for wage in ("legal_minimum", "asi_average_worker"):
+        for days in ("six_day", "seven_day"):
+            for price in (1.0, 0.8, 0.6):
+                assert case.fewest_shifts(days, wage, price) is None
+    assert case.fewest_shifts("six_day", "asi_emoluments_per_person", 0.6) == 3
+    assert case.fewest_shifts("seven_day", "asi_emoluments_per_person", 0.6) == 3
+    assert case.fewest_shifts("seven_day", "asi_emoluments_per_person", 0.8) is None  # 40 months
+
+
+# ---- the page -----------------------------------------------------------------------------------------------
+
+def test_page_carries_the_section_and_is_up_to_date(entries):
+    page = fq.build_page(entries)
+    assert fq.DEFAULT_PAGE.read_text(encoding="utf-8") == page, "run make quote"
+    assert "## When an AMR pays off in an Indian factory" in page
+    assert page.index("## When an AMR pays off") < page.index("## Robots: fleet sizes tried")
+    assert "**35**" in page and "**29**" in page  # the only cells within 36 months
+
+
+def test_no_scenarios_file_means_no_section(entries, tmp_path):
+    assert bc.section(entries, tmp_path / "missing.yaml") == ""
+    page = fq.build_page(entries, tmp_path / "missing.yaml")
+    assert "When an AMR pays off" not in page
+    assert page == fq.render_page(fq.build_quote(entries), entries)

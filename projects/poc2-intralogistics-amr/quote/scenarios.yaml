@@ -1,0 +1,65 @@
+# POC2 business case: the what-if scenarios run through the quote tool. Read by tools/business_case.py:load_scenarios.
+#
+# Same rule as factory_inputs.yaml: every value has a unit and a source, either "<file>:<line> ..." (checked: the
+# line exists and, for a single number, holds it) or "assumed: ...". Each scenario changes ONLY the inputs named
+# here; everything else comes from factory_inputs.yaml unchanged. Nothing in factory_inputs.yaml is edited.
+
+target_payback_months:
+  value: 36
+  unit: months, the payback a buyer accepts
+  source: "assumed: a common 2-3 year hurdle for factory automation; replace with the buyer's own"
+
+shifts_per_day: # overrides site.shifts_per_day
+  value: [1, 2, 3]
+  unit: shifts of 8 h per day
+  source: "assumed: what-if range asked by the round 4 brief; 3 x 8 h = 24 h, the most a day holds"
+
+working_days: # overrides site.working_days_per_year
+  six_day:
+    value: 300
+    unit: days per year, six-day weeks less holidays
+    source: "assumed: the quote's own working_days_per_year (factory_inputs.yaml), kept as the base"
+  seven_day:
+    value: 350
+    unit: days per year, seven-day weeks less the same share of holidays
+    source: "assumed: 300 x 7 / 6. People still work at most six days a week (OSH Code s.26, quote/sources.md line 22), so a 7-day line needs relief staff; the robots do not"
+
+wages: # each overrides labour.operator_wage_inr_per_hour and labour.overhead_factor together
+  legal_minimum:
+    label: legal minimum (central, Area A)
+    short: min wage
+    wage_inr_per_hour:
+      value: 105
+      unit: rupees per paid hour
+      source: "quote/sources.md:8 central minimum wage, warehouse loading, unskilled, Area A (second-hand host; a legal floor)"
+    overhead_factor:
+      value: 1.29
+      unit: multiplier (PF, EDLI, ESI, leave, bonus)
+      source: "quote/sources.md:9 the quote's base overhead"
+  asi_average_worker:
+    label: average factory worker (ASI 2024-25)
+    short: ASI average
+    wage_inr_per_hour:
+      value: 95.0
+      unit: rupees per worked hour, leave and bonus included
+      source: "quote/sources.md:33 ASI 2024-25 wages per worker 228037 / (300 x 8) (official MoSPI)"
+    overhead_factor:
+      value: 1.16
+      unit: multiplier (PF, EDLI, ESI only)
+      source: "quote/sources.md:35 ASI wages already include leave and bonus"
+  asi_emoluments_per_person:
+    label: above minimum, ASI pay per person engaged (upper bound)
+    short: ASI upper
+    wage_inr_per_hour:
+      value: 159.4
+      unit: rupees per worked hour, leave and bonus included
+      source: "quote/sources.md:34 ASI 2024-25 emoluments per person engaged 382451 / (300 x 8) (official MoSPI; includes supervisors and managers)"
+    overhead_factor:
+      value: 1.16
+      unit: multiplier (PF, EDLI, ESI only)
+      source: "quote/sources.md:35 ASI emoluments already include leave and bonus"
+
+robot_price_factors: # multiplies robot.capex_per_amr_inr; service cost (8 % of capex) follows the price
+  value: [1.0, 0.8, 0.6]
+  unit: share of the list price (1.0 = list, 0.8 = -20 %, 0.6 = -40 %)
+  source: "assumed: what-if cuts asked by the round 4 brief, not a vendor offer"

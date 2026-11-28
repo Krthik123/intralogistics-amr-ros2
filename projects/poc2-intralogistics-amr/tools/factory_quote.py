@@ -14,6 +14,7 @@ Output: quote/factory-quote.md, a one-page quote. Same inputs give the same page
 Run from anywhere (plain Python 3.12, needs PyYAML only):
     python3 projects/poc2-intralogistics-amr/tools/factory_quote.py            # write the page
     python3 projects/poc2-intralogistics-amr/tools/factory_quote.py --check    # exit 1 if the saved page is stale
+The page includes the business case (tools/business_case.py, quote/scenarios.yaml) when that file exists.
 Exit status: 0 ok, 1 a bad input, a stale page, or no fleet meets the target.
 """
 
@@ -280,8 +281,11 @@ def _cell(text: str) -> str:
     return text.replace("|", "/").replace("\n", " ")
 
 
-def render_page(quote: FactoryQuote, entries: dict[str, Entry]) -> str:
-    """The quote page as Markdown. Deterministic: no dates, no timings."""
+def render_page(quote: FactoryQuote, entries: dict[str, Entry], business_section: str = "") -> str:
+    """The quote page as Markdown. Deterministic: no dates, no timings.
+
+    business_section (tools/business_case.py) goes right after the answer table.
+    """
     cost = quote.cost
     assumed = [e for e in entries.values() if e.assumed]
     payback = "never (net saving is not positive)" if quote.payback_months is None else f"{quote.payback_months:.1f} months"
@@ -311,6 +315,10 @@ def render_page(quote: FactoryQuote, entries: dict[str, Entry]) -> str:
         f"| Net saving per year | {inr(cost.net_saving_inr_per_year)} |",
         f"| **Payback** | **{payback}** |",
         "",
+    ]
+    if business_section:
+        lines += [business_section.rstrip("\n"), ""]
+    lines += [
         "## Robots: fleet sizes tried",
         "",
         "| Robots | Moves per hour | Mean utilisation | Unserved | Meets target |",
@@ -334,7 +342,7 @@ def render_page(quote: FactoryQuote, entries: dict[str, Entry]) -> str:
         "## Not real yet",
         "",
         "- The AMR price is one marketplace list price and the wage is the central legal minimum (`quote/sources.md`); a vendor quote and the buyer's payroll replace both. Charger price and service share are still assumed.",
-        "- The factory is POC2's warehouse floor with machine A, line B and the charger at the mission placeholders; ship-plan step 4 sets the real stations.",
+        "- The factory is POC2's warehouse floor with machine A and line B at the mission placeholders (ship-plan step 4 sets the real stations); the charger is at the docking.yaml dock pose.",
         "- Speed is Nav2's configured top speed (0.5 m/s), not a speed measured over a whole mission.",
         "- Both simulators are simple: no traffic between robots, no breakdowns, one part per move. The battery model is not from a datasheet (POC2's robot has no battery model).",
         "- Charger service, electricity, installation, interest and tax are not counted. Payback is capex divided by net saving per month.",
@@ -342,16 +350,26 @@ def render_page(quote: FactoryQuote, entries: dict[str, Entry]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def build_page(entries: dict[str, Entry], scenarios: Path | None = None) -> str:
+    """The full page: the quote, plus the business case when a scenarios file exists."""
+    import business_case  # local import: business_case imports this module
+
+    path = business_case.DEFAULT_SCENARIOS if scenarios is None else scenarios
+    return render_page(build_quote(entries), entries, business_case.section(entries, path))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="POC2 factory quote: robots, chargers, rupees.")
     parser.add_argument("--inputs", type=Path, default=DEFAULT_INPUTS)
     parser.add_argument("--out", type=Path, default=DEFAULT_PAGE)
+    parser.add_argument("--scenarios", type=Path, default=None,
+                        help="business case scenarios (default quote/scenarios.yaml; a missing file skips the section)")
     parser.add_argument("--check", action="store_true", help="exit 1 if the saved page differs from a fresh build")
     args = parser.parse_args(argv)
     try:
         entries = load_inputs(args.inputs)
-        page = render_page(build_quote(entries), entries)
-    except (InputError, ValueError, OSError, yaml.YAMLError) as err:
+        page = build_page(entries, args.scenarios)
+    except (InputError, ValueError, KeyError, OSError, yaml.YAMLError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
     if args.check:

@@ -93,7 +93,7 @@ def test_busy_time_per_move_is_drive_plus_two_stops(quote):
 
 
 def test_saved_page_is_up_to_date(entries, quote):
-    page = fq.render_page(quote, entries)
+    page = fq.build_page(entries)  # the quote plus the round 4 business case section
     assert fq.DEFAULT_PAGE.read_text(encoding="utf-8") == page, "run make quote"
     assert "ASSUMED PRICES, NOT A REAL QUOTE" in page
     assert "₹51,50,000" in page

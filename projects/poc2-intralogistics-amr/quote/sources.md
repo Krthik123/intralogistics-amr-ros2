@@ -24,3 +24,12 @@ shift_hours_per_day 8 | Occupational Safety, Health and Working Conditions Code 
 - Other Indian AMR listings seen in a search snippet (not opened): 15 to 30 lakh rupees per unit
 - Electricity tariff: the quote has no electricity input (running cost = service share of capex only), so none was looked up
 - Charger price: no seller or maker price found tonight; `charger_capex_inr` stays assumed
+
+## Used by the business case (round 4, 2026-11-29)
+
+asi_wages_per_worker 228037 | Annual Survey of Industries 2024-25 factsheet, table of per-unit ratios: "Wages per Worker | Rupees | 216487 | 228037" (2023-24, 2024-25), all-India factory sector | https://www.mospi.gov.in/uploads/publications_reports/publications_reports1790761607830_02ca8547-c087-4c5c-9826-5d58740ee63f_Factsheet_ASI_2024-25.pdf | OFFICIAL (MoSPI), opened 2026-11-29. Workers include contract workers ("Contract Workers to Total Workers 0.42")
+asi_emoluments_per_person 382451 | Same factsheet: "Emoluments per Persons Engaged | Rupees | 365748 | 382451" | OFFICIAL (MoSPI). Persons engaged = all employees including supervisors and managers, so this is an UPPER BOUND for a parts mover's pay
+asi_definitions | ASI 2023-24 Summary Results, Annexure-IV item 19: wages include "Remuneration for period not worked ... payable for leave period, paid holidays" and "Bonus and ex-gratia payment", and exclude "employer's contribution to old age benefits and other social security charges"; item 22: emoluments "are defined in the same way as wages but paid to all employees" | https://mospi.gov.in/uploads/publications_reports/publications_reports1759229789833_2b8ed8ad-314e-46b7-b123-b08cb17f1233_ASI_Summary_Results_2023-24C.pdf | OFFICIAL (MoSPI), opened 2026-11-29
+asi_worker_wage_inr_per_hour 95.0 | = 228037 / (300 working days x 8 h) = 95.02 per worked hour, leave and bonus already inside (300 days is the quote's assumed working_days_per_year)
+asi_person_emoluments_inr_per_hour 159.4 | = 382451 / (300 x 8) = 159.35 per worked hour, leave and bonus already inside
+asi_overhead_factor 1.16 | = 1 + 0.12 EPF + 0.005 EDLI + 0.0325 ESI = 1.1575, rounded (lines 14-15); no leave or bonus share, because ASI wages already include them
