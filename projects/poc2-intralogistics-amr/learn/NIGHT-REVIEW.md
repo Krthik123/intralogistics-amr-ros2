@@ -1,6 +1,6 @@
 # Night review, 2026-11-29 (backlog job Q6)
 
-Scope: every commit on `build/poc2-flow2` after `f0da486` (49 commits, 160 files). Code and configs were read line by line;
+Scope (Q6, extended during Q7): every commit on `build/poc2-flow2` after `f0da486` (49 commits, 160 files). Code and configs were read line by line;
 notes and cards were read only where they describe code that changed. Looked for: real bugs, silent failures
 (swallowed errors, wrong defaults, loosened checks). Nothing was run in the simulator.
 
@@ -13,13 +13,14 @@ notes and cards were read only where they describe code that changed. Looked for
 | 3 | `tools/business_case.py:load_scenarios` | Only the base days and wage were checked. A scenarios file without 2 shifts or the list price (1.0) crashed later with a bare `KeyError: (2, 'six_day', ...)`. | Cryptic error instead of a plain one. | 45adb26 | `test_scenarios_without_the_base_row_are_refused` (2 cases) |
 | 4 | `tools/factory_quote.py:mean_trip_to_charger_s` | A floor with chargers but no pick or dock station divided by zero; `main` does not catch `ZeroDivisionError`. | Traceback instead of an input error. | 45adb26 | `test_a_floor_with_no_work_stations_is_refused` |
 | 5 | `launch/nav.launch.py:is_true` | Only the exact word `true` counted as true; every other word, including `1` and typos, meant false. | `use_docking:=ture` (or `:=1`) starts Nav2 with no docking server and no warning; the mission's dock step then waits for a server that is not there. | df46134 | `amr_tests/test_docking.py::test_launch_switches_read_true_and_false`, `test_a_misspelt_launch_switch_stops_the_launch` (8 cases); logic moved to `nav_layout.parse_bool` |
+| 6 | `launch/nav_layout.py:NAV_NODES` (older than tonight: same in `f0da486`) | The behaviour server (spin, back up, drive on heading) had no `cmd_vel` remap, while Nav2 Jazzy's own `navigation_launch.py` remaps it to `cmd_vel_nav`. | Recoveries drove the wheels directly, past the smoother and the Collision Monitor. | 51d6845 | `amr_tests/test_docking.py::test_only_the_docking_server_bypasses_the_collision_monitor` |
 
 ## Real, handled by later backlog jobs (not fixed here)
 
 | What | Where | Job |
 |---|---|---|
-| Robot front edge: `zone_geometry.py` and `docking.yaml` use different numbers for where the robot body ends (5 cm apart). | `launch/zone_geometry.py`, `config/docking.yaml:24-27` | Q7 |
-| The docking server's `cmd_vel` goes straight to the robot, not through the Collision Monitor. | `launch/nav_layout.py:43-46` | Q7 (decision note) |
+| Robot front edge: `zone_geometry.py` and `docking.yaml` use different numbers for where the robot body ends (5 cm apart). | `launch/zone_geometry.py`, `config/docking.yaml:24-27` | Q7: fixed in 7c837b2 (both read `models/amr/model.sdf`) |
+| The docking server's `cmd_vel` goes straight to the robot, not through the Collision Monitor. | `launch/nav_layout.py:48-51` | Q7: `learn/DECISION-docking-safety.md`, waits for Karthik |
 | `record_demo_video.sh` sends the warehouse order from `mission.yaml`, not the factory mission. | `tools/record_demo_video.sh:33` | Q8 |
 
 ## Real, small, left as they are
