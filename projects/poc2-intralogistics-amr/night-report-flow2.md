@@ -8,6 +8,7 @@ Branch `build/poc2-flow2` (worktree `Robo/.claude/worktrees/poc2-flow2`). Nothin
 - **How verified:** the card checker `check_learning_coverage.py` reports OK on 88 files. Harness `check --full`: 0 new. Inside the ROS image, colcon tests went from **4 failed + 1 package with 0 tests** to **35 tests, 0 failures, 1 skipped**. PC Python: 78 passed before, 80 after (2 new tests). The new tests fail on the old code (checked). CodeRabbit reviewed the changes and found 3 real issues; all 3 are fixed.
 - **Round 3 (jobs 6-10):** broker host override, isolation for every make target, 7 break-it lab sheets (written, not run), a factory world draft that keeps the saved map valid, and 4 quote inputs sourced. The headline: at India's legal minimum wage the 2-robot quote pays back in 247 months, not 53. Details and open questions 10-14 are in the last section.
 - **Round 4 (jobs 11-12):** the docking server now starts with Nav2 (`use_docking`, on by default), so the mission no longer hangs at the dock step (worked out and tested without a simulator; not yet driven). The business case reruns the quote on 54 scenarios. Its answer: at the legal minimum wage the robot never pays back within 36 months, even with 3 shifts, 7 days and a 40 % cheaper robot (best 42 months). Only at the official upper-bound pay with all three does it pay back: 29-35 months. Details and open questions 15-19 are in the last section.
+- **Round 5 (jobs 13-16):** merging this branch into Flow 1's `build/poc-24h` was rehearsed in a throwaway copy: 0 conflicts and all no-sim tests pass on the result. The full CI colcon job passed in the image (54 tests, 0 failures, 1 skipped). `learn/FLOW1-ADOPT.md` tells Flow 1 what to take, step by step. For step 8, keep the Intel Research Lab log (16.4 MB, CC BY, has odometry, converter ready); download waits for your yes. Open questions 20-22 are in the last section.
 - **What's left:** 4 PC-Python test files cannot run without packages that are not installed (rosbags, paho-mqtt, fastapi, amqtt), and installs were not allowed tonight. The Docker image lacks `python3-paho-mqtt`, which blocks step 6. The open questions are at the end.
 
 ## B. Card coverage
@@ -271,3 +272,80 @@ No simulator or ROS node was started. Docker was used only for a test-style run 
 18. Can you get a real number for any one factory: operator pay per hour, shifts, or moves per hour? Each one moves the answer more than any price cut.
 19. Given that the business case says no at the legal minimum, should the POC2 pitch move to 3-shift sites with higher pay (auto parts, electronics), or to selling on safety and traceability rather than labour saving?
 
+
+## Round 5 (jobs 13 to 16), 2026-11-29
+
+### What changed
+
+| Job | Commit | Result |
+|---|---|---|
+| 13. Merge rehearsal | `3054c27` | `learn/MERGE-REHEARSAL.md`. This branch merges into a throwaway copy of `build/poc-24h f0da486` with **0 conflicts** (Flow 1's branch had no new commits since this branch started; its worktree was clean). The note lists the 8 files most likely to conflict once Flow 1 commits again, how to resolve each, and the command list for the real merge. The throwaway copy was removed with `git merge --abort` and `git worktree remove`. |
+| 14. Full CI colcon run in the image | none needed | The colcon job of `.github/workflows/poc2-tests.yml` passed first time: **54 tests, 0 errors, 0 failures, 1 skipped**. Nothing to fix. |
+| 15. Note for Flow 1 | `9a14409` | `learn/FLOW1-ADOPT.md`: per ship-plan step (3, 4, 5, 6, 7, 9) which commits to take, why, and the lab sheet. Recommends merging the whole branch, and warns that after the merge every target uses `ROS_DOMAIN_ID=42`, so a simulator started before the merge must be restarted with the rest. |
+| 16. Step 8 research | this section | Five free real 2D-lidar recordings with licence, size and URL, below. Recommendation: keep the Intel Research Lab log. Nothing downloaded. |
+
+### Job 14 detail: how the colcon job was run
+
+The command block of the workflow's colcon step, word for word, with two changes I had to make, both stated here:
+
+1. **Image `robo-poc2-amr:jazzy` instead of building `robo-poc2-amr:ci`.** The workflow's `docker build` step installs packages from the internet, and tonight's rules forbid downloads and rebuilding. So the workflow's build step itself is still untested; it is the only part of the CI file never run.
+2. **A copy of `ros2_ws` in the session scratchpad was mounted instead of the repo's `ros2_ws`**, because the container runs as root and `colcon build` would leave root-owned `build/`, `install/`, `log/` folders in the worktree. The copy was taken from the committed files, so the code tested is the same.
+
+Isolation and network exactly as written: `--network none`, `ROS_DOMAIN_ID=77`, `GZ_PARTITION=ci`, `POC_DECISIONS=/contracts/decisions.yaml`, contracts mounted read-only. No simulator and no ROS node started; Flow 1's two `robo-poc-amr-run-*` containers and the broker were not touched.
+
+| Package / test file | Tests | Failures | Skipped |
+|---|---|---|---|
+| `amr_mission` (`pytest.xml`) | 23 | 0 | 1: "needs the repo layout above this folder; the container mounts only ros2_ws" (the same test runs and passes on the PC) |
+| `amr_tests/test_nav_config` | 11 | 0 | 0 |
+| `amr_tests/test_docking` | 18 | 0 | 0 (the 2 tests the PC skips, `nav2_simple_commander` and `POC_DECISIONS`, run and pass here) |
+| `amr_vda5050`, `amr_bringup` | 0 | 0 | 0 (no colcon tests written for them) |
+| **colcon test-result total** | **54** | **0** | **1** |
+
+`test_navigation` was excluded with `-E test_navigation`, as the workflow says; it needs Gazebo (Flow 1's gate P2-3).
+
+### Job 13 detail: tests on the merged copy
+
+`make check` exit 0; mission + Nav2 config + docking 50 passed, 2 skipped (image-only, see above); quote, business case, demo dry runs, broker address, factory stations and p10: 173 passed; p06x: 21 passed; quote page "up to date". The merged files equal this branch's files, so the job 14 colcon result covers the merged copy too.
+
+### Job 16: free real 2D-lidar recordings for step 8
+
+Step 8 = "Run a real lidar recording through the same SLAM" (ship plan). slam_toolbox needs odometry, not just scans. Its official README (https://github.com/SteveMacenski/slam_toolbox, read 2026-11-29): "This node subscribes to laser scan and odometry topics, and publishes map to odom transform and a map", and its tf requirement is "a valid transform from your configured odom_frame to base_frame". So a recording without wheel odometry does not fit directly.
+
+Sizes come from the server's `Content-Length` header (a header request only; no file body was fetched).
+
+| Recording | Robot and sensors | Format | Size | Licence (quoted) | Fits slam_toolbox? |
+|---|---|---|---|---|---|
+| **Intel Research Lab, Seattle** `http://ais.informatik.uni-freiburg.de/slamevaluation/datasets/intel.clf` | Laser + odometry ("The raw log data was provided by Dirk Hähnel") | CARMEN text log; `tools/radish_to_bag.py` already converts it to a ROS 2 bag with `/scan` and `/odom` (9 tests) | 16,433,447 bytes (16.4 MB); ground-truth relations file 265,713 bytes | Freiburg page: "These datasets are available under the Creative Commons Attribution License." Radish (https://radish.sourceforge.net/): "Data Sets are made available under the Creative Commons Attribution Licence" | **Yes**: scans + odometry, converter written and tested |
+| MIT CSAIL Building, same Freiburg page `.../datasets/mit-csail.clf` | Laser + odometry ("provided by Cyrill Stachniss") | CARMEN, same converter should work (untested) | 3,843,167 bytes (3.8 MB) | same CC BY line | Yes (untested) |
+| Freiburg building 079 `.../datasets/fr079.clf`; ACES Austin `.../datasets/aces.clf`; MIT Killian Court `.../datasets/mit-killian.clf` | Laser + odometry | CARMEN | 10.3 MB; 8.2 MB; 43.2 MB | same CC BY line | Yes (untested) |
+| **MiR100 factory AMR** (Cartographer public data) `https://storage.googleapis.com/cartographer-public-data/bags/mir/landmarks_demo_uncalibrated.bag` | A real MiR100 industrial AMR: two laser scanners and wheel encoders. The official launch (`cartographer_mir/launch/offline_mir_100_rviz.launch`) remaps `scan_1` to `f_scan`, `scan_2` to `b_scan`, `imu` to `imu_data`, `odom` to `odom_enc` | ROS 1 bag; convert with `rosbags-convert --src foo.bag --dst foo` (official rosbags docs, https://ternaris.gitlab.io/rosbags/topics/convert.html; it "Refuses to convert unindexed rosbag1 files") | 43,744,123 bytes (41.7 MB, 180 s, per the data page) | https://google-cartographer-ros.readthedocs.io/en/latest/data.html: "Copyright 2018 The Cartographer Authors Licensed under the Apache License, Version 2.0" | Probably, with work: the launch sets `-use_bag_transforms=false`, so the laser and odom transforms must be rebuilt from `mir-100.urdf` (front laser at x 0.42, y 0.24, yaw 0.80 rad) and `odom_enc`. Not checked: whether the bag holds `/tf`. Name says "uncalibrated" |
+| Deutsches Museum 2D backpack (same Cartographer page) `.../bags/backpack_2d/b0-2014-07-11-10-58-16.bag` (shortest) | Human-carried backpack: IMU + a horizontal lidar | ROS 1 bag | 37,809,346 bytes (38 MB, 149 s); others up to 480 MB | "Copyright 2016 The Cartographer Authors Licensed under the Apache License, Version 2.0" | **No, not directly**: no wheel odometry (`backpack_2d.lua`: `use_odometry = false`), and the laser is a multi-echo scan (`num_multi_echo_laser_scans = 1`), not a plain `LaserScan` |
+
+Also seen, not recommended: the Revo LDS bag on the same Cartographer demos page (3.2 MB, a vacuum-cleaner lidar) and the PR2 Willow Garage bags (BSD-style licence quoted on the data page; no sizes listed there).
+
+**Recommendation: keep the Intel Research Lab log** (it is already the decision in `projects/poc-shared/contracts/decisions.yaml`, `p2_5_real_log: intel_lab`). Why: it has scans and odometry, which slam_toolbox needs; the converter and its 9 tests already exist; it is the smallest well-known log (16.4 MB); its licence is CC BY with a quoted line; and the Freiburg relations file gives a scored accuracy check later. **Second choice, for the factory story: the MiR100 bag** (a real industrial AMR, Apache 2.0, 41.7 MB), but it needs the bag converted and the transforms rebuilt, so it is a stretch goal, not step 8's first map.
+
+Heads-up: `decisions.yaml` holds the Intel URL as `https://...`. Tonight the `https` address timed out after 20 s while the `http://` address answered `200 OK` with the 16.4 MB size. If `--download` fails on the PC, try `http`. I did not edit the contract file (Flow 1's).
+
+Download needs your yes: the Intel log (16.4 MB) into `projects/poc2-intralogistics-amr/data/radish/` (not committed), plus `rosbags` for the converter (not installed on the PC; round 1 found 2 converter tests failing for that reason).
+
+### How it was verified
+
+- Job 13: `git merge --no-commit --no-ff` output and an empty `git diff --name-only --diff-filter=U`; `git diff --cached build/poc2-flow2` empty; the CI plain-Python commands run in the copy (results above); afterwards `git worktree list` no longer shows the copy and `build/poc-24h` is still at `f0da486`.
+- Job 14: `colcon test-result --verbose` total and the per-file JUnit XML counts in the run's build folder.
+- Job 15: the Makefile defaults quoted in the note were read from the file (`ROS_DOMAIN_ID ?= 42`, `GZ_PARTITION ?= poc2-demo`); `f0da486`'s Makefile has no `ROS_DOMAIN_ID` at all.
+- Job 16: every page quoted was read tonight; sizes from `Content-Length` headers.
+- `python3 .harness/harness.py check --full`: 0 new after each commit.
+- Not done: CodeRabbit on round 5. The round 5 changes are two Markdown notes and this section, no code.
+
+### What's left (heads-ups for Flow 1)
+
+- The rehearsal holds only for `f0da486`. Rerun it right before the real merge if Flow 1 has committed since.
+- The CI workflow's `docker build` step has never run (it downloads).
+- The `ROS_DOMAIN_ID=42` change means Flow 1's running simulator and anything started after the merge will not see each other until everything is restarted together.
+
+### Open questions for Karthik (round 5)
+
+20. May I download the Intel Research Lab log (16.4 MB, CC BY) and install `rosbags` so step 8's converter can run on the PC?
+21. Should the real merge of this branch into `build/poc-24h` happen now (rehearsal clean), or after Flow 1 finishes steps 3 to 5?
+22. Is the MiR100 recording worth a stretch goal after step 8 (a real factory AMR in the video), given it needs converting and its transforms rebuilt?
