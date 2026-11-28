@@ -98,3 +98,59 @@ python3 tools/factory_quote.py --check                                         #
 python3 .harness/harness.py check --full                                       # 0 new
 ```
 `poc-shared/tests/test_dashboard.py` was not run: the PC Python has no FastAPI (known blocker, step 6).
+
+## Q12: CodeRabbit on the p06x and p10 copies (2026-11-29, about 04:40-05:30)
+
+**How it ran.** Two separate runs, the last 2 free reviews of the hour (no paid credits):
+`coderabbit review --agent --committed --base-commit f0da486 --dir projects/p06x-charger-planner` (29 files, 13 findings) and
+the same with `--dir projects/p10-amr-quote` (46 files, 11 findings). Each finding was checked against the code first.
+**These copies now differ from their own branches** (`origin/build/p06x-charger-planner 7160af3`, `build/p10-amr-quote 340b73f`):
+the backlog asked for the fixes here. Port the 6 commits below to those branches if they stay alive.
+After all fixes the POC2 quote page is unchanged (`factory_quote.py --check`: up to date).
+
+### p06x charger planner: 13 findings, 13 real, all fixed
+
+| # | Finding | Checked against | Fix commit | Test (`test_review_fixes.py`) |
+|---|---|---|---|---|
+| 1 | An idle robot decided on a stale charge | `sim.py:_dispatch` checked the task before `_set_state` drained it; 50 Wh, 300 s at 360 W idle, 30 Wh task: ended at -10 Wh | 2138eca | `test_a_task_is_judged_on_the_charge_left_after_idling` |
+| 2 | A task no full charge can carry blocked the queue forever | Head task above (target - reserve) x capacity: every robot charged, came back, could not take it, charged again; with `trip_s` 0 and no drain at one instant: the run never ended (confirmed: the old code hangs) | 2138eca: dropped, counted as lost, `unservable_tasks` in `RunResult` | `test_a_task_no_full_charge_can_carry_is_dropped_not_chased_forever`, `test_an_impossible_task_with_zero_trip_and_no_drain_ends` |
+| 3 | A scheduled window with no task waiting sent nobody to charge | `_kick_idle` dispatched only while tasks were pending | 2138eca: `_window_opens` | `test_a_scheduled_window_sends_a_low_idle_robot_to_charge_with_no_task_waiting` |
+| 4 | Idle drain stopped at a robot's last event, not at shift end | `run` collected `min_soc` and depleted time without a final drain | 2138eca | `test_idle_drain_runs_to_the_end_of_the_shift` |
+| 5 | Waits still running at shift end were left out | `wait_s` grew only when a charge started | 2138eca | `test_a_robot_still_queued_at_the_end_counts_its_wait` |
+| 6 | "Nothing meets the tolerance" fell back to `max_chargers` only | `planner.py:108`; the note promises "the lowest loss reached" and loss is not monotonic in charger count | 2138eca: lowest loss over every row; report headline names that row's count | `test_when_nothing_meets_the_tolerance_the_lowest_loss_row_is_recommended` |
+| 7 | The scheduled window starts were missing from the recorded inputs | `inputs` kept scalars only | 2138eca: lists of numbers kept; schema and report updated | `test_the_scheduled_window_starts_are_recorded_and_shown` |
+| 8 | Schema allowed `curves: []`, which crashes the report | `report.py:50` `max()` of nothing | 2138eca: `minItems: 1`, report uses a default | `test_the_schema_requires_curves_and_their_loss_range` |
+| 9 | Schema allowed curves without the loss range the report prints | `report.py:66` reads both | 2138eca: both required | same test |
+| 10 | A recommendation with null policy and loss crashed the report | schema allows nulls; `report.py:57` formatted them | 2138eca: "No recommendation" headline | `test_a_result_without_a_recommendation_still_renders` |
+| 11 | README's repo-root test command used the root `.venv` | install steps create `projects/p06x-charger-planner/.venv` | 03c460f | doc |
+| 12 | Battery card said a low knee understates charge time | `battery.py:charge_time_s`: a lower knee starts the taper earlier, so charging is slower | 03c460f: reversed | doc |
+| 13 | Types card said field comments prevent unit errors | nothing checks units | 03c460f: "a convention" | doc |
+
+All 10 new tests fail (9) or hang (1, killed after 10 s) on the old code. Demo answer unchanged: 3 chargers, threshold
+policy; its loss 0.05 % -> 0.06 %; one-charger queue wait 8364 s -> 13338 s (now counts waits still running); README rerun.
+
+### p10 AMR quote: 11 findings, 9 real and fixed, 1 real edge written down, 1 false alarm
+
+| # | Finding | Verdict | Fix commit | Test |
+|---|---|---|---|---|
+| 1 | `import p10.cost` fails with only `src` on the path | Real, also `p10.fleet_sim` (both raised `ModuleNotFoundError: p10_types`; the CLI hid it by importing `p10.quote` first) | 35b5aea: same path line as `floor.py` | `test_contracts.py::test_cost_and_fleet_sim_import_on_their_own` |
+| 2 | NaN or infinite rupees accepted | Real: `.nan` passed (`NaN < 0` is false) and counted as supplied | 35b5aea | `test_decisions_rejects_values_outside_their_range` (4 cases), `test_decisions_keep_the_boundary_values` |
+| 3 | `peak_factor` 0.5 and `warmup_hours` -1 accepted | Real: `decisions.yaml` says "1 or more" | 35b5aea | same |
+| 4 | Fleet card had the traffic limit backwards | Real: robots that never wait make trips faster, so the fleet can come out too small | 3258c75 | doc |
+| 5 | Floor card: "points within 0.01 m are one node" | Real: `round(x, 2)` puts 0.004 and 0.006 on different nodes | 3258c75: card and code comment | doc |
+| 6 | Floor card spur example inside the 5 cm tolerance | Real | 3258c75: 0.08 m | doc |
+| 7 | SPEC D3 and D6 did not say to run from the project folder | Real | 3258c75 | doc |
+| 8 | SPEC D6 wrote both reports to one `out/` and then diffed them | Real | 3258c75: `out/d6a/`, `out/d6b/` | doc |
+| 9 | PC_CHECKS `cd` steps break the next step's path | Real; the file says "do not edit earlier entries" | 3258c75: appended note with subshell commands | doc |
+| 10 | An order queued at the counted end can be "unserved" only because the run stops | Real edge, not changed: a queued order can need up to two worst trips. Tried in memory with a cutoff of 2 x the worst trip: the POC2 quote stays at 2 robots. Changing it would change p10's own demo numbers; revisit if a quote sits on the edge. | none | none |
+| 11 | `tests/test_floor.py` and `test_world_sdf.py` cannot import `p10_types` on their own | False alarm: they import `p10.floor` first, which adds `contracts/`; each passes alone (16 and 7) | none | none |
+
+### Verification (PC, plain Python 3.12)
+
+```
+(cd projects/p06x-charger-planner && python3 -m pytest -q)        # 31 passed (was 21)
+python3 -m pytest -q projects/p10-amr-quote                       # 79 passed (was 73)
+python3 tools/factory_quote.py --check                            # up to date
+python3 -m pytest -q tests/test_factory_quote.py tests/test_business_case.py   # 53 passed
+```
+CodeRabbit could not review these fixes: no free reviews were left this hour. Self-review only.
