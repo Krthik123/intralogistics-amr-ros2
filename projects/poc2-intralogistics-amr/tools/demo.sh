@@ -92,8 +92,10 @@ preflight() {
     || { echo "blocked: $IMAGE has no python3-paho-mqtt, so vda_bridge cannot start (night report, step 6)" >&2; problems=1; }
   python3 -c "import fastapi, uvicorn, paho.mqtt" 2>/dev/null \
     || { echo "blocked: the PC Python lacks fastapi, uvicorn or paho-mqtt for the dashboard (poc-shared/dashboard/requirements.txt)" >&2; problems=1; }
-  if grep -q '"host": "127.0.0.1"' "$SHARED/contracts/mqtt_topics.json"; then
-    echo "blocked: contracts/mqtt_topics.json sets the broker host 127.0.0.1; inside the amr container that is the container itself, so the bridge cannot reach the broker (night report round 2)" >&2
+  # The bridge reads MQTT_HOST before mqtt_topics.json (amr_vda5050/config.py:broker_address); the file's
+  # 127.0.0.1 would be the container itself, so compose must keep MQTT_HOST=broker for the amr service.
+  if ! grep -q 'MQTT_HOST=broker' "$SHARED/docker-compose.yml"; then
+    echo "blocked: docker-compose.yml no longer sets MQTT_HOST=broker for amr, so the bridge would look for the broker inside its own container" >&2
     problems=1
   fi
   return "$problems"
@@ -116,7 +118,7 @@ cleanup() {
 note "POC2 demo: ROS_DOMAIN_ID=$ROS_DOMAIN_ID GZ_PARTITION=$GZ_PARTITION compose project=$COMPOSE_PROJECT headless=$HEADLESS"
 if (( DRY_RUN == 1 )); then
   note "dry run: commands are printed, nothing is started"
-  note "real runs first check: docker, image $IMAGE, no running $STACK_NAME, paho-mqtt in the image, fastapi+uvicorn+paho on the PC, broker host reachable from the container"
+  note "real runs first check: docker, image $IMAGE, no running $STACK_NAME, paho-mqtt in the image, fastapi+uvicorn+paho on the PC, MQTT_HOST=broker in compose"
 else
   preflight || { echo "demo not started: fix the lines above" >&2; exit 1; }
 fi

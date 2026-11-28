@@ -3,6 +3,9 @@
 Topic names come from contracts/mqtt_topics.json. Identity (manufacturer, serial number),
 timings and the dashboard links come from contracts/decisions.yaml, section b6_bridge_and_dashboard.
 Nothing is typed in here except the names of those two files.
+The environment variables MQTT_HOST and MQTT_PORT, when set and not empty, override the broker host and
+port from mqtt_topics.json. docker-compose.yml sets MQTT_HOST=broker for the amr container, where the
+file's 127.0.0.1 would mean the container itself. On the PC nothing is set, so the file value is used.
 """
 
 from __future__ import annotations
@@ -21,6 +24,8 @@ DECISIONS_FILE = "decisions.yaml"
 BRIDGE_SECTION = "b6_bridge_and_dashboard"
 VDA_KINDS = ("order", "instantActions", "state", "connection")
 FORBIDDEN_TOPIC_CHARS = ("/", "+", "#")
+ENV_BROKER_HOST = "MQTT_HOST"
+ENV_BROKER_PORT = "MQTT_PORT"
 
 
 @dataclass(frozen=True)
@@ -77,6 +82,27 @@ def _check_topic_word(name: str, value: Any) -> str:
     return value
 
 
+def broker_address(broker: dict[str, Any], env: dict[str, str] | None = None) -> tuple[str, int]:
+    """Broker host and port: MQTT_HOST / MQTT_PORT from the environment win; otherwise the file's values.
+
+    An empty variable counts as not set. A port that is not a whole number from 1 to 65535 stops start-up.
+    """
+    environ = os.environ if env is None else env
+    host = environ.get(ENV_BROKER_HOST, "").strip() or str(broker["host"]).strip()
+    if not host:
+        raise ValueError(f"broker host is empty (set {ENV_BROKER_HOST} or broker.host in {TOPICS_FILE})")
+    port_text = environ.get(ENV_BROKER_PORT, "").strip()
+    where = ENV_BROKER_PORT if port_text else f"broker.port in {TOPICS_FILE}"
+    raw_port: Any = port_text if port_text else broker["port"]
+    try:
+        port = int(raw_port)
+    except (TypeError, ValueError):
+        raise ValueError(f"{where} must be a whole number, got {raw_port!r}") from None
+    if isinstance(raw_port, (bool, float)) or not 1 <= port <= 65535:
+        raise ValueError(f"{where} must be a whole number from 1 to 65535, got {raw_port!r}")
+    return host, port
+
+
 def resolve_topic(template: str, manufacturer: str, serial_number: str) -> str:
     """Fill <manufacturer> and <serial> in a topic template from mqtt_topics.json."""
     return template.replace("<manufacturer>", manufacturer).replace("<serial>", serial_number)
@@ -103,13 +129,13 @@ def load_bridge_config(poc_shared: Path | None = None) -> BridgeConfig:
             raise ValueError(f"{TOPICS_FILE} has no topic {template!r}")
         topics[kind] = resolve_topic(template, manufacturer, serial_number)
 
-    broker = topics_doc["broker"]
+    broker_host, broker_port = broker_address(topics_doc["broker"])
     return BridgeConfig(
         manufacturer=manufacturer,
         serial_number=serial_number,
         state_interval_s=interval,
-        broker_host=str(broker["host"]),
-        broker_port=int(broker["port"]),
+        broker_host=broker_host,
+        broker_port=broker_port,
         dashboard_port=int(section["dashboard_port"]),
         foxglove_url=str(section["foxglove_url"]),
         rerun_url=str(section["rerun_url"]),

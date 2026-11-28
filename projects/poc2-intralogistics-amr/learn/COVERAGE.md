@@ -2,8 +2,8 @@
 
 Every file in `projects/poc2-intralogistics-amr/` (tracked in git; `build/`, `install/`, `log/` and `learn/` itself skipped) mapped to its card. Written 2026-11-29 by the night Flow 2 session.
 
-- Files: 64. Logic files: 39, each with its own full card and a Mermaid diagram. Setup, data and document files: 25, each with its own card or the shared card `algorithms/setup-files.md`.
-- Mapped: 64 of 64 (100%). Round 2 (2026-11-29) added the factory quote (step 7) and the demo scripts (step 9).
+- Files: 65. Logic files: 40, each with its own full card and a Mermaid diagram. Setup, data and document files: 25, each with its own card or the shared card `algorithms/setup-files.md`.
+- Mapped: 65 of 65 (100%). Round 3 (2026-11-29) added `tests/test_broker_env.py` (job 6). Round 2 (2026-11-29) added the factory quote (step 7) and the demo scripts (step 9).
 - Machine check: `python3 projects/poc-shared/tools/check_learning_coverage.py` from the repo root (every code and config file has a complete six-section card with working `file.py:function` pointers). Result on 2026-11-29 after round 2: `learning coverage OK: 92 file(s) checked` (POC1, POC2 and poc-shared together; shell scripts are not checked by it, their cards are listed here).
 
 Logic file = its content decides behaviour (code, launch, robot and world models, tuned config, build recipes). Setup file = build markers, package metadata, saved maps, documents, stock settings.
@@ -65,6 +65,7 @@ Logic file = its content decides behaviour (code, launch, robot and world models
 | `ros2_ws/src/amr_vda5050/resource/amr_vda5050` | setup | [setup-files.md](algorithms/setup-files.md) | - |
 | `ros2_ws/src/amr_vda5050/setup.cfg` | setup | [ros2_ws__src__amr_vda5050__setup.cfg.md](algorithms/ros2_ws__src__amr_vda5050__setup.cfg.md) | yes |
 | `ros2_ws/src/amr_vda5050/setup.py` | setup | [ros2_ws__src__amr_vda5050__setup.py.md](algorithms/ros2_ws__src__amr_vda5050__setup.py.md) | yes |
+| `tests/test_broker_env.py` | logic | [tests__test_broker_env.py.md](algorithms/tests__test_broker_env.py.md) | yes |
 | `tests/test_demo_scripts.py` | logic | [tests__test_demo_scripts.py.md](algorithms/tests__test_demo_scripts.py.md) | yes |
 | `tests/test_factory_quote.py` | logic | [tests__test_factory_quote.py.md](algorithms/tests__test_factory_quote.py.md) | yes |
 | `tests/test_radish_to_bag.py` | logic | [tests__test_radish_to_bag.py.md](algorithms/tests__test_radish_to_bag.py.md) | yes |
