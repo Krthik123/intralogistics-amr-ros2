@@ -2,9 +2,9 @@
 
 Every file in `projects/poc2-intralogistics-amr/` (tracked in git; `build/`, `install/`, `log/` and `learn/` itself skipped) mapped to its card. Written 2026-11-29 by the night Flow 2 session.
 
-- Files: 54. Logic files: 33, each with its own full card and a Mermaid diagram. Setup and data files: 21, each with its own card or the shared card `algorithms/setup-files.md`.
-- Mapped: 54 of 54 (100%).
-- Machine check: `python3 projects/poc-shared/tools/check_learning_coverage.py` from the repo root (checks every code and config file has a complete six-section card with working `file.py:function` pointers). Result on 2026-11-29: `learning coverage OK: 88 file(s) checked`.
+- Files: 56. Logic files: 33, each with its own full card and a Mermaid diagram. Setup, data and document files: 23, each with its own card or the shared card `algorithms/setup-files.md`.
+- Mapped: 56 of 56 (100%).
+- Machine check: `python3 projects/poc-shared/tools/check_learning_coverage.py` from the repo root (every code and config file has a complete six-section card with working `file.py:function` pointers). Result on 2026-11-29: `learning coverage OK: 88 file(s) checked` (88 = POC1, POC2 and poc-shared together).
 
 Logic file = its content decides behaviour (code, launch, robot and world models, tuned config, build recipes). Setup file = build markers, package metadata, saved maps, documents, stock settings.
 
@@ -13,8 +13,10 @@ Logic file = its content decides behaviour (code, launch, robot and world models
 | `LEARNING.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
 | `Makefile` | logic | [Makefile.md](algorithms/Makefile.md) | yes |
 | `PC_CHECKS.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
+| `README-ship-draft.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
 | `README.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
 | `docker/Dockerfile` | logic | [docker__Dockerfile.md](algorithms/docker__Dockerfile.md) | yes |
+| `night-report-flow2.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
 | `ros2_ws/.gitignore` | setup | [ros2_ws__.gitignore.md](algorithms/ros2_ws__.gitignore.md) | yes |
 | `ros2_ws/src/amr_bringup/CMakeLists.txt` | setup | [ros2_ws__src__amr_bringup__CMakeLists.txt.md](algorithms/ros2_ws__src__amr_bringup__CMakeLists.txt.md) | yes |
 | `ros2_ws/src/amr_bringup/config/collision_monitor.yaml` | logic | [ros2_ws__src__amr_bringup__config__collision_monitor.yaml.md](algorithms/ros2_ws__src__amr_bringup__config__collision_monitor.yaml.md) | yes |
