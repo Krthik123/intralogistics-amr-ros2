@@ -7,7 +7,7 @@ Prove, without starting anything, that `make demo` and the video script would ru
 ## 2. Inputs and outputs
 
 - Input: `tools/demo.sh` and `tools/record_demo_video.sh`, always with `--dry-run`; the Makefile through `make -n`.
-- Output: 11 pytest results in under 1 s. No Docker, no ROS, no network.
+- Output: 26 pytest results in under 1 s (11 from round 2, 15 added in round 3 for the old make targets). No Docker, no ROS, no network.
 - Run: `python3 -m pytest projects/poc2-intralogistics-amr/tests/test_demo_scripts.py -q` from the repo root.
 
 ## 3. Algorithm
@@ -20,6 +20,14 @@ Prove, without starting anything, that `make demo` and the video script would ru
 6. A domain ID of 150 or "x", or a partition with a space, is refused with exit 2. `tests/test_demo_scripts.py:test_bad_ids_are_refused`
 7. The video dry run includes the demo's steps, starts ffmpeg x11grab before the order, and the order holds the mission stations. `tests/test_demo_scripts.py:test_record_dry_run_includes_the_demo_and_sends_the_mission_stations`
 8. `make -n demo ROS_DOMAIN_ID=44 GZ_PARTITION=poc2-c` prints exactly the script call with those values. `tests/test_demo_scripts.py:test_make_n_demo_passes_the_ids`
+
+## 3b. Round 3 additions (old make targets, 2026-11-29)
+
+1. For each of `build-ws`, `sim`, `slam`, `localize`, `test`, `make -n` (print, do not run) shows `-e ROS_DOMAIN_ID=42 -e GZ_PARTITION=poc2-demo` on every container run. `tests/test_demo_scripts.py:test_make_n_old_targets_carry_the_shared_default`
+2. The same with 43 / poc2-b on the command line. `tests/test_demo_scripts.py:test_make_n_old_targets_pass_overrides`
+3. `sim`, `slam`, `localize` and `demo` share one default, so they still talk to each other. `tests/test_demo_scripts.py:test_one_shared_default_for_old_targets_and_demo`
+4. `make ids` refuses 150, "x" and a partition with a space. `tests/test_demo_scripts.py:test_make_ids_refuses_bad_values`
+5. `demo.sh` checks for other running amr containers. `tests/test_demo_scripts.py:test_demo_preflight_refuses_other_amr_containers`
 
 ## 4. Parameters and decisions
 

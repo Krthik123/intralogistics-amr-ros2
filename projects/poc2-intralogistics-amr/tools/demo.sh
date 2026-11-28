@@ -15,8 +15,9 @@
 #   (https://github.com/ros2/ros2_documentation/blob/jazzy/source/Concepts/Intermediate/About-Domain-ID.rst)
 #   Gazebo Transport docs: GZ_PARTITION "Specifies a partition name for all the nodes declared inside this
 #   process." (https://gazebosim.org/api/transport/13/envvars.html)
-# The defaults (42, poc2-demo) differ from a run with nothing set (domain 0, partition <host>:<user>),
-# so a demo never talks to a simulator started by `make sim`.
+# The defaults (42, poc2-demo) are the Makefile's one shared default for every ROS target (sim, slam,
+# localize, test, demo), so a demo WOULD talk to a `make sim` left running with the same values. The preflight
+# therefore also refuses to start while any other amr container of the compose stack runs.
 # ONE demo at a time: all demos share the broker and the same VDA 5050 MQTT topics (mqtt_topics.json), so a
 # second demo would take the first one's orders. The preflight refuses to start while any poc2-stack-* runs.
 #
@@ -84,6 +85,12 @@ preflight() {
     echo "a demo is already running ($running); demos share the MQTT topics, so only one runs at a time" >&2
     problems=1
   fi
+  local amr_running
+  amr_running="$(docker ps --filter "label=com.docker.compose.service=amr" --format '{{.Names}}' || true)"
+  if [[ -n "$amr_running" ]]; then
+    echo "an amr container is already running ($amr_running), e.g. make sim; with the shared IDs it would join the demo's ROS network, so stop it first" >&2
+    problems=1
+  fi
   if curl -s -o /dev/null "http://127.0.0.1:$DASHBOARD_PORT/" 2>/dev/null; then
     echo "port $DASHBOARD_PORT already answers (another dashboard?); stop it or set DASHBOARD_PORT" >&2
     problems=1
@@ -118,7 +125,7 @@ cleanup() {
 note "POC2 demo: ROS_DOMAIN_ID=$ROS_DOMAIN_ID GZ_PARTITION=$GZ_PARTITION compose project=$COMPOSE_PROJECT headless=$HEADLESS"
 if (( DRY_RUN == 1 )); then
   note "dry run: commands are printed, nothing is started"
-  note "real runs first check: docker, image $IMAGE, no running $STACK_NAME, paho-mqtt in the image, fastapi+uvicorn+paho on the PC, MQTT_HOST=broker in compose"
+  note "real runs first check: docker, image $IMAGE, no running $STACK_NAME or other amr container, paho-mqtt in the image, fastapi+uvicorn+paho on the PC, MQTT_HOST=broker in compose"
 else
   preflight || { echo "demo not started: fix the lines above" >&2; exit 1; }
 fi

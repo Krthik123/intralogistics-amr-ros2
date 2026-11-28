@@ -17,7 +17,7 @@ Words: **ROS_DOMAIN_ID** = a number (0 to 101) that splits ROS 2 into separate n
 ## 3. Algorithm
 
 1. Read the variables; refuse a domain ID outside 0..101 or a partition with spaces or symbols (it also names the container).
-2. Real runs only: check docker, the image, that no `poc2-stack-*` demo is already running (any partition, because MQTT is shared), that the dashboard port is free, that the image has paho-mqtt, that the PC Python has FastAPI, uvicorn and paho, and that `docker-compose.yml` still sets `MQTT_HOST=broker` for the amr service (the bridge reads it before `mqtt_topics.json`, see `config.py:broker_address`). Any failure stops the demo before anything starts. On 2026-11-29 two of these fail (see "What breaks").
+2. Real runs only: check docker, the image, that no `poc2-stack-*` demo and no other amr container (for example a `make sim`, which since round 3 shares the default IDs 42 / poc2-demo) is already running, that the dashboard port is free, that the image has paho-mqtt, that the PC Python has FastAPI, uvicorn and paho, and that `docker-compose.yml` still sets `MQTT_HOST=broker` for the amr service (the bridge reads it before `mqtt_topics.json`, see `config.py:broker_address`). Any failure stops the demo before anything starts. On 2026-11-29 two of these fail (see "What breaks").
 3. Build `ros2_ws` in a throwaway container, with both IDs set.
 4. Open the screen to Docker (`xhost +local:docker`) unless headless.
 5. Start the MQTT broker only if it is not already running, and remember whether this script started it.

@@ -98,3 +98,60 @@ def test_make_n_demo_passes_the_ids():
     out = subprocess.run(["make", "-n", "demo", "ROS_DOMAIN_ID=44", "GZ_PARTITION=poc2-c"], cwd=POC2,
                          capture_output=True, text=True, check=True).stdout
     assert out.strip() == "ROS_DOMAIN_ID=44 GZ_PARTITION=poc2-c bash tools/demo.sh"
+
+
+# Round 3 (job 7): the older targets carry the same isolation variables, with one shared default.
+ROS_TARGETS = ["build-ws", "sim", "slam", "localize", "test"]
+
+
+def _make_n(*args: str) -> str:
+    env = {k: v for k, v in os.environ.items() if k not in ("ROS_DOMAIN_ID", "GZ_PARTITION")}
+    return subprocess.run(["make", "-n", *args], cwd=POC2, capture_output=True, text=True, check=True, env=env).stdout
+
+
+def _container_runs(out: str) -> list[str]:
+    return [line for line in out.splitlines() if "docker compose" in line and " run " in line]
+
+
+@pytest.mark.skipif(shutil.which("make") is None, reason="make not installed")
+@pytest.mark.parametrize("target", ROS_TARGETS)
+def test_make_n_old_targets_carry_the_shared_default(target):
+    runs = _container_runs(_make_n(target))
+    assert runs, f"make -n {target} printed no container run"
+    for cmd in runs:
+        assert "-e ROS_DOMAIN_ID=42 -e GZ_PARTITION=poc2-demo amr" in cmd, cmd
+
+
+@pytest.mark.skipif(shutil.which("make") is None, reason="make not installed")
+@pytest.mark.parametrize("target", ROS_TARGETS)
+def test_make_n_old_targets_pass_overrides(target):
+    for cmd in _container_runs(_make_n(target, "ROS_DOMAIN_ID=43", "GZ_PARTITION=poc2-b")):
+        assert "-e ROS_DOMAIN_ID=43 -e GZ_PARTITION=poc2-b amr" in cmd, cmd
+
+
+@pytest.mark.skipif(shutil.which("make") is None, reason="make not installed")
+def test_one_shared_default_for_old_targets_and_demo():
+    """sim, slam, localize and demo must land on the same ROS domain and Gazebo partition by default."""
+    demo = _make_n("demo").strip()
+    assert demo == "ROS_DOMAIN_ID=42 GZ_PARTITION=poc2-demo bash tools/demo.sh"
+    for target in ("sim", "slam", "localize"):
+        for cmd in _container_runs(_make_n(target)):
+            assert "ROS_DOMAIN_ID=42" in cmd and "GZ_PARTITION=poc2-demo" in cmd
+
+
+@pytest.mark.skipif(shutil.which("make") is None, reason="make not installed")
+@pytest.mark.parametrize("args, message", [
+    (["ROS_DOMAIN_ID=150"], "0 to 101"),
+    (["ROS_DOMAIN_ID=x"], "0 to 101"),
+    (["GZ_PARTITION=a b"], "letters, digits"),
+])
+def test_make_ids_refuses_bad_values(args, message):
+    result = subprocess.run(["make", "ids", *args], cwd=POC2, capture_output=True, text=True)
+    assert result.returncode != 0
+    assert message in result.stderr
+
+
+def test_demo_preflight_refuses_other_amr_containers():
+    """Shared defaults mean a running `make sim` would join the demo, so demo.sh must check for it."""
+    text = DEMO.read_text(encoding="utf-8")
+    assert "label=com.docker.compose.service=amr" in text
