@@ -11,6 +11,10 @@ if(BUILD_TESTING)
   ament_add_pytest_test(test_nav_config test_nav_config.py
     TIMEOUT 120)
 
+  # Needs no simulator and starts no node: docking.yaml, the dock pose on the saved map, the launch layout.
+  ament_add_pytest_test(test_docking test_docking.py
+    TIMEOUT 120)
+
   # Needs the PC: the simulator must be running first (see PC_CHECKS.md, section B11).
   add_launch_test(test_navigation.py
     TIMEOUT 1200)

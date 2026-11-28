@@ -1,12 +1,15 @@
-"""Start the navigation stack for the AMR: planner, controller, costmaps, safety and filters.
+"""Start the navigation stack for the AMR: planner, controller, costmaps, safety, filters, docking.
 
 Run (inside the POC2 container, after the simulation is up):
     ros2 launch amr_bringup nav.launch.py use_sim_time:=true
+Without the docking server:
+    ros2 launch amr_bringup nav.launch.py use_docking:=false
 
 The nodes are started one by one here, not through nav2_bringup's navigation_launch.py, because
 the Collision Monitor zones must come from decisions.yaml (see zone_geometry.py). Each node
 gets one merged parameter file: nav2_params.yaml plus collision_monitor.yaml plus the two
-zone point lists computed from decisions.yaml.
+zone point lists computed from decisions.yaml, plus docking.yaml when use_docking is true.
+Which nodes start, and how the parameters merge, lives in nav_layout.py (plain Python, tested).
 """
 
 import os
@@ -20,9 +23,10 @@ from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
-# zone_geometry.py sits next to this file, both in the source tree and after install.
+# zone_geometry.py and nav_layout.py sit next to this file, in the source tree and after install.
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from zone_geometry import collision_zone_parameters, load_decisions  # noqa: E402
+from nav_layout import merge_parameters, node_specs  # noqa: E402
 
 PKG_NAME = "amr_bringup"
 
@@ -33,73 +37,52 @@ def load_yaml(path):
         return yaml.safe_load(handle)
 
 
-def merged_parameter_file(nav_path, collision_path, maps_dir):
+def merged_parameter_file(nav_path, collision_path, maps_dir, docking_path=None):
     """Write one YAML file with every node's parameters, and return its path.
 
-    Steps: start from nav2_params.yaml; add collision_monitor.yaml; put the zone points from
-    decisions.yaml into the PolygonSlow and PolygonStop blocks; point the two map servers at
-    the mask files in maps/.
+    The merge itself is nav_layout.merge_parameters; this function only reads the files,
+    computes the zone points from decisions.yaml and writes the result to a temporary file.
     """
-    merged = load_yaml(nav_path)
-    collision = load_yaml(collision_path)
-    merged.update(collision)
-
-    zones = collision_zone_parameters(load_decisions())
-    monitor = merged["collision_monitor"]["ros__parameters"]
-    for zone_name, values in zones.items():
-        monitor[zone_name].update(values)
-
-    merged["map_server_keepout"]["ros__parameters"]["yaml_filename"] = os.path.join(
-        maps_dir, "keepout_mask.yaml"
+    docking = load_yaml(docking_path) if docking_path else None
+    merged = merge_parameters(
+        load_yaml(nav_path),
+        load_yaml(collision_path),
+        collision_zone_parameters(load_decisions()),
+        maps_dir,
+        docking,
     )
-    merged["map_server_speed"]["ros__parameters"]["yaml_filename"] = os.path.join(
-        maps_dir, "speed_mask.yaml"
-    )
-
     handle, path = tempfile.mkstemp(prefix="amr_nav_", suffix=".yaml")
     with os.fdopen(handle, "w", encoding="utf-8") as out:
         yaml.safe_dump(merged, out, sort_keys=False)
     return path
 
 
+def is_true(context, name):
+    return LaunchConfiguration(name).perform(context).strip().lower() == "true"
+
+
 def launch_setup(context, *args, **kwargs):
     """Runs when the launch arguments are known, so the file paths can be resolved."""
-    use_sim_time = LaunchConfiguration("use_sim_time").perform(context).lower() == "true"
+    use_sim_time = is_true(context, "use_sim_time")
+    use_docking = is_true(context, "use_docking")
     nav_path = LaunchConfiguration("params_file").perform(context)
     collision_path = LaunchConfiguration("collision_params_file").perform(context)
+    docking_path = LaunchConfiguration("docking_params_file").perform(context) if use_docking else None
     maps_dir = os.path.join(get_package_share_directory(PKG_NAME), "maps")
 
-    params = merged_parameter_file(nav_path, collision_path, maps_dir)
+    params = merged_parameter_file(nav_path, collision_path, maps_dir, docking_path)
     sim = {"use_sim_time": use_sim_time}
 
-    def node(package, executable, name, remap=None):
-        return Node(
-            package=package,
-            executable=executable,
-            name=name,
+    return [
+        Node(
+            package=spec.package,
+            executable=spec.executable,
+            name=spec.name,
             output="screen",
             parameters=[params, sim],
-            remappings=remap or [],
+            remappings=list(spec.remap),
         )
-
-    return [
-        # Behaviour tree navigator and its servers.
-        node("nav2_bt_navigator", "bt_navigator", "bt_navigator"),
-        node("nav2_planner", "planner_server", "planner_server"),
-        # The controller publishes cmd_vel_nav; the smoother and the Collision Monitor follow it.
-        node("nav2_controller", "controller_server", "controller_server",
-             remap=[("cmd_vel", "cmd_vel_nav")]),
-        node("nav2_behaviors", "behavior_server", "behavior_server"),
-        node("nav2_velocity_smoother", "velocity_smoother", "velocity_smoother"),
-        node("nav2_collision_monitor", "collision_monitor", "collision_monitor"),
-        # Keepout and speed masks: one map server each, then one info server each.
-        node("nav2_map_server", "map_server", "map_server_keepout"),
-        node("nav2_map_server", "map_server", "map_server_speed"),
-        node("nav2_map_server", "costmap_filter_info_server", "costmap_filter_info_server"),
-        node("nav2_map_server", "costmap_filter_info_server", "speed_filter_info_server"),
-        # Lifecycle managers move each group of nodes from unconfigured to active, in order.
-        node("nav2_lifecycle_manager", "lifecycle_manager", "lifecycle_manager_filters"),
-        node("nav2_lifecycle_manager", "lifecycle_manager", "lifecycle_manager_navigation"),
+        for spec in node_specs(use_docking)
     ]
 
 
@@ -114,5 +97,11 @@ def generate_launch_description():
         DeclareLaunchArgument("collision_params_file",
                               default_value=os.path.join(config_dir, "collision_monitor.yaml"),
                               description="Collision Monitor parameters without the zone points"),
+        DeclareLaunchArgument("use_docking", default_value="true",
+                              description="true starts the docking server (opennav_docking) "
+                                          "so the mission's dock step has a server"),
+        DeclareLaunchArgument("docking_params_file",
+                              default_value=os.path.join(config_dir, "docking.yaml"),
+                              description="Docking server parameters: dock plugin and the charger pose"),
         OpaqueFunction(function=launch_setup),
     ])

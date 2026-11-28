@@ -1,29 +1,37 @@
-# Docking server settings for opennav_docking (Nav2 Jazzy). Loaded by the Nav2 docking server at launch.
-# Key names follow the opennav_docking parameter layout as I understand it; NOT yet checked against
-# the package's own params file on the PC (the source page could not be read during the build).
-# The PC check in PC_CHECKS.md (B5) runs the launch and confirms every key is accepted.
+# Docking server settings for opennav_docking (Nav2 Jazzy, navigation2 1.3.13 in robo-poc2-amr:jazzy).
+# Started by nav.launch.py (use_docking:=true, the default) and activated by lifecycle_manager_navigation.
+# Key names checked on 2026-11-29 against Nav2's own example in the image
+# (/opt/ros/jazzy/share/nav2_bringup/params/nav2_params.yaml, docking_server block, lines 405-456) and the
+# Nav2 docs page "Docking Server" (docs.nav2.org source, configuring_docking_server.md). Not yet run live.
 # Units: metres, radians, seconds. The dock pose is in the map frame.
 docking_server:
   ros__parameters:
     base_frame: base_link
-    fixed_frame: odom
+    fixed_frame: odom # docs: "recommended to be a smooth odometry frame **not** map"
     controller_frequency: 50.0 # Hz, how often the docking controller runs
     initial_perception_timeout: 5.0 # s to find the dock before giving up
     wait_charge_timeout: 5.0 # s to wait for the charger to start charging
     dock_approach_timeout: 30.0 # s allowed for the final approach
     max_retries: 3 # the docking server's own retries; the mission's retry rule (P2-4) is separate
-    dock_backwards: false
-    dock_prestaging_tolerance: 0.5 # m, how close to the staging pose counts as arrived
+    dock_backwards: false # drive forwards onto the charger
+    dock_prestaging_tolerance: 0.5 # m, closer than this to the staging pose skips the navigation leg
     dock_plugins: ["simple_charging_dock"]
     docks: ["charger_1"]
     charger_1:
       type: "simple_charging_dock"
       frame: map
-      pose: [6.0, 0.0, 0.0] # placeholder charger x (m), y (m), yaw (rad); set on the PC
+      # The robot's base_link pose when docked: x (m), y (m), yaw (rad).
+      # Charger block (worlds/warehouse.sdf, model charging_dock): world (-6.5, 4.0), 0.5 m square, so its
+      # east face is world x -6.25. Map = world + (0, 4) (spawn point world (0, -4), see learn/labs/README.md).
+      # Robot body front = base_link + 0.25 m (models/amr/model.sdf box 0.5 m long), 0.05 m gap left:
+      # x = -6.25 + 0.25 + 0.05 = -5.95. Yaw pi = facing west, towards the charger.
+      # Staging pose = 0.7 m behind along the dock's x axis: map (-5.25, 8.0), in open floor.
+      pose: [-5.95, 8.0, 3.14159265]
     simple_charging_dock:
       plugin: "opennav_docking::SimpleChargingDock"
-      docking_threshold: 0.05 # m, how close the robot must be to the charger to count as docked
-      staging_x_offset: -0.7 # m, staging pose sits this far in front of the charger
+      docking_threshold: 0.05 # m, how close the robot must be to the dock pose to count as docked
+      staging_x_offset: -0.7 # m, staging pose sits this far in front of the dock pose
       staging_yaw_offset: 0.0 # rad
+      use_external_detection_pose: false # no dock detector in the sim: trust the pose above (docs default)
       use_stall_detection: false
-      use_battery_status: false
+      use_battery_status: false # the sim has no battery topic: "charging" = reached the pose
