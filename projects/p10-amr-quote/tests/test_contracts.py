@@ -73,6 +73,49 @@ def test_decisions_rejects_bad_fraction(tmp_path):
         t.load_decisions(path)
 
 
+@pytest.mark.parametrize(
+    ("old", "new", "named"),
+    [
+        ("capex_per_amr_inr: 2500000", "capex_per_amr_inr: .nan", "robot.capex_per_amr_inr"),
+        ("capex_per_amr_inr: 2500000", "capex_per_amr_inr: .inf", "robot.capex_per_amr_inr"),
+        ("peak_factor: 1.5", "peak_factor: 0.5", "sim.peak_factor"),
+        ("warmup_hours: 0.5", "warmup_hours: -1", "sim.warmup_hours"),
+    ],
+)
+def test_decisions_rejects_values_outside_their_range(tmp_path, old, new, named):
+    # CodeRabbit (POC2 Q12): NaN rupees passed (NaN < 0 is false) and counted as supplied; peak 0.5 and
+    # warm-up -1 passed although decisions.yaml says 1 or more and hours not counted.
+    demo = HERE.parent / "examples" / "decisions.demo.yaml"
+    text = demo.read_text(encoding="utf-8")
+    assert old in text
+    path = tmp_path / "bad.yaml"
+    path.write_text(text.replace(old, new), encoding="utf-8")
+    with pytest.raises(t.DecisionsError, match=named.replace(".", r"\.")):
+        t.load_decisions(path)
+
+
+def test_decisions_keep_the_boundary_values(tmp_path):
+    demo = HERE.parent / "examples" / "decisions.demo.yaml"
+    text = demo.read_text(encoding="utf-8").replace("peak_factor: 1.5", "peak_factor: 1").replace("warmup_hours: 0.5", "warmup_hours: 0")
+    text = text.replace("capex_per_amr_inr: 2500000", "capex_per_amr_inr: 0")
+    path = tmp_path / "edge.yaml"
+    path.write_text(text, encoding="utf-8")
+    d = t.load_decisions(path)
+    assert (d.sim.peak_factor, d.sim.warmup_hours, d.robot.capex_per_amr_inr) == (1.0, 0.0, 0.0)
+
+
+def test_cost_and_fleet_sim_import_on_their_own():
+    # CodeRabbit (POC2 Q12): with only src on the path, `import p10.cost` failed (no p10_types) unless
+    # p10.quote or p10.floor had been imported first.
+    import subprocess
+
+    src = str(HERE.parent / "src")
+    for name in ("p10.cost", "p10.fleet_sim"):
+        code = f"import sys; sys.path.insert(0, {src!r}); import {name}"
+        done = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True)
+        assert done.returncode == 0, (name, done.stderr)
+
+
 def test_decisions_rejects_missing_key(tmp_path):
     text = DECISIONS.read_text(encoding="utf-8").replace("  max_robots: 40", "")
     path = tmp_path / "missing.yaml"

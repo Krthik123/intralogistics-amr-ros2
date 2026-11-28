@@ -13,6 +13,7 @@ Parts and their files:
 
 from __future__ import annotations
 
+import math
 from dataclasses import asdict, dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -193,7 +194,7 @@ def _fraction(name: str, value: Any) -> float:
 def _optional_rupees(name: str, value: Any) -> float | None:
     if value is None:
         return None
-    if not isinstance(value, (int, float)) or float(value) < 0:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
         raise DecisionsError(f"{name} must be rupees (0 or more) or null, got {value!r}")
     return float(value)
 
@@ -241,6 +242,10 @@ def load_decisions(path: Path) -> Decisions:
         raise DecisionsError(f"decisions file is missing key {missing}") from missing
     if decisions.labour.overhead_factor < 1.0:
         raise DecisionsError("labour.overhead_factor must be 1.0 or more")
+    if decisions.sim.warmup_hours < 0:
+        raise DecisionsError("sim.warmup_hours must be 0 or more")
+    if not decisions.sim.peak_factor >= 1.0:
+        raise DecisionsError("sim.peak_factor must be 1 or more")
     if decisions.sim.warmup_hours >= decisions.sim.sim_hours:
         raise DecisionsError("sim.warmup_hours must be less than sim.sim_hours")
     if decisions.sim.max_robots < 1:

@@ -11,7 +11,14 @@ human move, converted to hours before multiplying by the hourly wage.
 
 from __future__ import annotations
 
-from p10_types import CostResult, Decisions, SiteProfile
+import sys
+from pathlib import Path
+
+_CONTRACTS = Path(__file__).resolve().parents[2] / "contracts"
+if str(_CONTRACTS) not in sys.path:  # same as floor.py: works without another module importing first
+    sys.path.insert(0, str(_CONTRACTS))
+
+from p10_types import CostResult, Decisions, SiteProfile  # noqa: E402
 
 _SECONDS_PER_HOUR = 3600.0
 

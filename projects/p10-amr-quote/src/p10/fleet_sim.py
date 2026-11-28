@@ -17,9 +17,15 @@ from __future__ import annotations
 import heapq
 import itertools
 import random
+import sys
 from collections import deque
+from pathlib import Path
 
-from p10_types import (
+_CONTRACTS = Path(__file__).resolve().parents[2] / "contracts"
+if str(_CONTRACTS) not in sys.path:  # same as floor.py: works without another module importing first
+    sys.path.insert(0, str(_CONTRACTS))
+
+from p10_types import (  # noqa: E402
     Decisions,
     FloorGraph,
     NodeKind,
