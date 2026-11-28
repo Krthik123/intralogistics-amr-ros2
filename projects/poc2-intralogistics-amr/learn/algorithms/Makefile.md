@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-Give one short command for each POC2 task (build the image, check the files, build the ROS workspace, run the simulator, mapping, localization, tests). Each command runs inside the Docker container so the PC needs only Docker and an X11 display.
+Give one short command for each POC2 task (build the image, check the files, build the ROS workspace, run the simulator, mapping, localization, tests, the factory quote). Each command runs inside the Docker container so the PC needs only Docker and an X11 display.
 
 ## 2. Inputs and outputs
 
@@ -18,6 +18,7 @@ Give one short command for each POC2 task (build the image, check the files, bui
 3. `make sim` first opens the X11 display to the container (`xhost +local:docker`), then builds the workspace, then runs `ros2 launch amr_bringup sim.launch.py` in the container. Gazebo draws to the host screen through the mounted X11 socket. `tools/check_sim_files.py:main`
 4. `make slam` and `make localize` do the same with `slam.launch.py` and `localize.launch.py`. They assume the workspace was built, which `make sim` does. `tools/check_sim_files.py:main`
 5. `make test` builds the one package and runs `colcon test`; `colcon test-result --verbose` prints each result and sets the exit code. `tools/check_sim_files.py:main`
+6. `make quote` runs plain Python, no Docker: the factory quote tool writes `quote/factory-quote.md` (robots, chargers, rupees). `tools/factory_quote.py:main`
 
 ## 4. Parameters and decisions
 
@@ -44,4 +45,5 @@ flowchart LR
     E --> G[make slam]
     E --> H[make localize]
     E --> I[make test]
+    Q[make quote] --> R[quote page, no Docker]
 ```

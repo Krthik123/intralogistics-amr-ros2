@@ -17,6 +17,8 @@ Logic file = its content decides behaviour (code, launch, robot and world models
 | `README.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
 | `docker/Dockerfile` | logic | [docker__Dockerfile.md](algorithms/docker__Dockerfile.md) | yes |
 | `night-report-flow2.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
+| `quote/factory-quote.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
+| `quote/factory_inputs.yaml` | logic | [quote__factory_inputs.yaml.md](algorithms/quote__factory_inputs.yaml.md) | yes |
 | `ros2_ws/.gitignore` | setup | [ros2_ws__.gitignore.md](algorithms/ros2_ws__.gitignore.md) | yes |
 | `ros2_ws/src/amr_bringup/CMakeLists.txt` | setup | [ros2_ws__src__amr_bringup__CMakeLists.txt.md](algorithms/ros2_ws__src__amr_bringup__CMakeLists.txt.md) | yes |
 | `ros2_ws/src/amr_bringup/config/collision_monitor.yaml` | logic | [ros2_ws__src__amr_bringup__config__collision_monitor.yaml.md](algorithms/ros2_ws__src__amr_bringup__config__collision_monitor.yaml.md) | yes |
@@ -62,7 +64,9 @@ Logic file = its content decides behaviour (code, launch, robot and world models
 | `ros2_ws/src/amr_vda5050/resource/amr_vda5050` | setup | [setup-files.md](algorithms/setup-files.md) | - |
 | `ros2_ws/src/amr_vda5050/setup.cfg` | setup | [ros2_ws__src__amr_vda5050__setup.cfg.md](algorithms/ros2_ws__src__amr_vda5050__setup.cfg.md) | yes |
 | `ros2_ws/src/amr_vda5050/setup.py` | setup | [ros2_ws__src__amr_vda5050__setup.py.md](algorithms/ros2_ws__src__amr_vda5050__setup.py.md) | yes |
+| `tests/test_factory_quote.py` | logic | [tests__test_factory_quote.py.md](algorithms/tests__test_factory_quote.py.md) | yes |
 | `tests/test_radish_to_bag.py` | logic | [tests__test_radish_to_bag.py.md](algorithms/tests__test_radish_to_bag.py.md) | yes |
 | `tools/check_sim_files.py` | logic | [tools__check_sim_files.py.md](algorithms/tools__check_sim_files.py.md) | yes |
+| `tools/factory_quote.py` | logic | [tools__factory_quote.py.md](algorithms/tools__factory_quote.py.md) | yes |
 | `tools/map_drive.py` | logic | [tools__map_drive.py.md](algorithms/tools__map_drive.py.md) | yes |
 | `tools/radish_to_bag.py` | logic | [tools__radish_to_bag.py.md](algorithms/tools__radish_to_bag.py.md) | yes |
