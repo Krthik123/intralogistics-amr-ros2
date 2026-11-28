@@ -1,0 +1,100 @@
+"""Tests for tools/demo.sh and tools/record_demo_video.sh, in --dry-run only (nothing is started).
+
+Checks the order of the commands and that every command that starts ROS or Gazebo carries
+ROS_DOMAIN_ID and GZ_PARTITION, so two demos (or a demo and `make sim`) cannot cross-talk.
+Run from the repo root:
+    python3 -m pytest projects/poc2-intralogistics-amr/tests/test_demo_scripts.py -q
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+POC2 = Path(__file__).resolve().parents[1]
+DEMO = POC2 / "tools" / "demo.sh"
+RECORD = POC2 / "tools" / "record_demo_video.sh"
+
+
+def _run(script: Path, *args: str, **env: str) -> subprocess.CompletedProcess:
+    full_env = {k: v for k, v in os.environ.items() if k not in ("ROS_DOMAIN_ID", "GZ_PARTITION")}
+    full_env.update(env)
+    return subprocess.run(["bash", str(script), *args], capture_output=True, text=True, env=full_env, timeout=30)
+
+
+def _commands(output: str) -> list[str]:
+    """The printed commands, with the shell quoting of spaces and symbols undone for easy matching."""
+    cmds = [line.strip()[2:] for line in output.splitlines() if line.strip().startswith("+ ")]
+    return [cmd.replace("\\", "") for cmd in cmds]
+
+
+@pytest.mark.parametrize("script", [DEMO, RECORD])
+def test_scripts_parse(script):
+    assert subprocess.run(["bash", "-n", str(script)]).returncode == 0
+
+
+def test_dry_run_prints_the_steps_in_order():
+    result = _run(DEMO, "--dry-run")
+    assert result.returncode == 0, result.stderr
+    cmds = _commands(result.stdout)
+    order = ["colcon build", "xhost +local:docker", "up -d broker", "vda_bridge", "uvicorn dashboard.app:app",
+             "docker stop poc2-stack-poc2-demo", "xhost -local:docker"]
+    positions = [next(i for i, c in enumerate(cmds) if needle in c) for needle in order]
+    assert positions == sorted(positions), cmds
+
+
+def test_stack_starts_sim_then_localize_then_nav_then_bridge():
+    stack = next(c for c in _commands(_run(DEMO, "--dry-run").stdout) if "vda_bridge" in c)
+    steps = ["sim.launch.py", "localize.launch.py", "nav.launch.py", "vda_bridge"]
+    positions = [stack.index(step) for step in steps]
+    assert positions == sorted(positions)
+
+
+def test_every_container_run_carries_both_isolation_variables():
+    cmds = _commands(_run(DEMO, "--dry-run", ROS_DOMAIN_ID="43", GZ_PARTITION="poc2-b").stdout)
+    container_runs = [c for c in cmds if " run " in f" {c} " and "docker compose" in c]
+    assert len(container_runs) == 2  # the build and the stack
+    for cmd in container_runs:
+        assert "ROS_DOMAIN_ID=43" in cmd and "GZ_PARTITION=poc2-b" in cmd, cmd
+        # set twice: as a container variable and again inside the shell, before any ros2 command
+        assert cmd.count("ROS_DOMAIN_ID=43") == 2, cmd
+
+
+def test_default_ids_differ_from_an_unset_run():
+    out = _run(DEMO, "--dry-run").stdout
+    assert "ROS_DOMAIN_ID=42" in out and "GZ_PARTITION=poc2-demo" in out  # unset ROS means domain 0
+
+
+@pytest.mark.parametrize("env, message", [
+    ({"ROS_DOMAIN_ID": "150"}, "0 to 101"),
+    ({"ROS_DOMAIN_ID": "x"}, "0 to 101"),
+    ({"GZ_PARTITION": "a b"}, "letters, digits"),
+])
+def test_bad_ids_are_refused(env, message):
+    result = _run(DEMO, "--dry-run", **env)
+    assert result.returncode == 2
+    assert message in result.stderr
+
+
+def test_record_dry_run_includes_the_demo_and_sends_the_mission_stations():
+    result = _run(RECORD, "--dry-run")
+    assert result.returncode == 0, result.stderr
+    cmds = _commands(result.stdout)
+    joined = "\n".join(cmds)
+    assert "uvicorn dashboard.app:app" in joined  # the nested demo sequence
+    ffmpeg = next(i for i, c in enumerate(cmds) if c.startswith("ffmpeg"))
+    order = next(i for i, c in enumerate(cmds) if "/api/amr/orders" in c)
+    assert ffmpeg < order
+    assert "x11grab" in cmds[ffmpeg]
+    assert '"x": 2.0' in cmds[order] and '"x": -2.0' in cmds[order]
+
+
+@pytest.mark.skipif(shutil.which("make") is None, reason="make not installed")
+def test_make_n_demo_passes_the_ids():
+    out = subprocess.run(["make", "-n", "demo", "ROS_DOMAIN_ID=44", "GZ_PARTITION=poc2-c"], cwd=POC2,
+                         capture_output=True, text=True, check=True).stdout
+    assert out.strip() == "ROS_DOMAIN_ID=44 GZ_PARTITION=poc2-c bash tools/demo.sh"
