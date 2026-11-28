@@ -1,4 +1,4 @@
-# Break-it labs for POC2 (steps 3, 4, 5)
+# Break-it labs for POC2 (steps 3 to 9)
 
 **Written 2026-11-29 by night Flow 2, round 3. NOT RUN.** No simulator was started to write them. "What you will see" is what the files and the Nav2 docs predict; check it live and correct the sheet when it differs.
 
@@ -9,6 +9,10 @@ A break-it lab = break one setting on purpose, watch what goes wrong, put it bac
 | [step3-nav2-break-it.md](step3-nav2-break-it.md) | 3. Nav2: 10 goals and a stop | 3.1 huge inflation radius, 3.2 no obstacle layer, 3.3 Collision Monitor zone shrunk |
 | [step4-factory-break-it.md](step4-factory-break-it.md) | 4. Factory stations | 4.1 a station inside a shelf, 4.2 a station given in world coordinates instead of map coordinates |
 | [step5-docking-break-it.md](step5-docking-break-it.md) | 5. Missions and docking | 5.1 dock target moved 0.5 m, 5.2 the docking server not started |
+| [step6-fleet-order-break-it.md](step6-fleet-order-break-it.md) | 6. VDA 5050 order from the dashboard | 6.1 wrong serial number, 6.2 order with a node action, 6.3 stopPause freezes the order, 6.4 empty MQTT_HOST |
+| [step7-quote-break-it.md](step7-quote-break-it.md) | 7. Factory quote (plain Python, run 2026-11-29) | 7.1 a busier factory, 7.2 a sourced number changed without its source, 7.3 the wage changed |
+| [step8-real-log-break-it.md](step8-real-log-break-it.md) | 8. Real lidar log through SLAM | 8.1 no laser link, 8.2 no --clock, 8.3 a 500-line log |
+| [step9-ship-break-it.md](step9-ship-break-it.md) | 9. One start command and the video | 9.1 bad isolation values, 9.2 a second demo, 9.3 factory video order (these three run 2026-11-29), 9.4 demo beside make sim, 9.5 waits too short |
 
 ## Start the stack (every lab)
 
