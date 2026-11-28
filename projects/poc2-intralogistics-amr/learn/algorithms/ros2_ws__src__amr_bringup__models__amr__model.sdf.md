@@ -15,8 +15,8 @@ Describe the POC2 robot for Gazebo: its body and wheels (so it can drive and col
 
 1. Build the body as a box collision and a visible box, with its origin at the wheel axle height. The collision box is what other objects push against. `ros2_ws/src/amr_bringup/launch/sim.launch.py:generate_launch_description` (the spawn that places this model)
 2. Add two wheels as cylinders, rotated so their axle runs across the robot, joined to the body by revolute joints. A revolute joint lets the wheel turn about one axis only. `ros2_ws/src/amr_bringup/launch/sim.launch.py:generate_launch_description`
-3. Add a caster, a sphere at the rear, on a fixed joint. It touches the floor and keeps the body level; it has no drive. `ros2_ws/src/amr_bringup/launch/sim.launch.py:generate_launch_description`
-4. Add the lidar on a `laser` link, 0.2 m up, and the IMU on `imu_link`, 0.1 m up. Each sensor carries its noise model: lidar range noise with a standard deviation of 0.01 m; gyro 0.002 rad/s; accelerometer 0.017 m/s². `tools/check_sim_files.py:check_sensor_noise`
+3. Add a caster, a sphere at the rear, on a fixed joint. It touches the floor and keeps the body level; it has no drive. Its collision surface has zero friction (`mu` and `mu2` = 0), so it slides like a free-rolling caster instead of dragging. `ros2_ws/src/amr_bringup/launch/sim.launch.py:generate_launch_description`
+4. Add the lidar (sensor type `gpu_lidar`, the ray-cast lidar Gazebo Harmonic computes on the graphics card) on a `laser` link, 0.2 m up, and the IMU on `imu_link`, 0.1 m up. Each sensor carries its noise model: lidar range noise with a standard deviation of 0.01 m; gyro 0.002 rad/s; accelerometer 0.017 m/s². `tools/check_sim_files.py:check_sensor_noise`
 5. Attach the diff-drive plugin. Gazebo turns the two wheel joints to match the commanded speeds: each wheel's speed is the linear speed plus or minus half the turn rate times the track, divided by the wheel radius. The plugin integrates the wheel turns into a pose and publishes it as odometry. `ros2_ws/src/amr_bringup/launch/sim.launch.py:generate_launch_description` (the bridge that carries `/odom` and `/cmd_vel`)
 6. The noise values are added on each sensor reading: a random number from a normal distribution with the given standard deviation is added to every sample. `tools/check_sim_files.py:check_sensor_noise` (checks the tag is there)
 
@@ -34,6 +34,8 @@ Describe the POC2 robot for Gazebo: its body and wheels (so it can drive and col
 - Wheel too small or too low: the body sits in the floor and jitters.
 - A sensor with no noise tag: it reports perfect data, so the EKF and AMCL look better than they will on hardware.
 - Wheel odometry without noise: the EKF has nothing to correct against the IMU, so the fused pose looks perfect and the gate passes for the wrong reason. This is the main gap of this sim; it must be stated in the README.
+- Caster friction back at the default: the fixed caster drags, the wheels slip, and wheel odometry drifts by metres (seen on the PC on 2026-11-08; frictionless brought it to 3 cm after a spin and a 3 m run).
+- Sensor type `lidar` instead of `gpu_lidar`: no scans arrive on `/scan` in this Gazebo Harmonic setup, so SLAM and AMCL get nothing.
 - Lidar too close to the body: the first ring of samples hits the robot itself.
 
 ## 6. Diagram
