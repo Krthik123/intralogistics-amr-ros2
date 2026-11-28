@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-Names every input and result of the planner, with its unit in the field comment, so the rest of the code cannot mix seconds with hours or fractions with percent.
+Names every input and result of the planner, with its unit in the field name or comment. This is a convention that tells the reader the unit; nothing checks it, so a value in the wrong unit still runs (see What breaks).
 
 ## 2. Inputs and outputs
 

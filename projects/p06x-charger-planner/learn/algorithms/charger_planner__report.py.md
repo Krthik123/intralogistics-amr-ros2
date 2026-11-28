@@ -15,7 +15,7 @@ Turns the planner result into one HTML page a fleet supervisor can read: the hea
 2. Map charger count to horizontal position and loss to vertical position, with the origin at the bottom left. `charger_planner/report.py:_chart`
 3. Draw the tolerance as a dashed red line so the crossing point is visible. `charger_planner/report.py:_chart`
 4. Draw one coloured line per policy through its loss points, with a marker at each charger count. `charger_planner/report.py:_chart`
-5. Write the headline in plain words: buy N chargers and run policy P, or say no count up to the maximum meets the tolerance. `charger_planner/report.py:build_html`
+5. Write the headline in plain words: buy N chargers and run policy P, or say no count up to the maximum meets the tolerance and give the lowest-loss policy and its charger count; a result with no recommended policy says so instead of failing. `charger_planner/report.py:build_html`
 6. Write the per-policy table and the all-runs table, escaping every value that is text. `charger_planner/report.py:build_html`
 
 ## 4. Parameters and decisions

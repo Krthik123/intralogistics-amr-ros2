@@ -20,7 +20,7 @@ Inputs: fleet size, battery model, task load, charger count range, charging poli
 
 ## Done checks
 
-1. `python3.12 -m pytest projects/p06x-charger-planner` passes with no skips (21 tests).
+1. `python3.12 -m pytest projects/p06x-charger-planner` passes with no skips (31 tests).
 2. `bash projects/p06x-charger-planner/demo/run_demo.sh` exits 0 and writes both files.
 3. `python3 projects/poc-shared/tools/check_learning_coverage.py` passes, including this project's 11 algorithm cards.
 4. The result JSON validates against `contracts/output.schema.json` (checked in code before any file is written).

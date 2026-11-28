@@ -27,7 +27,7 @@ Turns the physics of a battery into numbers the simulation can use: how much ene
 
 ## 5. What breaks
 
-- knee too low: the model charges too fast for too long, so charger time is understated and the recommended count is too small.
+- knee too low: the taper starts early, so the model charges slowly over more of the range; charger time is overstated and the recommended count may be too large. Knee too high: the opposite, charger time is understated and the count may be too small.
 - taper end too high: the model says the last 10 % charges quickly; real cells hold the robot at the charger longer, so queues are understated.
 - charger power at zero or below: division by zero; the code raises an error rather than returning a number.
 - knee at 1 or above: the taper has no width; the code rejects it.

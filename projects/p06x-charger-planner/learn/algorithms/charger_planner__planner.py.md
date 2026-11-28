@@ -16,7 +16,7 @@ Runs every policy at every charger count over several seeds, measures how much t
 3. For each policy and each charger count from 1 to max_chargers, run every seed on the same tasks. `charger_planner/planner.py:plan`
 4. Loss per seed is baseline minus policy completed tasks, divided by baseline, in percent. `charger_planner/planner.py:_loss_pct`
 5. For each policy, the smallest charger count whose mean loss is at or under the tolerance is that policy's answer. `charger_planner/planner.py:plan`
-6. The overall recommendation is the policy with the smallest charger count, ties broken by lower loss. If no count meets the tolerance, the lowest loss at the largest count is reported and flagged as not met. `charger_planner/planner.py:plan`
+6. The overall recommendation is the policy with the smallest charger count, ties broken by lower loss. If no count meets the tolerance, the row with the lowest loss at any count is reported (fewer chargers on a tie) and flagged as not met; loss is not always lower with one more charger. `charger_planner/planner.py:plan`
 
 ## 4. Parameters and decisions
 
