@@ -1,6 +1,6 @@
 # Reading guide: `factory_quote.py` (robots, chargers and rupees)
 
-File: `tools/factory_quote.py`, 389 lines. Written 2026-11-29 for a reading session with Claude.
+File: `tools/factory_quote.py`, 404 lines. Written 2026-11-29 for a reading session with Claude.
 Card: `learn/algorithms/tools__factory_quote.py.md`. Output it writes: `quote/factory-quote.md`.
 
 **Big picture first**: the buyer's question is "how many robots, how many chargers, what does it cost, when does
@@ -26,43 +26,44 @@ Paths are worked out from this file's own place (32-37), the two projects are pu
 - 50 `ASSUMED = "assumed"`; 52 a pattern that finds `file:line` in a source.
 - `Entry` (60-71): value, unit, source; `assumed` is true when the source starts with "assumed".
 
-## Lines 92-122: `check_source` (read slowly; this is what makes the quote defensible)
+## Lines 92-124: `check_source` (read slowly; this is what makes the quote defensible)
 A source must be either "assumed" or a real POC2 file line (103). It refuses a missing file (111-112) or a line
-that does not exist (115-116), and for a number, the cited line must actually contain that number (117-122).
+that does not exist (115-116), and for a number, the cited line must actually contain that number as a whole token (117-124: 2 is not read out of "P2-3").
 `_number_forms` (92-99) lets 2, 2.0 and 2 all match. So a quoted price cannot silently drift from its source.
 
-## Lines 125-150: `load_inputs`
+## Lines 127-152: `load_inputs`
 Reads `factory_inputs.yaml` section by section into `{"section.key": Entry}`, refusing an empty value, unit or
-source (135-137) and checking each source (139).
+source (137-139) and checking each source (141).
 
-## Lines 159-193: turning inputs into p10's settings
-`p10_decisions` (159-185): robot speed, load/unload time, availability, price; wage and overhead; service cost;
-simulator settings. `p10_floor` (188-193): the floor graph plus orders per hour, shift hours, shifts, working days.
+## Lines 161-195: turning inputs into p10's settings
+`p10_decisions` (161-187): robot speed, load/unload time, availability, price; wage and overhead; service cost;
+simulator settings. `p10_floor` (190-195): the floor graph plus orders per hour, shift hours, shifts, working days.
 
-## Lines 196-224: glue for the charger planner
-`mean_trip_to_charger_s` (196-204): average one-way drive time from the work stations to the nearest charger.
-`p06x_config` (207-224): the battery and policy inputs plus p10's result (robots, busy seconds per move, trip time).
+## Lines 198-234: glue for the charger planner
+`mean_trip_to_charger_s` (198-208): average one-way drive time from the work stations to the nearest charger.
+`p06x_config` (211-234): the battery and policy inputs plus p10's result (robots, busy seconds per move, trip time).
 
-## Lines 227-269: `build_quote`, the heart
-1. 232-236: try fleet sizes, keep those that meet the target, pick the smallest (236). None -> clear error (234-235).
-2. 237: cost for that fleet.
-3. 240: busy seconds per move = utilisation x robots x 3600 / moves per hour.
-4. 242-244: charger planner -> number of chargers.
-5. 246-249: add charger capex; payback months = total capex / (net saving per year / 12); never if saving <= 0.
+## Lines 237-279: `build_quote`, the heart
+1. 242-246: try fleet sizes, keep those that meet the target, pick the smallest (246). None -> clear error (244-245).
+2. 247: cost for that fleet.
+3. 250: busy seconds per move = utilisation x robots x 3600 / moves per hour.
+4. 252-254: charger planner -> number of chargers.
+5. 256-259: add charger capex; payback months = total capex / (net saving per year / 12); never if saving <= 0.
 
 Today's page (`quote/factory-quote.md` 11-19): 2 robots, 1 charger, total capex ₹51,50,000, net saving
 ₹2,50,160 a year, payback 247.0 months. Check: 51,50,000 / (2,50,160 / 12) = 247.0. Ask: what drives that
 number? (Labour saving ₹6,50,160 is eaten by ₹4,00,000 robot service a year; the business case in
 `tools/business_case.py` tests 3 shifts and higher wages.)
 
-## Lines 284-350: `render_page`
-Deterministic Markdown, "no dates, no timings" (285). The red banner first (295-297: assumed prices, not a real
+## Lines 294-360: `render_page`
+Deterministic Markdown, "no dates, no timings" (295). The red banner first (305-307: assumed prices, not a real
 quote), then the answer table, fleet sizes tried, derived values, every input with its source (assumed ones in
-bold, 338), and the "Not real yet" list (342-349).
+bold, 348), and the "Not real yet" list (352-359).
 
-## Lines 353-389: `build_page` and `main`
-`build_page` adds the business-case section (353-358). `main` writes the page, or with `--check` compares it to
-the saved one (375-381); any bad input prints one error line and exits 1 (372-374).
+## Lines 363-404: `build_page` and `main`
+`build_page` adds the business-case section (363-368). `main` writes the page, or with `--check` compares it to
+the saved one (390-396); any bad input prints one error line and exits 1 (384-389), and a `--scenarios` file
+named but missing is an error too (379-383), so a typo cannot silently drop the business case.
 
 ## Explain it back in one breath
 Every input carries a unit and a checked source; the old fleet simulator picks the fewest robots that meet the

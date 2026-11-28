@@ -1,6 +1,6 @@
 # Reading guide: `nav.launch.py` (starting Nav2 with your safety zones)
 
-File: `ros2_ws/src/amr_bringup/launch/nav.launch.py`, 107 lines, plus its helper `nav_layout.py` (which nodes,
+File: `ros2_ws/src/amr_bringup/launch/nav.launch.py`, 108 lines, plus its helper `nav_layout.py` (which nodes,
 how parameters merge). Written 2026-11-29 for a reading session with Claude.
 Cards: `learn/algorithms/ros2_ws__src__amr_bringup__launch__nav.launch.py.md` and `..._nav_layout.py.md`.
 
@@ -33,14 +33,14 @@ both from the source tree and after `colcon build` installs them.
 Launch arguments arrive as text; `nav_layout.parse_bool` turns true/1/yes/on into yes and false/0/no/off into
 no, and stops the launch on anything else (night review 2026-11-29: `use_docking:=ture` used to mean "no docking", silently).
 
-## Lines 64-86: `launch_setup`, the part that runs
-Runs once the arguments are known (65). Reads the flags (66-67) and file paths (68-71), builds the merged file
-(73), then creates one `Node` per entry from `node_specs(use_docking)` (76-86), each with the merged file plus
-`use_sim_time` (82) and any topic rename (83).
+## Lines 65-87: `launch_setup`, the part that runs
+Runs once the arguments are known (65-66). Reads the flags (67-68) and file paths (69-72), builds the merged file
+(74), then creates one `Node` per entry from `node_specs(use_docking)` (77-87), each with the merged file plus
+`use_sim_time` (75, 83) and any topic rename (84).
 
-## Lines 89-107: the arguments you can change from the command line
-`use_sim_time` (92), `params_file` (94), `collision_params_file` (97, "without the zone points"),
-`use_docking` default true (100-102), `docking_params_file` (103). 106 `OpaqueFunction` delays `launch_setup`
+## Lines 90-108: the arguments you can change from the command line
+`use_sim_time` (93), `params_file` (95), `collision_params_file` (98-100, "without the zone points"),
+`use_docking` default true (101-103), `docking_params_file` (104-106). 107 `OpaqueFunction` delays `launch_setup`
 until these are resolved.
 
 ## Helper `nav_layout.py`, read alongside
@@ -53,8 +53,8 @@ until these are resolved.
 - 48-51 **watch this**: the docking server publishes `cmd_vel` "straight to the robot, so it does not pass
   through the smoother or the Collision Monitor." Same as Nav2's own launch file, but it means the last metre onto
   the charger has no Collision Monitor. A good interview question to answer honestly.
-- 49-53: two lifecycle managers start last; a **lifecycle manager** walks each node from "unconfigured" to "active".
-- 56-62 `node_specs`: docking server before the lifecycle managers. Docstring 9-10: without docking the manager
+- 54-58: two lifecycle managers start last; a **lifecycle manager** walks each node from "unconfigured" to "active".
+- 79-85 `node_specs`: docking server before the lifecycle managers. Docstring 9-10: without docking the manager
   must not list it, "or it waits for a node that never starts."
 
 ## Explain it back in one breath
