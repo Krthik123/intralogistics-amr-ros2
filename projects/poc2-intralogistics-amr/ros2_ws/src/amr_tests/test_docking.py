@@ -314,3 +314,15 @@ def test_launch_file_builds_and_starts_the_docking_server(monkeypatch):
         assert len(nodes) == expected and all(isinstance(n, Node) for n in nodes)
         packages = [n.node_package for n in nodes]
         assert ("opennav_docking" in packages) == (use_docking == "true")
+
+
+@pytest.mark.parametrize("text, expected", [("true", True), (" True ", True), ("1", True), ("false", False), ("0", False)])
+def test_launch_switches_read_true_and_false(text, expected):
+    assert nav_layout.parse_bool("use_docking", text) is expected
+
+
+@pytest.mark.parametrize("text", ["ture", "", "2"])
+def test_a_misspelt_launch_switch_stops_the_launch(text):
+    # Night review 2026-11-29: use_docking:=ture used to start Nav2 without the docking server, silently.
+    with pytest.raises(ValueError, match="must be true or false"):
+        nav_layout.parse_bool("use_docking", text)

@@ -26,7 +26,7 @@ from launch_ros.actions import Node
 # zone_geometry.py and nav_layout.py sit next to this file, in the source tree and after install.
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from zone_geometry import collision_zone_parameters, load_decisions  # noqa: E402
-from nav_layout import merge_parameters, node_specs  # noqa: E402
+from nav_layout import merge_parameters, node_specs, parse_bool  # noqa: E402
 
 PKG_NAME = "amr_bringup"
 
@@ -58,7 +58,8 @@ def merged_parameter_file(nav_path, collision_path, maps_dir, docking_path=None)
 
 
 def is_true(context, name):
-    return LaunchConfiguration(name).perform(context).strip().lower() == "true"
+    """true/false (also 1/0, yes/no, on/off); anything else stops the launch (nav_layout.parse_bool)."""
+    return parse_bool(name, LaunchConfiguration(name).perform(context))
 
 
 def launch_setup(context, *args, **kwargs):

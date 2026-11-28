@@ -53,6 +53,24 @@ LIFECYCLE_NODES: tuple[NodeSpec, ...] = (
 )
 
 
+TRUE_WORDS = ("true", "1", "yes", "on")
+FALSE_WORDS = ("false", "0", "no", "off")
+
+
+def parse_bool(name: str, text: str) -> bool:
+    """A launch argument as true or false; anything else stops the launch.
+
+    Before the night review (2026-11-29) only "true" counted as true, so use_docking:=1 or a typo such
+    as use_docking:=ture quietly started Nav2 WITHOUT the docking server.
+    """
+    word = text.strip().lower()
+    if word in TRUE_WORDS:
+        return True
+    if word in FALSE_WORDS:
+        return False
+    raise ValueError(f"launch argument {name}:={text!r} must be true or false")
+
+
 def node_specs(use_docking: bool) -> list[NodeSpec]:
     """Every node to start, in order. The docking server comes before the lifecycle managers."""
     nodes = list(NAV_NODES)

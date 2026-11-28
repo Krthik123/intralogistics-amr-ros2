@@ -29,8 +29,9 @@ both from the source tree and after `colcon build` installs them.
   50 `collision_zone_parameters(load_decisions())`, merges (47-53), writes a temp file (54-56), returns its path.
   Ask: why a temp file? (Nodes take parameters as a file path; the merged result exists only in memory.)
 
-## Lines 60-61: `is_true`
-Launch arguments arrive as text; this turns "true"/"True " into a real yes/no.
+## Lines 60-62: `is_true`
+Launch arguments arrive as text; `nav_layout.parse_bool` turns true/1/yes/on into yes and false/0/no/off into
+no, and stops the launch on anything else (night review 2026-11-29: `use_docking:=ture` used to mean "no docking", silently).
 
 ## Lines 64-86: `launch_setup`, the part that runs
 Runs once the arguments are known (65). Reads the flags (66-67) and file paths (68-71), builds the merged file

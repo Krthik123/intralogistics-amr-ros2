@@ -11,6 +11,7 @@ Decide which navigation nodes `nav.launch.py` starts and build the one parameter
 
 ## 3. Algorithm
 
+0. Read a launch switch as true or false; a word that is neither (a typo) raises an error, so a misspelt use_docking cannot start Nav2 without the docking server unnoticed. `ros2_ws/src/amr_bringup/launch/nav_layout.py:parse_bool`
 1. List the nodes in start order: the ten Nav2 nodes, then the docking server if use_docking is true, then the two lifecycle managers last, because a manager must find every node it lists. `ros2_ws/src/amr_bringup/launch/nav_layout.py:node_specs`
 2. Copy nav2_params, add the Collision Monitor block, and write the PolygonSlow and PolygonStop zone points into it. `ros2_ws/src/amr_bringup/launch/nav_layout.py:merge_parameters`
 3. Point the keepout and speed map servers at the mask files in the maps folder. `ros2_ws/src/amr_bringup/launch/nav_layout.py:merge_parameters`

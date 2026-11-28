@@ -13,7 +13,7 @@ Start the AMR's navigation stack as separate ROS 2 nodes (planner, controller, c
 ## 3. Algorithm
 
 1. Declare the five launch arguments with their defaults, then run the setup function once the values are known (the paths can only be resolved at that point). `ros2_ws/src/amr_bringup/launch/nav.launch.py:generate_launch_description`
-2. Read use_sim_time and use_docking as true or false flags. `ros2_ws/src/amr_bringup/launch/nav.launch.py:is_true`
+2. Read use_sim_time and use_docking as true or false flags (true/1/yes/on or false/0/no/off); any other word stops the launch instead of quietly meaning false. `ros2_ws/src/amr_bringup/launch/nav.launch.py:is_true`, `ros2_ws/src/amr_bringup/launch/nav_layout.py:parse_bool`
 3. Resolve the file paths and the maps folder from the installed package. The docking file path is used only when use_docking is true. `ros2_ws/src/amr_bringup/launch/nav.launch.py:launch_setup`
 4. Read each YAML file into a dictionary. `ros2_ws/src/amr_bringup/launch/nav.launch.py:load_yaml`
 5. Merge them into one dictionary through nav_layout.py: nav2_params, the Collision Monitor block with zone points from decisions.yaml, the mask paths, and (with docking) the docking_server block plus its name in lifecycle_manager_navigation's node list. Write the result to a temporary file. `ros2_ws/src/amr_bringup/launch/nav.launch.py:merged_parameter_file`
