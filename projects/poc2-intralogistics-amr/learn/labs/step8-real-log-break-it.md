@@ -31,7 +31,7 @@ Make the bag once on the PC (after the yes; the converter refuses an existing ou
 ROS_DOMAIN_ID=$ROS_DOMAIN_ID GZ_PARTITION=$GZ_PARTITION python3 tools/radish_to_bag.py --download --output data/radish/intel_bag
 ```
 
-Expected: the converter prints how many `/scan` and `/odom` messages it wrote.
+Expected: one line, `wrote data/radish/intel_bag: <n> scans on /scan, <m> odometry messages on /odom` (line 237).
 
 | Terminal | Command |
 |---|---|
@@ -91,7 +91,7 @@ mapper). `tools/radish_to_bag.py` 140-143 `to_ros_time` (the log's own seconds b
 ROS_DOMAIN_ID=$ROS_DOMAIN_ID GZ_PARTITION=$GZ_PARTITION python3 tools/radish_to_bag.py --input data/radish/intel.clf --output data/radish/intel_bag_500 --limit 500
 ```
 
-(`--input` needs the log saved locally; if `--download` kept only the bag, download it to `data/radish/intel.clf` first.)
+(`--download` already saved the log there: `tools/radish_to_bag.py` 235 downloads to `DATA_DIR / "intel.clf"`.)
 Then T3 with `/data/radish/intel_bag_500`, and T4 to `/lab/intel_map_500`.
 
 **What you will see (expected):** a small piece of the map, one corridor or two, with no loop closed: the robot never
