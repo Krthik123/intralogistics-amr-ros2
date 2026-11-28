@@ -49,3 +49,52 @@ python3 -m pytest -q tests/test_factory_quote.py tests/test_business_case.py    
 python3 -m pytest -q ros2_ws/src/amr_tests/test_docking.py ros2_ws/src/amr_tests/test_nav_config.py   # 35 passed, 2 skipped (need the image)
 python3 tools/factory_quote.py --check                                             # up to date (page unchanged)
 ```
+
+## Q10: CodeRabbit review of the branch (2026-11-29, about 04:20-05:00)
+
+**How it ran.** `coderabbit review --agent --committed --base-commit f0da486` (CLI 0.9.7) refused the whole branch:
+"This PR contains 163 files, which is 13 over the limit of 150". So the review ran on the POC2 folder only:
+`--dir projects/poc2-intralogistics-amr` (85 files, one of the 3 free reviews per hour; no paid credits). **Not reviewed
+by CodeRabbit:** `projects/p10-amr-quote` (46 files) and `projects/p06x-charger-planner` (29 files). They are unchanged
+copies of `build/p10-amr-quote 340b73f` and `origin/build/p06x-charger-planner 7160af3`; fixing them here would make
+them drift from their own branches, so review them on those branches. 12 findings came back, all "major"; each was checked
+against the code before acting.
+
+### Fixed (each with a test)
+
+| # | Finding | Checked against | Verdict | Fix commit | Test |
+|---|---|---|---|---|---|
+| 1 | VDA 5050 last will is OFFLINE | official `connection.schema` (3.0.0, saved in `poc-shared/tests/data`): "The last will message is to be configured with the connection state set to CONNECTIONBROKEN"; OFFLINE = "gone offline in a coordinated way" | Real, older than tonight (B6) | 7f65105 | `tests/test_mqtt_goodbye.py` (5), `poc-shared/tests/test_vda5050_schema.py` updated |
+| 2 | A retained ONLINE from an earlier run can pass `record_demo_video.sh`'s readiness check (2 findings) | `mqtt_link.stop` did `loop_stop` then `disconnect` and never sent OFFLINE; paho docs: the will is "NOT send if the client disconnect cleanly", and `loop_stop` "don't guarantee that publish packet are sent, use wait_for_publish" | Real: every clean stop left ONLINE retained. Now a retained OFFLINE goodbye (waited up to 2 s), then disconnect, then loop_stop | 7f65105 | same file: order publish -> disconnect -> loop_stop, unconfirmed goodbye logged |
+| 3 | SLAM's EKF is on simulated time even with `use_sim_time:=false` | `slam.launch.py`: EKF had a typed `True`, slam_toolbox got the argument | Real, older than tonight | 0cd459e | `tests/test_launch_clock.py` (2; fails on the old file) |
+| 4 | Ship draft's navigation test command is on ROS domain 0 while `make sim` is on 42 | Makefile `ROS_DOMAIN_ID ?= 42`; draft said only "in the container" | Real (from tonight's domain change) | 07c6e70 | `tests/test_ship_draft_commands.py` |
+| 5 | Charger simulation runs one 8 h shift whatever the roster | `factory_quote.p06x_config`: `horizon_s` = shift hours only; `tasks_per_year` uses shifts x hours | Real: 2- and 3-shift floors started near full and were never drained by later shifts. Now hours x shifts, break windows repeated each shift. Base case still 1 charger, 0.00 % loss (best policy now scheduled), payback unchanged | 2f1eb46 | `test_the_charger_simulation_covers_every_shift_back_to_back` (3 cases) |
+| 6 | Two demos started together can both pass preflight | `demo.sh` preflight only scans `docker ps` | Real (a race) | ad569db | `test_a_second_demo_is_refused_while_the_lock_is_held`, `test_the_lock_comes_before_preflight_and_dry_runs_skip_it` |
+| 7 | Background demo can stop on terminal input (SIGTTIN) | `record_demo_video.sh`: `set -m`, then `demo.sh &` with the terminal as stdin; `compose run` keeps stdin open by default | Real | ad569db | `test_record_starts_the_demo_without_terminal_input` |
+
+### Real, written down (not testable on the PC)
+
+| Finding | What was done |
+|---|---|
+| The Intel lidar bag (step 8) holds no `/tf`; slam_toolbox needs odom -> base_link and base_link -> laser | Checked: `radish_to_bag.py` writes only `/scan` and `/odom`. On replay the SLAM EKF makes odom -> base_link from `/odom` (`ekf.yaml` odom0), but base_link -> laser must come from a hand-started `static_transform_publisher`. Written in the converter, its card, ship draft row 7 and the night report (6338880). Needs rosbags (Karthik's yes) to run. |
+| After a hard kill (no clean stop) the stale ONLINE stays until the broker's keep-alive runs out (about 90 s) | Written in the `record_demo_video.sh` card: wait that long before a rerun on the same broker. |
+
+### False alarms or already decided
+
+| Finding | Why |
+|---|---|
+| `zone_geometry.py` reads `models/amr/model.sdf` at import; is it installed? | `amr_bringup/CMakeLists.txt:8` installs `launch config worlds models` into the same share folder, and `MODEL_SDF` is `<share>/launch/..` + `models/amr/model.sdf`, so the path holds in the source tree, a symlink install and a copy install. |
+| Docking commands bypass the Collision Monitor (2 findings: the card and `nav_layout.py:51`) | Known and already written up for Karthik in `learn/DECISION-docking-safety.md` (Q7): Nav2's own default; options A-D, recommendation A. Not changed without his yes. |
+
+### Verification (PC, plain Python 3.12, no simulator)
+
+```
+make check                                                                     # exit 0
+pytest amr_mission/test test_nav_config.py test_docking.py                     # 61 passed, 2 skipped (need the image)
+pytest the 8 tests/*.py files in CI + ../p10-amr-quote                         # 197 passed
+(cd ../p06x-charger-planner && pytest)                                         # 21 passed
+(cd ../poc-shared && pytest tests/test_vda5050_schema.py)                      # 20 passed
+python3 tools/factory_quote.py --check                                         # up to date (page rebuilt in 2f1eb46)
+python3 .harness/harness.py check --full                                       # 0 new
+```
+`poc-shared/tests/test_dashboard.py` was not run: the PC Python has no FastAPI (known blocker, step 6).
