@@ -4,8 +4,8 @@ Written 2026-11-29. The teach-back is Karthik explaining the whole robot, end to
 about 15 minutes, with no notes except the diagram below. It is the "explaining a robot system end to end" skill of
 ship-plan step 9 (`poc-study/poc2/SHIP-PLAN-factory-robot.md` 58).
 
-**Before it** (depth-first rule, 2026-11-29): reread `learn/RESTUDY-steps-1-3.md` and `learn/RESTUDY-steps-4-5.md`,
-and do the break-it labs in `learn/labs/` (step 3 Nav2, step 4 factory, step 5 docking).
+**Before it** (depth-first rule, 2026-11-29): reread `learn/RESTUDY-steps-1-3.md`, `learn/RESTUDY-steps-4-5.md` and `learn/RESTUDY-steps-6-9.md`,
+and do the break-it labs in `learn/labs/` (step 3 Nav2, step 4 factory, step 5 docking; steps 6-9 once each step can run).
 
 ## The one diagram to draw from memory
 
