@@ -18,6 +18,8 @@ from .config import BridgeConfig
 
 VDA_VERSION = "3.0.0"
 MAP_ID = "map"  # one map for the POC warehouse; the official schema makes mapId mandatory
+THETA_LIMIT = 3.14159265359  # order.schema and state.schema: theta "minimum": -3.14159265359, "maximum": 3.14159265359
+INSTANT_BLOCKING_TYPE = "NONE"  # instantActions.schema: "The blocking type of an instant action is always NONE"
 CONNECTION_STATES = ("ONLINE", "OFFLINE", "HIBERNATING", "CONNECTION_BROKEN")  # official 3.0.0 enum, see connection.schema
 ORDER_REQUIRED = (
     "headerId",
@@ -76,6 +78,11 @@ def build_connection(
     return message
 
 
+def wrap_angle(theta: float) -> float:
+    """The same heading as theta, from -pi to pi radians, as the official schemas require (4.0 becomes 4.0 - 2 pi)."""
+    return math.remainder(theta, math.tau)
+
+
 @dataclass(frozen=True)
 class Pose:
     """A place on the map: metres for x and y, radians for theta."""
@@ -101,12 +108,14 @@ def build_order(
     nodes: list[dict[str, Any]] = []
     edges: list[dict[str, Any]] = []
     for index, pose in enumerate(stations):
+        if not all(math.isfinite(value) for value in (pose.x, pose.y, pose.theta)):
+            raise ValueError("station x, y and theta must be finite numbers")
         nodes.append(
             {
                 "nodeId": f"station-{index + 1}",
                 "sequenceId": 2 * index,
                 "released": True,
-                "nodePosition": {"x": pose.x, "y": pose.y, "theta": pose.theta, "mapId": MAP_ID},
+                "nodePosition": {"x": pose.x, "y": pose.y, "theta": wrap_angle(pose.theta), "mapId": MAP_ID},
                 "actions": [],
             }
         )
@@ -188,6 +197,8 @@ def _parse_node(raw: Any) -> NodeGoal:
     theta = float(position.get("theta", 0.0))
     if not all(math.isfinite(value) for value in (x, y, theta)):
         raise ValueError("nodePosition values must be finite numbers")
+    if abs(theta) > THETA_LIMIT:
+        raise ValueError(f"nodePosition theta must be from -pi to pi radians (VDA 5050 3.0.0), got {theta}")
     return NodeGoal(
         node_id=raw["nodeId"],
         sequence_id=int(raw["sequenceId"]),
@@ -226,6 +237,8 @@ def parse_instant_actions(data: Any) -> list[InstantAction]:
     actions = []
     for raw in data["actions"]:
         _require_keys(raw, ACTION_REQUIRED, "action")
+        if raw["blockingType"] != INSTANT_BLOCKING_TYPE:
+            raise ValueError(f"an instant action's blockingType must be {INSTANT_BLOCKING_TYPE!r}, got {raw['blockingType']!r}")
         actions.append(InstantAction(str(raw["actionId"]), str(raw["actionType"]), str(raw["blockingType"])))
     return actions
 
