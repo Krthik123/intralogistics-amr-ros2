@@ -60,7 +60,7 @@ copies of `build/p10-amr-quote 340b73f` and `origin/build/p06x-charger-planner 7
 them drift from their own branches, so review them on those branches. 12 findings came back, all "major"; each was checked
 against the code before acting.
 
-### Fixed (each with a test)
+### Fixed (each with a test): 8 findings in 7 rows
 
 | # | Finding | Checked against | Verdict | Fix commit | Test |
 |---|---|---|---|---|---|
@@ -72,14 +72,14 @@ against the code before acting.
 | 6 | Two demos started together can both pass preflight | `demo.sh` preflight only scans `docker ps` | Real (a race) | ad569db | `test_a_second_demo_is_refused_while_the_lock_is_held`, `test_the_lock_comes_before_preflight_and_dry_runs_skip_it` |
 | 7 | Background demo can stop on terminal input (SIGTTIN) | `record_demo_video.sh`: `set -m`, then `demo.sh &` with the terminal as stdin; `compose run` keeps stdin open by default | Real | ad569db | `test_record_starts_the_demo_without_terminal_input` |
 
-### Real, written down (not testable on the PC)
+### Real, written down (not testable on the PC): 1 finding, plus 1 limit left by fix 2
 
 | Finding | What was done |
 |---|---|
 | The Intel lidar bag (step 8) holds no `/tf`; slam_toolbox needs odom -> base_link and base_link -> laser | Checked: `radish_to_bag.py` writes only `/scan` and `/odom`. On replay the SLAM EKF makes odom -> base_link from `/odom` (`ekf.yaml` odom0), but base_link -> laser must come from a hand-started `static_transform_publisher`. Written in the converter, its card, ship draft row 7 and the night report (6338880). Needs rosbags (Karthik's yes) to run. |
 | After a hard kill (no clean stop) the stale ONLINE stays until the broker's keep-alive runs out (about 90 s) | Written in the `record_demo_video.sh` card: wait that long before a rerun on the same broker. |
 
-### False alarms or already decided
+### False alarms or already decided: 3 findings
 
 | Finding | Why |
 |---|---|
