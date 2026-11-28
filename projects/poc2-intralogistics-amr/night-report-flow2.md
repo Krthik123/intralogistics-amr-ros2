@@ -6,6 +6,7 @@ Branch `build/poc2-flow2` (worktree `Robo/.claude/worktrees/poc2-flow2`). Nothin
 
 - **What changed:** (B) every POC2 file now maps to a card: 5 new cards, 3 stale cards fixed, `learn/COVERAGE.md`. (C) 3 real bugs fixed, each with a test: the mission tests never ran under colcon, and inside Docker the zone helper and the mission node could not find `decisions.yaml`. Added a README draft for shipping. (D) a humanoid desk research file answering all 5 items with official quotes.
 - **How verified:** the card checker `check_learning_coverage.py` reports OK on 88 files. Harness `check --full`: 0 new. Inside the ROS image, colcon tests went from **4 failed + 1 package with 0 tests** to **35 tests, 0 failures, 1 skipped**. PC Python: 78 passed before, 80 after (2 new tests). The new tests fail on the old code (checked). CodeRabbit reviewed the changes and found 3 real issues; all 3 are fixed.
+- **Round 3 (jobs 6-10):** broker host override, isolation for every make target, 7 break-it lab sheets (written, not run), a factory world draft that keeps the saved map valid, and 4 quote inputs sourced. The headline: at India's legal minimum wage the 2-robot quote pays back in 247 months, not 53. Details and open questions 10-14 are in the last section.
 - **What's left:** 4 PC-Python test files cannot run without packages that are not installed (rosbags, paho-mqtt, fastapi, amqtt), and installs were not allowed tonight. The Docker image lacks `python3-paho-mqtt`, which blocks step 6. The open questions are at the end.
 
 ## B. Card coverage
@@ -139,3 +140,58 @@ No simulator and no ROS node was started. Docker ran only throwaway `colcon test
 7. Shall the copied `p10-amr-quote` and `p06x-charger-planner` stay as copies in POC2, or be merged from their own branches into `build/poc-24h`?
 8. Shall the old make targets (`sim`, `slam`, `localize`, `test`) also get `ROS_DOMAIN_ID` and `GZ_PARTITION`?
 9. Shall `.github/workflows/poc2-tests.yml` be pushed? It runs on push to `build/poc-24h` and `build/poc2-flow2`.
+
+## Round 3 (jobs 6 to 10), 2026-11-29
+
+No simulator and no ROS node were started. Docker was used only for throwaway containers with no network, with `-e ROS_DOMAIN_ID=77 -e GZ_PARTITION=flow2` set: listing the docking packages, reading `robot_navigator.py`, and `gz sdf -k`. The image was not rebuilt. `projects/poc-shared/contracts/*` was not edited.
+
+| Job | Commit | What changed |
+|---|---|---|
+| 6 Broker host | c7025c2 | `MQTT_HOST` / `MQTT_PORT` now override the host and port from `mqtt_topics.json`, in `amr_vda5050/config.py` (`broker_address`). The contract file is unchanged. Empty values count as unset, and a bad port is refused with the variable's name. 18 tests in `tests/test_broker_env.py`. The demo preflight now checks that compose sets `MQTT_HOST=broker` instead of refusing `127.0.0.1`. |
+| 7 Isolation | 3108c40, dd100af | `build-ws`, `sim`, `slam`, `localize` and `test` pass `ROS_DOMAIN_ID` / `GZ_PARTITION` (shared default 42 / `poc2-demo`, the same as `demo`). A new `make ids` refuses bad values. `demo.sh` refuses to start while another `amr` container runs. 15 new `make -n` dry-run tests (26 in all). None of the targets was run. |
+| 8 Lab sheets | 04211d0 | `learn/labs/`: README (start-up block, frames note) and steps 3, 4 and 5. Seven labs: huge inflation radius, obstacle layer removed, Collision Monitor zones shrunk (through a `/tmp` copy of decisions), station inside a shelf, world coordinates used as map coordinates, dock moved 0.5 m, docking server missing. Each gives the break, what you will see, the restore and the quoted lines. Nav2 docs are quoted from the GitHub source of docs.nav2.org, because the old page addresses return 404. **Written, not run.** |
+| 9 Factory draft | 9319728 | New `worlds/factory.sdf`: 3 machines and a 3-part assembly line that reuse the warehouse's collision boxes, so the saved map stays valid, plus flat station pads. Also `config/factory_stations.yaml` (5 stations, map frame) and `amr_mission/config/mission_factory.yaml`. The warehouse world is untouched. `gz sdf -k`: Valid (both worlds). 13 tests in `tests/test_factory_stations.py`, including "every station sits in a free cell of the saved map, at least the robot radius from an obstacle" (clearances 0.71–0.79 m). 4 cards. CI runs the new tests. |
+| 10 Real prices | a0e7c34 | 4 inputs now cite `quote/sources.md`: AMR price, wage, overhead and shift length. Each line carries a URL, the quoted words and an OFFICIAL / SECOND-HAND label. The tool's existing check (the cited line must hold the number) covers them. **33 of 39 inputs are still assumed.** Expected test numbers were updated to the tool's output. |
+
+**The job 10 result that matters.** The old example wage was Rs 250 an hour. The central legal minimum for warehouse loading (unskilled, Area A, from 1 Oct 2026) is Rs 840 a day, or Rs 105 an hour. With overhead 1.29, one robot's labour saving falls from Rs 15,60,000 to **Rs 6,50,160 a year**. Two robots at Rs 25 lakh each then **pay back in 247 months (about 20 years), against 53.3 before**. At minimum wage this two-robot quote does not sell. Real factory pay is higher than the floor, so the truth lies between the two. The buyer's payroll decides it.
+
+Sources for job 10, each in `quote/sources.md`:
+
+- AMR price Rs 25,00,000: Virya AMR 10 (Bengaluru, 1 t towing), IndiaMART list price. Second-hand: a listing, not a quote. Other listings seen in a search snippet: Rs 15–30 lakh.
+- Wage Rs 840 a day: the consolidated central VDA table "with effect from 1 October 2026", hosted by staffnews.in. Second-hand host.
+- 8-hour shift: OSH Code 2020 s.25(1)(a), "eight hours in a day", from the PRS India copy. Second-hand host.
+- ESI 3.25 %: esic.gov.in. **Official**, opened tonight.
+- EPF 12 % and EDLI 0.5 %: EPFO FAQ, read from a search snippet only (the page returned 404). Bonus 8.33 %: from memory of the Act, not opened.
+
+Not found or not usable:
+
+- Electricity tariff: the quote has no electricity input, so none was looked up.
+- Charger price: none found.
+- Working days: 300 stays assumed, because the OSH Code s.26 six-day week gives only an upper bound of 312.
+
+**How verified:**
+
+- CI test lines: 182 passed (POC2 + p10) and 21 passed (p06x).
+- `factory_quote.py --check`: up to date.
+- `check_learning_coverage.py`: 97 files OK.
+- `COVERAGE.md`: 70 of 70 files mapped.
+- Harness `check --full`: 0 new.
+- `make check`: passes. It lints `factory.sdf` too.
+- The 2 `test_radish_to_bag.py` failures (no `rosbags` on the PC) are unchanged from round 1.
+
+**What's left (heads-ups for Flow 1; none of these files were edited):**
+
+- **The mission will hang at the dock step.** No launch file starts `opennav_docking`, and `lifecycle_manager_navigation` does not list it, so `dockRobotByID` waits forever (`robot_navigator.py` lines 410-412). Fix: add a `docking_server` node to `nav.launch.py` and to `node_names`. Lab 5.2 shows the hang.
+- `docking.yaml` still holds the placeholder `[6, 0, 0]`. The real charger is at map (-6.5, 8.0). The `mission.yaml` stations are placeholders too.
+- `test_navigation.py` defaults `AMR_WORLD` to `depot`, which matches neither world, so its obstacle spawn would fail.
+- Using `factory.sdf` needs a `world` launch argument in `sim.launch.py`. `mission_factory.yaml` is not installed by `setup.py` yet.
+- The `warehouse.sdf` card says visuals are invisible to the lidar. That may be wrong for `gpu_lidar`, which renders what it sees (second-hand). The factory draft avoids the question: new visuals stay inside the old collision boxes or lie flat on the floor.
+- Demo preflight: 2 blockers remain. The image has no `python3-paho-mqtt` (open question 1), and the PC's Python has no fastapi, uvicorn or paho (open question 2). The broker-host blocker is fixed.
+
+### Open questions for Karthik (round 3)
+
+10. Which wage should the quote use: the legal minimum (Rs 105 an hour, payback 247 months) or a real payroll figure? Do you know a factory or 3PL (third-party logistics firm) whose operator pay you could ask for?
+11. Should the quote get an electricity input and a charger price? Neither exists today, and no charger price was found.
+12. Should the factory world replace the warehouse at step 4, with a `world` argument added to Flow 1's `sim.launch.py`? Or should both stay?
+13. May I add the docking server to `nav.launch.py`? It is Flow 1's file, and without it the mission hangs at the dock.
+14. Should the seven lab sheets be run together with Flow 1, after step 5, as the explain-back prep?
