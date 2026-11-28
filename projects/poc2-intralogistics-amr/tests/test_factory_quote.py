@@ -1,0 +1,129 @@
+"""Tests for tools/factory_quote.py: the POC2 factory inputs give the expected robots, chargers and rupees.
+
+Plain Python, no ROS, no simulator. Run from the repo root:
+    python3 -m pytest projects/p10-amr-quote projects/poc2-intralogistics-amr/tests/test_factory_quote.py -q
+    (cd projects/p06x-charger-planner && python3 -m pytest -q)
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+POC2 = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(POC2 / "tools"))
+
+import factory_quote as fq  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def entries():
+    return fq.load_inputs()
+
+
+@pytest.fixture(scope="module")
+def quote(entries):
+    return fq.build_quote(entries)
+
+
+def test_every_input_has_a_unit_and_a_source(entries):
+    assert len(entries) >= 30
+    for entry in entries.values():
+        assert entry.unit and entry.source, entry.key
+
+
+def test_only_poc2_facts_are_marked_sourced(entries):
+    # The floor and the speed come from POC2 files; every rupee value is assumed.
+    assert not entries["floor"].assumed
+    assert not entries["robot.speed_m_per_s"].assumed
+    for key in ("robot.capex_per_amr_inr", "labour.operator_wage_inr_per_hour", "dock.charger_capex_inr"):
+        assert entries[key].assumed, key
+
+
+def test_speed_is_nav2_top_speed(entries):
+    assert entries["robot.speed_m_per_s"].value == 0.5
+
+
+def test_poc2_factory_needs_two_robots_and_one_charger(quote):
+    # Regression numbers from the seeded simulators (p10 seed 1, p06x seeds 0-4) on 2026-11-29.
+    # One robot leaves 2 moves unserved in the busiest hour, so the search stops at 2.
+    assert quote.robots == 2
+    assert [row.robots for row in quote.search_rows] == [1, 2]
+    assert quote.search_rows[0].unserved > 0
+    assert quote.chargers == 1
+    assert quote.chargers_met_tolerance
+
+
+def test_rupees_match_the_hand_formula(quote):
+    moves_per_year = 40 * 8 * 2 * 300  # 192,000
+    labour = moves_per_year * 90 / 3600 * 250 * 1.30  # 4,800 h x Rs 250 x 1.3 = Rs 15,60,000
+    robot_capex = 2 * 2_500_000  # Rs 50,00,000
+    running = robot_capex * 0.08  # Rs 4,00,000
+    charger_capex = 1 * 150_000
+    net = labour - running  # Rs 11,60,000
+    assert quote.cost.labour_saving_inr_per_year == pytest.approx(1_560_000)
+    assert labour == pytest.approx(1_560_000)
+    assert quote.cost.capex_total_inr == robot_capex
+    assert quote.cost.running_cost_inr_per_year == pytest.approx(running)
+    assert quote.charger_capex_total_inr == charger_capex
+    assert quote.capex_total_inr == robot_capex + charger_capex
+    assert quote.payback_months == pytest.approx((robot_capex + charger_capex) / (net / 12))  # about 53.3
+    assert quote.payback_months == pytest.approx(53.28, abs=0.01)
+
+
+def test_busy_time_per_move_is_drive_plus_two_stops(quote):
+    # Two 20 s stops plus a few metres each way at 0.5 m/s, slowed by 0.92 availability: about a minute.
+    busy, _how = quote.derived["busy seconds per move"]
+    assert 40 / 0.92 < busy < 90
+
+
+def test_saved_page_is_up_to_date(entries, quote):
+    page = fq.render_page(quote, entries)
+    assert fq.DEFAULT_PAGE.read_text(encoding="utf-8") == page, "run make quote"
+    assert "ASSUMED PRICES, NOT A REAL QUOTE" in page
+    assert "₹51,50,000" in page
+
+
+def test_check_mode_passes_on_the_saved_page():
+    assert fq.main(["--check"]) == 0
+
+
+def _write_inputs(tmp_path: Path, mutate) -> Path:
+    raw = yaml.safe_load(fq.DEFAULT_INPUTS.read_text(encoding="utf-8"))
+    mutate(raw)
+    path = tmp_path / "inputs.yaml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    return path
+
+
+def test_an_input_with_no_source_is_refused(tmp_path):
+    path = _write_inputs(tmp_path, lambda raw: raw["robot"]["speed_m_per_s"].pop("source"))
+    with pytest.raises(fq.InputError, match="robot.speed_m_per_s: source is empty"):
+        fq.load_inputs(path)
+
+
+def test_a_source_line_that_does_not_hold_the_value_is_refused(tmp_path):
+    def change(raw):
+        raw["robot"]["speed_m_per_s"]["value"] = 0.9  # nav2_params.yaml:170 says 0.5
+
+    with pytest.raises(fq.InputError, match="does not contain the value 0.9"):
+        fq.load_inputs(_write_inputs(tmp_path, change))
+
+
+def test_a_source_that_is_neither_assumed_nor_a_file_line_is_refused(tmp_path):
+    def change(raw):
+        raw["labour"]["operator_wage_inr_per_hour"]["source"] = "a friend said so"
+
+    with pytest.raises(fq.InputError, match="must start with 'assumed'"):
+        fq.load_inputs(_write_inputs(tmp_path, change))
+
+
+def test_a_missing_source_file_is_refused(tmp_path):
+    def change(raw):
+        raw["robot"]["speed_m_per_s"]["source"] = "config/nowhere.yaml:3"
+
+    with pytest.raises(fq.InputError, match="does not exist"):
+        fq.load_inputs(_write_inputs(tmp_path, change))

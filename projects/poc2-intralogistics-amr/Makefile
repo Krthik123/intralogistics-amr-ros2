@@ -4,7 +4,7 @@ COMPOSE := docker compose -f ../poc-shared/docker-compose.yml
 ROS_SETUP := source /opt/ros/jazzy/setup.bash
 BUILD := colcon build --symlink-install
 
-.PHONY: help build check build-ws sim slam localize test xhost-off clean
+.PHONY: help build check build-ws sim slam localize test quote xhost-off clean
 
 help:
 	@echo "make build      build the Docker image (about 20-30 min the first time)"
@@ -14,6 +14,7 @@ help:
 	@echo "make slam       drive with teleop while slam_toolbox maps (run sim in another terminal)"
 	@echo "make localize   AMCL and EKF on the saved map (maps/warehouse.yaml)"
 	@echo "make test       colcon test for amr_bringup"
+	@echo "make quote      factory quote page (robots, chargers, rupees): quote/factory-quote.md, plain Python"
 	@echo "make xhost-off  close the X11 access opened by make sim"
 	@echo "make clean      remove colcon build, install and log folders"
 
@@ -48,6 +49,9 @@ localize: xhost
 
 test:
 	$(COMPOSE) run --rm amr bash -c "cd /ros2_ws && $(ROS_SETUP) && $(BUILD) --packages-select amr_bringup && colcon test --packages-select amr_bringup && colcon test-result --verbose"
+
+quote:
+	python3 tools/factory_quote.py
 
 clean:
 	rm -rf ros2_ws/build ros2_ws/install ros2_ws/log

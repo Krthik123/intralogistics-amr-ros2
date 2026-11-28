@@ -1,0 +1,371 @@
+#!/usr/bin/env python3
+"""POC2 factory quote: robots needed, chargers needed and the price in rupees (ship-plan step 7).
+
+It reuses two earlier projects unchanged and adds only the glue:
+  - p10 AMR quote (projects/p10-amr-quote): the fleet simulator finds the fewest robots, the cost
+    model gives capex, labour saving, running cost and payback.
+  - p06x charger planner (projects/p06x-charger-planner): a battery simulation finds the fewest
+    chargers that keep the parts moves lost to charging under a tolerance.
+The only new arithmetic is charger capex and the payback once the chargers are added.
+
+Inputs: quote/factory_inputs.yaml, every value with a unit and a source (a POC2 file line, or "assumed").
+Output: quote/factory-quote.md, a one-page quote. Same inputs give the same page.
+
+Run from anywhere (plain Python 3.12, needs PyYAML only):
+    python3 projects/poc2-intralogistics-amr/tools/factory_quote.py            # write the page
+    python3 projects/poc2-intralogistics-amr/tools/factory_quote.py --check    # exit 1 if the saved page is stale
+Exit status: 0 ok, 1 a bad input, a stale page, or no fleet meets the target.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+POC2 = Path(__file__).resolve().parents[1]
+PROJECTS = POC2.parent
+P10 = PROJECTS / "p10-amr-quote"
+P06X = PROJECTS / "p06x-charger-planner"
+DEFAULT_INPUTS = POC2 / "quote" / "factory_inputs.yaml"
+DEFAULT_PAGE = POC2 / "quote" / "factory-quote.md"
+
+for _path in (P10 / "src", P10 / "contracts", P06X):
+    if str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
+
+import p10_types as t  # noqa: E402  (p10 shared types)
+from charger_planner.planner import plan as plan_chargers  # noqa: E402  (p06x)
+from p10.cost import cost_for, tasks_per_year  # noqa: E402
+from p10.fleet_sim import _Distances, search  # noqa: E402  (_Distances: p10's cached shortest routes)
+from p10.floor import build_floor  # noqa: E402
+from p10.quote import inr  # noqa: E402
+
+ASSUMED = "assumed"
+# "path/to/file.ext:123" at the start of a source, or after "; " inside it.
+SOURCE_REF_RE = re.compile(r"(?:^|;\s*)([A-Za-z0-9_./-]+\.[A-Za-z0-9]+):(\d+)")
+SITE_KEYS = ("orders_per_hour", "shift_hours_per_day", "shifts_per_day", "working_days_per_year")
+
+
+class InputError(ValueError):
+    """An input entry is missing a field or cites a source that does not hold its value."""
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One input value with its unit and where it came from."""
+
+    key: str
+    value: Any
+    unit: str
+    source: str
+
+    @property
+    def assumed(self) -> bool:
+        return self.source.startswith(ASSUMED)
+
+
+@dataclass(frozen=True)
+class FactoryQuote:
+    """Everything the quote page shows."""
+
+    site_name: str
+    robots: int
+    search_rows: list
+    cost: Any  # p10 CostResult for the recommended robots
+    chargers: int
+    chargers_met_tolerance: bool
+    charging_policy: str
+    charging_loss_pct: float
+    charger_capex_total_inr: float
+    capex_total_inr: float  # robots plus chargers
+    payback_months: float | None  # with the chargers included
+    derived: dict[str, tuple[float, str]]  # key -> (value, how it was worked out)
+
+
+def _number_forms(value: Any) -> list[str]:
+    """Ways a number may be written on its source line: 0.5, 2.0, 2 ..."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return []
+    forms = {f"{value:g}", repr(value), str(value)}
+    if float(value).is_integer():
+        forms.add(f"{float(value):.1f}")
+    return sorted(forms)
+
+
+def check_source(entry: Entry, base: Path = POC2) -> None:
+    """Refuse a source that is neither "assumed" nor a POC2 file line holding the value."""
+    if entry.assumed:
+        return
+    refs = SOURCE_REF_RE.findall(entry.source)
+    if not refs:
+        raise InputError(f"{entry.key}: source must start with 'assumed' or cite <file>:<line>, got {entry.source!r}")
+    for rel, line_text in refs:
+        path = base / rel
+        if not path.is_file():
+            raise InputError(f"{entry.key}: source file {rel} does not exist")
+        lines = path.read_text(encoding="utf-8").splitlines()
+        line_no = int(line_text)
+        if not 1 <= line_no <= len(lines):
+            raise InputError(f"{entry.key}: {rel} has no line {line_no}")
+    forms = _number_forms(entry.value)
+    if forms:  # a single number: its first cited line must show it
+        rel, line_text = refs[0]
+        line = (base / rel).read_text(encoding="utf-8").splitlines()[int(line_text) - 1]
+        if not any(re.search(rf"(?<![\d.]){re.escape(form)}(?![\d])", line) for form in forms):
+            raise InputError(f"{entry.key}: {rel}:{line_text} does not contain the value {entry.value}")
+
+
+def load_inputs(path: Path = DEFAULT_INPUTS, base: Path = POC2) -> dict[str, Entry]:
+    """Read the inputs file into {"section.key": Entry} (the floor is one entry, "floor")."""
+    raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise InputError(f"{path}: must be a mapping of sections")
+    entries: dict[str, Entry] = {}
+
+    def add(key: str, item: Any) -> None:
+        if not isinstance(item, dict):
+            raise InputError(f"{key}: must have value, unit and source")
+        for field in ("value", "unit", "source"):
+            if item.get(field) in (None, ""):
+                raise InputError(f"{key}: {field} is empty")
+        entry = Entry(key, item["value"], str(item["unit"]), str(item["source"]).strip())
+        check_source(entry, base)
+        entries[key] = entry
+
+    for section, body in raw.items():
+        if section == "floor":
+            add("floor", body)
+            continue
+        if not isinstance(body, dict):
+            raise InputError(f"{section}: must be a mapping of entries")
+        for key, item in body.items():
+            add(f"{section}.{key}", item)
+    return entries
+
+
+def _v(entries: dict[str, Entry], key: str) -> Any:
+    if key not in entries:
+        raise InputError(f"{key} is missing from the inputs file")
+    return entries[key].value
+
+
+def p10_decisions(entries: dict[str, Entry]) -> t.Decisions:
+    """The p10 decisions object, built from the inputs (no p10 decisions file is read)."""
+    return t.Decisions(
+        currency="INR",
+        robot=t.RobotDecisions(
+            speed_m_per_s=float(_v(entries, "robot.speed_m_per_s")),
+            load_unload_s=float(_v(entries, "robot.load_unload_s")),
+            availability=float(_v(entries, "robot.availability")),
+            capex_per_amr_inr=float(_v(entries, "robot.capex_per_amr_inr")),
+        ),
+        labour=t.LabourDecisions(
+            operator_wage_inr_per_hour=float(_v(entries, "labour.operator_wage_inr_per_hour")),
+            overhead_factor=float(_v(entries, "labour.overhead_factor")),
+            human_seconds_per_task=float(_v(entries, "labour.human_seconds_per_task")),
+        ),
+        running=t.RunningDecisions(
+            service_pct_of_capex_per_year=float(_v(entries, "running.service_pct_of_capex_per_year")),
+        ),
+        sim=t.SimDecisions(
+            sim_hours=float(_v(entries, "fleet_search.sim_hours")),
+            warmup_hours=float(_v(entries, "fleet_search.warmup_hours")),
+            peak_factor=float(_v(entries, "fleet_search.peak_factor")),
+            random_seed=int(_v(entries, "fleet_search.random_seed")),
+            max_robots=int(_v(entries, "fleet_search.max_robots")),
+            utilisation_target=float(_v(entries, "fleet_search.utilisation_target")),
+        ),
+    )
+
+
+def p10_floor(entries: dict[str, Entry]):
+    """The p10 floor graph and site profile: the floor entry plus the four site values."""
+    floor = dict(_v(entries, "floor"))
+    for key in SITE_KEYS:
+        floor[key] = _v(entries, f"site.{key}")
+    return build_floor(floor)
+
+
+def mean_trip_to_charger_s(graph, speed_m_per_s: float) -> float:
+    """One-way drive time to the nearest charger, averaged over the pick stations and docks."""
+    distances = _Distances(graph)
+    chargers = graph.nodes_of(t.NodeKind.CHARGER)
+    if not chargers:
+        raise InputError("floor: list at least one charger")
+    work = graph.nodes_of(t.NodeKind.PICK) + graph.nodes_of(t.NodeKind.DOCK)
+    metres = [min(distances.metres(node.id, c.id) for c in chargers) for node in work]
+    return sum(metres) / len(metres) / speed_m_per_s
+
+
+def p06x_config(entries: dict[str, Entry], robots: int, busy_s_per_task: float, trip_s: float) -> dict:
+    """The flat {"section.key": value} dict the p06x planner reads, from the inputs and the p10 result."""
+    cfg: dict[str, Any] = {}
+    for key, entry in entries.items():
+        section = key.split(".", 1)[0]
+        if section in ("battery", "policy") or key in ("dock.charger_power_w", "dock.max_chargers",
+                                                        "planner.loss_tolerance_pct"):
+            cfg[key] = entry.value
+    shift_s = float(_v(entries, "site.shift_hours_per_day")) * 3600.0
+    cfg.update({
+        "fleet.robots": robots,
+        "workload.tasks_per_hour": float(_v(entries, "site.orders_per_hour")),
+        "workload.mean_task_s": busy_s_per_task,
+        "workload.horizon_s": shift_s,
+        "workload.replications": int(_v(entries, "planner.replications")),
+        "dock.trip_s": trip_s,
+    })
+    return cfg
+
+
+def build_quote(entries: dict[str, Entry]) -> FactoryQuote:
+    """Run p10 (robots, rupees) then p06x (chargers) and add the charger capex."""
+    decisions = p10_decisions(entries)
+    graph, site = p10_floor(entries)
+
+    rows = search(graph, site, decisions)
+    meeting = [row for row in rows if row.meets_target]
+    if not meeting:
+        raise InputError(f"no fleet of up to {decisions.sim.max_robots} robots meets the target; raise fleet_search.max_robots")
+    chosen = min(meeting, key=lambda row: row.robots)
+    cost = cost_for(chosen.robots, site, decisions)
+
+    # Busy seconds per move, from p10's own result: busy robot-hours per hour / moves per hour.
+    busy_s_per_task = chosen.utilisation_mean * chosen.robots * 3600.0 / chosen.throughput_per_hour
+    trip_s = mean_trip_to_charger_s(graph, decisions.robot.speed_m_per_s)
+    charger_plan = plan_chargers(p06x_config(entries, chosen.robots, busy_s_per_task, trip_s))
+    rec = charger_plan["recommendation"]
+    chargers = int(rec["chargers"])
+
+    charger_capex = chargers * float(_v(entries, "dock.charger_capex_inr"))
+    capex_total = cost.capex_total_inr + charger_capex
+    net = cost.net_saving_inr_per_year
+    payback = capex_total / (net / 12.0) if net > 0 else None
+
+    return FactoryQuote(
+        site_name=graph.name,
+        robots=chosen.robots,
+        search_rows=rows,
+        cost=cost,
+        chargers=chargers,
+        chargers_met_tolerance=bool(rec["met"]),
+        charging_policy=str(rec["policy"]),
+        charging_loss_pct=float(rec["throughput_loss_pct_mean"]),
+        charger_capex_total_inr=charger_capex,
+        capex_total_inr=capex_total,
+        payback_months=payback,
+        derived={
+            "parts moves per year": (tasks_per_year(site), "orders_per_hour x shift hours x shifts x days (p10 cost.tasks_per_year)"),
+            "busy seconds per move": (busy_s_per_task, "p10 utilisation x robots x 3600 / moves per hour, for the chosen fleet"),
+            "drive to charger, one way (s)": (trip_s, "shortest aisle route from machine A and line B to the charger, averaged, / speed"),
+            "shift length (s)": (float(_v(entries, "site.shift_hours_per_day")) * 3600.0, "shift_hours_per_day x 3600"),
+        },
+    )
+
+
+def _fmt(value: Any) -> str:
+    if isinstance(value, float):
+        return f"{value:g}"
+    if isinstance(value, dict):
+        return "see the file"
+    return str(value)
+
+
+def _cell(text: str) -> str:
+    return text.replace("|", "/").replace("\n", " ")
+
+
+def render_page(quote: FactoryQuote, entries: dict[str, Entry]) -> str:
+    """The quote page as Markdown. Deterministic: no dates, no timings."""
+    cost = quote.cost
+    assumed = [e for e in entries.values() if e.assumed]
+    payback = "never (net saving is not positive)" if quote.payback_months is None else f"{quote.payback_months:.1f} months"
+    lines = [
+        f"# Factory quote: {quote.site_name}",
+        "",
+        "> **ASSUMED PRICES, NOT A REAL QUOTE.** "
+        f"{len(assumed)} of {len(entries)} inputs are assumed, including every rupee value. "
+        "Replace them with a vendor quote and the buyer's figures before sending this to anyone.",
+        "",
+        "Written by `tools/factory_quote.py` from `quote/factory_inputs.yaml` (POC2 ship-plan step 7). "
+        "Robots: p10 fleet simulator. Chargers: p06x charger planner. Do not edit by hand; run `make quote`.",
+        "",
+        "## Answer",
+        "",
+        "| Item | Value |",
+        "|---|---|",
+        f"| Robots needed | **{quote.robots}** |",
+        f"| Chargers needed | **{quote.chargers}** ({quote.charging_policy} charging, "
+        f"{quote.charging_loss_pct:.2f} % of moves lost to charging"
+        f"{'' if quote.chargers_met_tolerance else ', tolerance NOT met'}) |",
+        f"| Robot capex | {inr(cost.capex_total_inr)} |",
+        f"| Charger capex | {inr(quote.charger_capex_total_inr)} |",
+        f"| **Total capex (one time)** | **{inr(quote.capex_total_inr)}** |",
+        f"| Labour saving per year | {inr(cost.labour_saving_inr_per_year)} |",
+        f"| Running cost per year (robot service) | {inr(cost.running_cost_inr_per_year)} |",
+        f"| Net saving per year | {inr(cost.net_saving_inr_per_year)} |",
+        f"| **Payback** | **{payback}** |",
+        "",
+        "## Robots: fleet sizes tried",
+        "",
+        "| Robots | Moves per hour | Mean utilisation | Unserved | Meets target |",
+        "|---|---|---|---|---|",
+    ]
+    for row in quote.search_rows:
+        lines.append(
+            f"| {row.robots} | {row.throughput_per_hour:.1f} | {row.utilisation_mean * 100:.1f} % "
+            f"| {row.unserved} | {'yes' if row.meets_target else 'no'} |"
+        )
+    lines += ["", "## Worked out from the inputs", "", "| Value | Number | How |", "|---|---|---|"]
+    for name, (number, how) in quote.derived.items():
+        shown = f"{number:,.0f}" if float(number).is_integer() else f"{number:,.1f}"
+        lines.append(f"| {name} | {shown} | {_cell(how)} |")
+    lines += ["", "## Every input", "", "| Input | Value | Unit | Source |", "|---|---|---|---|"]
+    for entry in entries.values():
+        source = f"**{_cell(entry.source)}**" if entry.assumed else f"`{_cell(entry.source)}`"
+        lines.append(f"| `{entry.key}` | {_cell(_fmt(entry.value))} | {_cell(entry.unit)} | {source} |")
+    lines += [
+        "",
+        "## Not real yet",
+        "",
+        "- Every rupee value is assumed; there is no vendor quote and no buyer payroll figure.",
+        "- The factory is POC2's warehouse floor with machine A, line B and the charger at the mission placeholders; ship-plan step 4 sets the real stations.",
+        "- Speed is Nav2's configured top speed (0.5 m/s), not a speed measured over a whole mission.",
+        "- Both simulators are simple: no traffic between robots, no breakdowns, one part per move. The battery model is not from a datasheet (POC2's robot has no battery model).",
+        "- Charger service, electricity, installation, interest and tax are not counted. Payback is capex divided by net saving per month.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="POC2 factory quote: robots, chargers, rupees.")
+    parser.add_argument("--inputs", type=Path, default=DEFAULT_INPUTS)
+    parser.add_argument("--out", type=Path, default=DEFAULT_PAGE)
+    parser.add_argument("--check", action="store_true", help="exit 1 if the saved page differs from a fresh build")
+    args = parser.parse_args(argv)
+    try:
+        entries = load_inputs(args.inputs)
+        page = render_page(build_quote(entries), entries)
+    except (InputError, ValueError, OSError, yaml.YAMLError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    if args.check:
+        saved = args.out.read_text(encoding="utf-8") if args.out.exists() else ""
+        if saved != page:
+            print(f"stale: {args.out} differs from a fresh build; run make quote", file=sys.stderr)
+            return 1
+        print(f"up to date: {args.out}")
+        return 0
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(page, encoding="utf-8")
+    print(f"wrote {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
