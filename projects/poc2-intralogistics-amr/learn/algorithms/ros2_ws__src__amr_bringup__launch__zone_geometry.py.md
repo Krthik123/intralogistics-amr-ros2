@@ -6,13 +6,13 @@ Turn Karthik's two safety distances and the zone shape from decisions.yaml into 
 
 ## 2. Inputs and outputs
 
-- Input: decisions.yaml, found by an environment variable (POC_DECISIONS_FILE) or by walking up from this file's real location. Keys used: slow_distance_m (metres, 1.5), stop_distance_m (metres, 0.5), zone_shape (text: front_rectangle or front_wedge), speed_zone_limit_percent (percent, 0 to 100, 30).
+- Input: decisions.yaml, found by an environment variable (POC_DECISIONS_FILE, then POC_DECISIONS, which the Docker compose file sets) or by walking up from this file's real location. Keys used: slow_distance_m (metres, 1.5), stop_distance_m (metres, 0.5), zone_shape (text: front_rectangle or front_wedge), speed_zone_limit_percent (percent, 0 to 100, 30).
 - Output: for each zone, one text string of corner points such as "[[0.000, 0.200], [1.700, 0.200], ...]" in the robot's base_link frame (x forward, y left, metres).
 - Constants: robot half-width 0.20 m and front edge 0.20 m from base_link (TurtleBot 4 size, to measure in block P2-1); wedge spread angle 30 degrees.
 
 ## 3. Algorithm
 
-1. Find decisions.yaml: use the environment variable if set; else go up the folder tree from this file until projects/poc-shared/contracts/decisions.yaml exists; else stop with an error that says to set POC_DECISIONS_FILE. `ros2_ws/src/amr_bringup/launch/zone_geometry.py:find_decisions_file`
+1. Find decisions.yaml: use POC_DECISIONS_FILE or POC_DECISIONS if set (inside Docker only ros2_ws is mounted, so the upward search cannot work there); else go up the folder tree from this file until projects/poc-shared/contracts/decisions.yaml exists; else stop with an error that says to set POC_DECISIONS. `ros2_ws/src/amr_bringup/launch/zone_geometry.py:find_decisions_file`
 2. Read the YAML file into a dictionary, and refuse anything that is not a mapping. `ros2_ws/src/amr_bringup/launch/zone_geometry.py:load_decisions`
 3. Read the P2-3 block and check the safety rules before any node starts: the stop distance must be above zero and below the slow distance (otherwise the zones would be inverted), the shape must be one of the two allowed words, and the speed percent must be between 0 and 100. `ros2_ws/src/amr_bringup/launch/zone_geometry.py:safety_settings`
 4. For one distance, build the corners of the zone. The zone starts at base_link (x = 0), so the robot's own body sits inside it, and it reaches the robot's front edge plus the distance. Rectangle: four corners, full width. Wedge: six corners; past the front edge the half-width grows by distance times tan(30 degrees), so the zone fans out, like a torch beam. `ros2_ws/src/amr_bringup/launch/zone_geometry.py:zone_points`
@@ -34,7 +34,7 @@ Turn Karthik's two safety distances and the zone shape from decisions.yaml into 
 - ROBOT_HALF_WIDTH_M too small: the zone misses the robot's own corners, so a wall beside the robot can slip past the stop zone. Too large: the robot stops for a wall it is not heading toward.
 - ROBOT_FRONT_M wrong: the stop point moves by the same amount, so the robot stops about that much early or late against the measured 0.5 m.
 - zone_shape typed wrongly (for example "wedge"): refused at start-up, so the robot never runs with no zone.
-- decisions.yaml not found (wrong folder in the container): the launch stops with a message naming POC_DECISIONS_FILE, so nothing runs with silent defaults.
+- decisions.yaml not found (wrong folder in the container): the launch stops with a message naming POC_DECISIONS, so nothing runs with silent defaults.
 
 ## 6. Diagram
 

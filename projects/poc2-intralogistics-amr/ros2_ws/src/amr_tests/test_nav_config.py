@@ -109,6 +109,19 @@ def test_zone_points_match_decisions_yaml():
         assert len(points) >= 4 and all(len(p) == 2 for p in points)
 
 
+def test_decisions_file_comes_from_poc_decisions_inside_docker(tmp_path, monkeypatch):
+    # docker-compose.yml sets POC_DECISIONS and mounts only ros2_ws, so the upward search
+    # cannot work in the container; the variable must be honoured.
+    target = tmp_path / "decisions.yaml"
+    target.write_text("p2_3_slow_and_stop_zones: {}\n", encoding="utf-8")
+    monkeypatch.delenv("POC_DECISIONS_FILE", raising=False)
+    monkeypatch.setenv("POC_DECISIONS", str(target))
+    assert zg.find_decisions_file() == target
+    other = tmp_path / "other.yaml"
+    monkeypatch.setenv("POC_DECISIONS_FILE", str(other))
+    assert zg.find_decisions_file() == other
+
+
 def test_wrong_zone_order_is_refused():
     decisions = zg.load_decisions()
     decisions["p2_3_slow_and_stop_zones"] = dict(

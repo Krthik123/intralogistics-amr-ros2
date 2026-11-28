@@ -24,19 +24,23 @@ DECISIONS_RELATIVE = Path("projects") / "poc-shared" / "contracts" / "decisions.
 def find_decisions_file() -> Path:
     """Return the path of decisions.yaml.
 
-    POC_DECISIONS_FILE wins when set (for example inside Docker). Otherwise walk up from this
-    file's real location until a folder holds projects/poc-shared/contracts/decisions.yaml.
+    POC_DECISIONS_FILE, then POC_DECISIONS, wins when set. Inside Docker the compose file sets
+    POC_DECISIONS=/contracts/decisions.yaml (the same variable localize.launch.py and slam.launch.py
+    read), and only ros2_ws is mounted, so the upward walk cannot find the file there.
+    Otherwise walk up from this file's real location until a folder holds
+    projects/poc-shared/contracts/decisions.yaml.
     """
-    override = os.environ.get("POC_DECISIONS_FILE")
-    if override:
-        return Path(override)
+    for variable in ("POC_DECISIONS_FILE", "POC_DECISIONS"):
+        override = os.environ.get(variable)
+        if override:
+            return Path(override)
     here = Path(os.path.realpath(__file__)).parent
     for folder in (here, *here.parents):
         candidate = folder / DECISIONS_RELATIVE
         if candidate.is_file():
             return candidate
     raise FileNotFoundError(
-        f"cannot find {DECISIONS_RELATIVE.as_posix()} above {here}; set POC_DECISIONS_FILE"
+        f"cannot find {DECISIONS_RELATIVE.as_posix()} above {here}; set POC_DECISIONS"
     )
 
 
