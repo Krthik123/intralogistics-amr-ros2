@@ -1,0 +1,59 @@
+# Reading guide: `nav.launch.py` (starting Nav2 with your safety zones)
+
+File: `ros2_ws/src/amr_bringup/launch/nav.launch.py`, 107 lines, plus its helper `nav_layout.py` (which nodes,
+how parameters merge). Written 2026-11-29 for a reading session with Claude.
+Cards: `learn/algorithms/ros2_ws__src__amr_bringup__launch__nav.launch.py.md` and `..._nav_layout.py.md`.
+
+**Big picture first**: a **launch file** is a Python script ROS runs to start many programs (nodes) at once with
+their settings. This one starts the Nav2 nodes itself instead of using Nav2's stock launch file, because the
+Collision Monitor zones must come from your `decisions.yaml` (docstring 8-11).
+
+```
+ nav2_params.yaml ─┐
+ collision_monitor.yaml ─┤
+ zone points (zone_geometry.py ◄ decisions.yaml) ─┼─► merge_parameters() ─► one temp YAML ─► every Nav2 node
+ docking.yaml (if use_docking) ─┘                  (nav_layout.py)
+```
+
+## Lines 1-13: the promise and the two run commands
+4 normal start (`use_sim_time:=true`), 6 without docking (`use_docking:=false`). 10-11: every node gets *one* merged
+parameter file. 12: the node list and the merge live in `nav_layout.py`, "plain Python, tested".
+
+## Lines 27-29: importing the two helpers
+27 adds this file's own folder to Python's search path, so 28-29 can import `zone_geometry` and `nav_layout`
+both from the source tree and after `colcon build` installs them.
+
+## Lines 34-57: building the one parameter file
+- `load_yaml` (34-37): read one YAML file.
+- `merged_parameter_file` (40-57): reads the files, computes zones with
+  50 `collision_zone_parameters(load_decisions())`, merges (47-53), writes a temp file (54-56), returns its path.
+  Ask: why a temp file? (Nodes take parameters as a file path; the merged result exists only in memory.)
+
+## Lines 60-61: `is_true`
+Launch arguments arrive as text; this turns "true"/"True " into a real yes/no.
+
+## Lines 64-86: `launch_setup`, the part that runs
+Runs once the arguments are known (65). Reads the flags (66-67) and file paths (68-71), builds the merged file
+(73), then creates one `Node` per entry from `node_specs(use_docking)` (76-86), each with the merged file plus
+`use_sim_time` (82) and any topic rename (83).
+
+## Lines 89-107: the arguments you can change from the command line
+`use_sim_time` (92), `params_file` (94), `collision_params_file` (97, "without the zone points"),
+`use_docking` default true (100-102), `docking_params_file` (103). 106 `OpaqueFunction` delays `launch_setup`
+until these are resolved.
+
+## Helper `nav_layout.py`, read alongside
+- 29-41 `NAV_NODES`, started always: behaviour-tree navigator, planner, controller, behaviours, velocity smoother,
+  Collision Monitor, and four map servers for the keepout and speed masks.
+- 32-33: the controller's `cmd_vel` is renamed `cmd_vel_nav`, so its commands pass through the smoother and then
+  the Collision Monitor before reaching the wheels.
+- 43-46 **watch this**: the docking server publishes `cmd_vel` "straight to the robot, so it does not pass
+  through the smoother or the Collision Monitor." Same as Nav2's own launch file, but it means the last metre onto
+  the charger has no Collision Monitor. A good interview question to answer honestly.
+- 49-53: two lifecycle managers start last; a **lifecycle manager** walks each node from "unconfigured" to "active".
+- 56-62 `node_specs`: docking server before the lifecycle managers. Docstring 9-10: without docking the manager
+  must not list it, "or it waits for a node that never starts."
+
+## Explain it back in one breath
+Read the Nav2, Collision Monitor and docking settings, add the slow and stop polygons computed from your
+decisions, write one merged file, and start each Nav2 node with it; the lifecycle managers then switch them on.
