@@ -29,9 +29,9 @@ The `run` helper prints each command shell-quoted, then runs it unless `--dry-ru
 
 ## 4. Parameters and decisions
 
-- Defaults 42 / poc2-demo are coder choices: anything but domain 0 and the default partition keeps the demo off a plain `make sim`. Other values are set like this: `make demo ROS_DOMAIN_ID=43 GZ_PARTITION=poc2-b`. A second demo at the same time is refused: it would need its own MQTT topics or broker port (not built).
+- Defaults 42 / poc2-demo are coder choices, and since round 3 they are the Makefile's one shared default for every ROS target: anything but domain 0 and the default partition keeps the demo off a plain `ros2` or Gazebo run, and the preflight keeps it off a running `make sim`. Other values are set like this: `make demo ROS_DOMAIN_ID=43 GZ_PARTITION=poc2-b`. A second demo at the same time is refused: it would need its own MQTT topics or broker port (not built).
 - The waits (20 s, 10 s) are guesses; a launch file that waits for `/scan` would be better (not built).
-- The existing `make sim`, `slam`, `localize`, `test` targets still set neither ID; changing them is Flow 1's call.
+- Since round 3 (2026-11-29) `make sim`, `slam`, `localize`, `test` and `build-ws` pass the same two IDs.
 
 ## 5. What breaks
 
