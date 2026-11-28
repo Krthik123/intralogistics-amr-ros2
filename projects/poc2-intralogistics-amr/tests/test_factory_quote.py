@@ -147,6 +147,9 @@ def test_a_missing_source_file_is_refused(tmp_path):
     (0.5, "max_vel_x: 0.5", True),
     (-4, "y: -4.0", True),
     (2, "count: 2.0", True),
+    (2, "gate P2-3 slow zone", False),  # night review: 2 was read out of a gate name
+    (1, "Rs 1,290 a day", False),      # night review: 1 was read out of a grouped number
+    (105, "Rs 105/h", True),
 ])
 def test_a_value_must_match_a_whole_number_on_its_line(tmp_path, value, line, ok):
     (tmp_path / "src.yaml").write_text(line + "\n", encoding="utf-8")

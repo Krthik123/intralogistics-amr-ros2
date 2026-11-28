@@ -118,7 +118,9 @@ def check_source(entry: Entry, base: Path = POC2) -> None:
     if forms:  # a single number: its first cited line must show it
         rel, line_text = refs[0]
         line = (base / rel).read_text(encoding="utf-8").splitlines()[int(line_text) - 1]
-        if not any(re.search(rf"(?<![\d.\-]){re.escape(form)}(?![\d]|\.\d)", line) for form in forms):
+        # Whole tokens only: no digit, letter, "_", "." or "-" just before (so 2 is not read out of "P2-3"),
+        # and no digit, ".digit" or ",digit" just after (so 1 is not read out of "1,290").
+        if not any(re.search(rf"(?<![\w.\-]){re.escape(form)}(?!\d|[.,]\d)", line) for form in forms):
             raise InputError(f"{entry.key}: {rel}:{line_text} does not contain the value {entry.value}")
 
 
