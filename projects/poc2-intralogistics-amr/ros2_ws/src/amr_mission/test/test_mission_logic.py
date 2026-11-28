@@ -8,6 +8,7 @@ Needs pytest and PyYAML (pip install pytest pyyaml).
 from __future__ import annotations
 
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -16,13 +17,17 @@ import yaml
 
 HERE = Path(__file__).resolve().parent
 PACKAGE_ROOT = HERE.parent
-REPO = HERE.parents[5]
+# In the repo this test sits 5 folders below the root. Inside the Docker container only ros2_ws is
+# mounted (fewer parents), and docker-compose passes the decisions file as POC_DECISIONS instead.
+REPO = HERE.parents[5] if len(HERE.parents) > 5 else None
 sys.path.insert(0, str(PACKAGE_ROOT))
 
 from amr_mission import mission_logic as ml  # noqa: E402
 from amr_mission.mission_logic import Action, Mission, MissionRules, Outcome  # noqa: E402
 
-DECISIONS = REPO / "projects" / "poc-shared" / "contracts" / "decisions.yaml"
+REPO_DECISIONS = REPO / "projects" / "poc-shared" / "contracts" / "decisions.yaml" if REPO else None
+IN_REPO = REPO_DECISIONS is not None and REPO_DECISIONS.is_file()
+DECISIONS = REPO_DECISIONS if IN_REPO else Path(os.environ.get("POC_DECISIONS", "/contracts/decisions.yaml"))
 DOCKING = PACKAGE_ROOT.parent / "amr_bringup" / "config" / "docking.yaml"
 ABORT_RULES = MissionRules(max_retries=2, after_last_retry="abort_and_report")
 SKIP_RULES = MissionRules(max_retries=2, after_last_retry="skip_station")
@@ -156,8 +161,18 @@ def test_retry_rule_is_read_from_the_shared_decisions_file():
     assert rules.after_last_retry == "abort_and_report"
 
 
+@pytest.mark.skipif(not IN_REPO, reason="needs the repo layout above this folder; the container mounts only ros2_ws")
 def test_find_decisions_file_searches_upward_from_a_folder():
     assert ml.find_decisions_file(HERE) == DECISIONS
+
+
+def test_poc_decisions_variable_wins_when_no_folder_is_given(tmp_path, monkeypatch):
+    target = tmp_path / "decisions.yaml"
+    monkeypatch.setenv("POC_DECISIONS", str(target))
+    assert ml.find_decisions_file() == target
+    # An explicit start folder still means an upward search from that folder.
+    with pytest.raises(FileNotFoundError):
+        ml.find_decisions_file(tmp_path / "empty")
 
 
 def test_missing_decisions_file_gives_a_clear_error(tmp_path):

@@ -9,6 +9,7 @@ and from config/mission.yaml, never from constants written here.
 from __future__ import annotations
 
 import math
+import os
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -177,14 +178,22 @@ def load_mission_rules(decisions_path: Path) -> MissionRules:
 
 
 def find_decisions_file(start: Path | None = None) -> Path:
-    """Search upward from start (default: the current folder) for the shared decisions file."""
+    """Find the shared decisions file.
+
+    With no start folder, the POC_DECISIONS environment variable wins when set: docker-compose sets
+    it to /contracts/decisions.yaml and mounts only ros2_ws, so an upward search cannot work there.
+    Otherwise search upward from start (default: the current folder).
+    """
+    override = os.environ.get("POC_DECISIONS")
+    if start is None and override:
+        return Path(override)
     here = Path(start or Path.cwd()).resolve()
     for folder in (here, *here.parents):
         candidate = folder / DECISIONS_RELATIVE_PATH
         if candidate.is_file():
             return candidate
     raise FileNotFoundError(
-        f"{DECISIONS_RELATIVE_PATH} not found above {here}; pass the decisions_file parameter"
+        f"{DECISIONS_RELATIVE_PATH} not found above {here}; pass the decisions_file parameter or set POC_DECISIONS"
     )
 
 
