@@ -1,0 +1,216 @@
+<?xml version="1.0" ?>
+<!-- POC2 factory (ship-plan step 4 DRAFT, night 2026-11-29, not run in Gazebo): the warehouse hall turned into a
+     parts flow. North row: three machines (two CNC cells and a press) whose finished parts leave on the aisle side.
+     South row: the assembly line, three segments with walkways between them. Station pads mark where the robot
+     picks parts (machine outputs) and drops them (line infeeds). Charging dock unchanged.
+     RULE: every collision box has the same pose and size as in warehouse.sdf, so the saved map maps/warehouse.yaml
+     stays valid with no new SLAM run. tests/test_factory_stations.py checks this. Extra visuals stay inside the
+     old boxes or lie flat on the floor (gpu_lidar is a rendering sensor, so a new visual at lidar height could
+     show up in scans that the saved map does not have).
+     Coordinates are metres in the Gazebo world frame. Robot starts at (0, -4). Map frame = world + (0, 4). -->
+<sdf version="1.9">
+  <world name="factory">
+    <gravity>0 0 -9.8</gravity>
+
+    <physics name="1ms" type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+
+    <light type="directional" name="sun">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- Floor: 16 m x 10 m, centred on the origin. Same as warehouse.sdf. -->
+    <model name="floor">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <pose>0 0 -0.05 0 0 0</pose>
+          <geometry><box><size>16 10 0.1</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <pose>0 0 -0.05 0 0 0</pose>
+          <geometry><box><size>16 10 0.1</size></box></geometry>
+          <material><ambient>0.6 0.6 0.6 1</ambient><diffuse>0.6 0.6 0.6 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Four walls, 0.2 m thick, 1 m high (the lidar sees them at 1 m height on its plane). -->
+    <model name="wall_north">
+      <static>true</static>
+      <pose>0 5.1 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>16.2 0.2 1.0</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>16.2 0.2 1.0</size></box></geometry></visual>
+      </link>
+    </model>
+    <model name="wall_south">
+      <static>true</static>
+      <pose>0 -5.1 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>16.2 0.2 1.0</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>16.2 0.2 1.0</size></box></geometry></visual>
+      </link>
+    </model>
+    <model name="wall_east">
+      <static>true</static>
+      <pose>8.1 0 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.2 10.2 1.0</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2 10.2 1.0</size></box></geometry></visual>
+      </link>
+    </model>
+    <model name="wall_west">
+      <static>true</static>
+      <pose>-8.1 0 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.2 10.2 1.0</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2 10.2 1.0</size></box></geometry></visual>
+      </link>
+    </model>
+
+    <!-- Machines (north row): same boxes as shelf_north_west/mid/east. Output side faces the aisle (south). -->
+    <model name="machine_cnc_1">
+      <static>true</static>
+      <pose>-5 1.5 0.9 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>2.0 0.6 1.8</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>2.0 0.6 1.8</size></box></geometry>
+          <material><ambient>0.85 0.45 0.1 1</ambient><diffuse>0.85 0.45 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+    <!-- CNC cell 2 (was shelf_north_mid). -->
+    <model name="machine_cnc_2">
+      <static>true</static>
+      <pose>-1 1.5 0.9 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>2.0 0.6 1.8</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>2.0 0.6 1.8</size></box></geometry>
+          <material><ambient>0.85 0.45 0.1 1</ambient><diffuse>0.85 0.45 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+    <!-- Press (was shelf_north_east). -->
+    <model name="machine_press">
+      <static>true</static>
+      <pose>3 1.5 0.9 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>2.0 0.6 1.8</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>2.0 0.6 1.8</size></box></geometry>
+          <material><ambient>0.7 0.2 0.2 1</ambient><diffuse>0.7 0.2 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- Assembly line (south row): three segments, same boxes as shelf_south_west/mid/east; the 2 m gaps are walkways. -->
+    <model name="assembly_line_west">
+      <static>true</static>
+      <pose>-5 -1.5 0.9 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>2.0 0.6 1.8</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>2.0 0.6 1.8</size></box></geometry>
+          <material><ambient>0.3 0.55 0.3 1</ambient><diffuse>0.3 0.55 0.3 1</diffuse></material></visual>
+        <!-- Belt on top of the segment, inside the footprint and above the lidar plane: looks only. -->
+        <visual name="belt"><pose>0 0 0.905 0 0 0</pose><geometry><box><size>1.9 0.5 0.01</size></box></geometry>
+          <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+    <!-- Line segment 2 (was shelf_south_mid). -->
+    <model name="assembly_line_mid">
+      <static>true</static>
+      <pose>-1 -1.5 0.9 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>2.0 0.6 1.8</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>2.0 0.6 1.8</size></box></geometry>
+          <material><ambient>0.3 0.55 0.3 1</ambient><diffuse>0.3 0.55 0.3 1</diffuse></material></visual>
+        <!-- Belt on top of the segment, inside the footprint and above the lidar plane: looks only. -->
+        <visual name="belt"><pose>0 0 0.905 0 0 0</pose><geometry><box><size>1.9 0.5 0.01</size></box></geometry>
+          <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+    <!-- Line segment 3 (was shelf_south_east). -->
+    <model name="assembly_line_east">
+      <static>true</static>
+      <pose>3 -1.5 0.9 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>2.0 0.6 1.8</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>2.0 0.6 1.8</size></box></geometry>
+          <material><ambient>0.3 0.55 0.3 1</ambient><diffuse>0.3 0.55 0.3 1</diffuse></material></visual>
+        <!-- Belt on top of the segment, inside the footprint and above the lidar plane: looks only. -->
+        <visual name="belt"><pose>0 0 0.905 0 0 0</pose><geometry><box><size>1.9 0.5 0.01</size></box></geometry>
+          <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- Station pads: flat, no collision, below the lidar plane. Names and places match config/factory_stations.yaml
+         (map frame there; world y here = map y - 4). -->
+    <!-- Pick: parts out of CNC cell 1. -->
+    <model name="pad_cnc_1_out">
+      <static>true</static>
+      <pose>-5 0.45 0.005 0 0 0</pose>
+      <link name="link">
+        <visual name="visual"><geometry><box><size>0.6 0.6 0.01</size></box></geometry>
+          <material><ambient>0.95 0.6 0.1 1</ambient><diffuse>0.95 0.6 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+    <!-- Pick: parts out of CNC cell 2. -->
+    <model name="pad_cnc_2_out">
+      <static>true</static>
+      <pose>-1 0.45 0.005 0 0 0</pose>
+      <link name="link">
+        <visual name="visual"><geometry><box><size>0.6 0.6 0.01</size></box></geometry>
+          <material><ambient>0.95 0.6 0.1 1</ambient><diffuse>0.95 0.6 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+    <!-- Pick: parts out of the press. -->
+    <model name="pad_press_out">
+      <static>true</static>
+      <pose>3 0.45 0.005 0 0 0</pose>
+      <link name="link">
+        <visual name="visual"><geometry><box><size>0.6 0.6 0.01</size></box></geometry>
+          <material><ambient>0.95 0.6 0.1 1</ambient><diffuse>0.95 0.6 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+    <!-- Drop: infeed of line segment 2. -->
+    <model name="pad_line_in_mid">
+      <static>true</static>
+      <pose>-1 -0.45 0.005 0 0 0</pose>
+      <link name="link">
+        <visual name="visual"><geometry><box><size>0.6 0.6 0.01</size></box></geometry>
+          <material><ambient>0.1 0.8 0.1 1</ambient><diffuse>0.1 0.8 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+    <!-- Drop: infeed of line segment 3. -->
+    <model name="pad_line_in_east">
+      <static>true</static>
+      <pose>3 -0.45 0.005 0 0 0</pose>
+      <link name="link">
+        <visual name="visual"><geometry><box><size>0.6 0.6 0.01</size></box></geometry>
+          <material><ambient>0.1 0.8 0.1 1</ambient><diffuse>0.1 0.8 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- Charging dock: a 0.5 m block with a pad on top. Docking precision is measured in block P2-4. -->
+    <model name="charging_dock">
+      <static>true</static>
+      <pose>-6.5 4.0 0.1 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.5 0.5 0.2</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.5 0.5 0.2</size></box></geometry>
+          <material><ambient>0.9 0.9 0.1 1</ambient><diffuse>0.9 0.9 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+  </world>
+</sdf>

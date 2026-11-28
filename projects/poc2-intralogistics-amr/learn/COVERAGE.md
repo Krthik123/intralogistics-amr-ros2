@@ -2,8 +2,8 @@
 
 Every file in `projects/poc2-intralogistics-amr/` (tracked in git; `build/`, `install/`, `log/` and `learn/` itself skipped) mapped to its card. Written 2026-11-29 by the night Flow 2 session.
 
-- Files: 65. Logic files: 40, each with its own full card and a Mermaid diagram. Setup, data and document files: 25, each with its own card or the shared card `algorithms/setup-files.md`.
-- Mapped: 65 of 65 (100%). Round 3 (2026-11-29) added `tests/test_broker_env.py` (job 6). Round 2 (2026-11-29) added the factory quote (step 7) and the demo scripts (step 9).
+- Files: 69. Logic files: 44, each with its own full card and a Mermaid diagram. Setup, data and document files: 25, each with its own card or the shared card `algorithms/setup-files.md`.
+- Mapped: 69 of 69 (100%). Round 3 (2026-11-29) added `tests/test_broker_env.py` (job 6) and the factory draft: `worlds/factory.sdf`, `config/factory_stations.yaml`, `amr_mission/config/mission_factory.yaml`, `tests/test_factory_stations.py` (job 9). The break-it lab sheets live in `learn/labs/` (not code, no cards). Round 2 (2026-11-29) added the factory quote (step 7) and the demo scripts (step 9).
 - Machine check: `python3 projects/poc-shared/tools/check_learning_coverage.py` from the repo root (every code and config file has a complete six-section card with working `file.py:function` pointers). Result on 2026-11-29 after round 2: `learning coverage OK: 92 file(s) checked` (POC1, POC2 and poc-shared together; shell scripts are not checked by it, their cards are listed here).
 
 Logic file = its content decides behaviour (code, launch, robot and world models, tuned config, build recipes). Setup file = build markers, package metadata, saved maps, documents, stock settings.
@@ -25,6 +25,7 @@ Logic file = its content decides behaviour (code, launch, robot and world models
 | `ros2_ws/src/amr_bringup/config/collision_monitor.yaml` | logic | [ros2_ws__src__amr_bringup__config__collision_monitor.yaml.md](algorithms/ros2_ws__src__amr_bringup__config__collision_monitor.yaml.md) | yes |
 | `ros2_ws/src/amr_bringup/config/docking.yaml` | logic | [ros2_ws__src__amr_bringup__config__docking.yaml.md](algorithms/ros2_ws__src__amr_bringup__config__docking.yaml.md) | yes |
 | `ros2_ws/src/amr_bringup/config/ekf.yaml` | logic | [ros2_ws__src__amr_bringup__config__ekf.yaml.md](algorithms/ros2_ws__src__amr_bringup__config__ekf.yaml.md) | yes |
+| `ros2_ws/src/amr_bringup/config/factory_stations.yaml` | logic | [ros2_ws__src__amr_bringup__config__factory_stations.yaml.md](algorithms/ros2_ws__src__amr_bringup__config__factory_stations.yaml.md) | yes |
 | `ros2_ws/src/amr_bringup/config/nav2_params.yaml` | logic | [ros2_ws__src__amr_bringup__config__nav2_params.yaml.md](algorithms/ros2_ws__src__amr_bringup__config__nav2_params.yaml.md) | yes |
 | `ros2_ws/src/amr_bringup/config/slam.yaml` | setup | [ros2_ws__src__amr_bringup__config__slam.yaml.md](algorithms/ros2_ws__src__amr_bringup__config__slam.yaml.md) | yes |
 | `ros2_ws/src/amr_bringup/launch/localize.launch.py` | logic | [ros2_ws__src__amr_bringup__launch__localize.launch.py.md](algorithms/ros2_ws__src__amr_bringup__launch__localize.launch.py.md) | yes |
@@ -41,11 +42,13 @@ Logic file = its content decides behaviour (code, launch, robot and world models
 | `ros2_ws/src/amr_bringup/maps/warehouse.yaml` | setup | [ros2_ws__src__amr_bringup__maps__warehouse.yaml.md](algorithms/ros2_ws__src__amr_bringup__maps__warehouse.yaml.md) | yes |
 | `ros2_ws/src/amr_bringup/models/amr/model.sdf` | logic | [ros2_ws__src__amr_bringup__models__amr__model.sdf.md](algorithms/ros2_ws__src__amr_bringup__models__amr__model.sdf.md) | yes |
 | `ros2_ws/src/amr_bringup/package.xml` | setup | [ros2_ws__src__amr_bringup__package.xml.md](algorithms/ros2_ws__src__amr_bringup__package.xml.md) | yes |
+| `ros2_ws/src/amr_bringup/worlds/factory.sdf` | logic | [ros2_ws__src__amr_bringup__worlds__factory.sdf.md](algorithms/ros2_ws__src__amr_bringup__worlds__factory.sdf.md) | yes |
 | `ros2_ws/src/amr_bringup/worlds/warehouse.sdf` | logic | [ros2_ws__src__amr_bringup__worlds__warehouse.sdf.md](algorithms/ros2_ws__src__amr_bringup__worlds__warehouse.sdf.md) | yes |
 | `ros2_ws/src/amr_mission/amr_mission/__init__.py` | logic | [ros2_ws__src__amr_mission__amr_mission____init__.py.md](algorithms/ros2_ws__src__amr_mission__amr_mission____init__.py.md) | yes |
 | `ros2_ws/src/amr_mission/amr_mission/mission.py` | logic | [ros2_ws__src__amr_mission__amr_mission__mission.py.md](algorithms/ros2_ws__src__amr_mission__amr_mission__mission.py.md) | yes |
 | `ros2_ws/src/amr_mission/amr_mission/mission_logic.py` | logic | [ros2_ws__src__amr_mission__amr_mission__mission_logic.py.md](algorithms/ros2_ws__src__amr_mission__amr_mission__mission_logic.py.md) | yes |
 | `ros2_ws/src/amr_mission/config/mission.yaml` | logic | [ros2_ws__src__amr_mission__config__mission.yaml.md](algorithms/ros2_ws__src__amr_mission__config__mission.yaml.md) | yes |
+| `ros2_ws/src/amr_mission/config/mission_factory.yaml` | logic | [ros2_ws__src__amr_mission__config__mission_factory.yaml.md](algorithms/ros2_ws__src__amr_mission__config__mission_factory.yaml.md) | yes |
 | `ros2_ws/src/amr_mission/package.xml` | setup | [ros2_ws__src__amr_mission__package.xml.md](algorithms/ros2_ws__src__amr_mission__package.xml.md) | yes |
 | `ros2_ws/src/amr_mission/resource/amr_mission` | setup | [setup-files.md](algorithms/setup-files.md) | - |
 | `ros2_ws/src/amr_mission/setup.cfg` | setup | [ros2_ws__src__amr_mission__setup.cfg.md](algorithms/ros2_ws__src__amr_mission__setup.cfg.md) | yes |
@@ -68,6 +71,7 @@ Logic file = its content decides behaviour (code, launch, robot and world models
 | `tests/test_broker_env.py` | logic | [tests__test_broker_env.py.md](algorithms/tests__test_broker_env.py.md) | yes |
 | `tests/test_demo_scripts.py` | logic | [tests__test_demo_scripts.py.md](algorithms/tests__test_demo_scripts.py.md) | yes |
 | `tests/test_factory_quote.py` | logic | [tests__test_factory_quote.py.md](algorithms/tests__test_factory_quote.py.md) | yes |
+| `tests/test_factory_stations.py` | logic | [tests__test_factory_stations.py.md](algorithms/tests__test_factory_stations.py.md) | yes |
 | `tests/test_radish_to_bag.py` | logic | [tests__test_radish_to_bag.py.md](algorithms/tests__test_radish_to_bag.py.md) | yes |
 | `tools/check_sim_files.py` | logic | [tools__check_sim_files.py.md](algorithms/tools__check_sim_files.py.md) | yes |
 | `tools/demo.sh` | logic | [tools__demo.sh.md](algorithms/tools__demo.sh.md) | yes |

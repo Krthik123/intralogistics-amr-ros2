@@ -1,0 +1,20 @@
+# POC2 factory stations (ship-plan step 4 DRAFT, night 2026-11-29). Used with worlds/factory.sdf.
+# Units: metres and radians, MAP frame (the frame of maps/warehouse.yaml and of every Nav2 goal).
+# Map frame = Gazebo world frame + (0, 4): SLAM built the map starting at the spawn point, world (0, -4).
+# Every station must sit in free space on the saved map with room for the robot:
+# tests/test_factory_stations.py checks it (no simulator needed).
+# yaw: the direction the robot faces when it arrives. pi/2 = facing +y (north, towards the machines).
+map_from_world_offset: [0.0, 4.0] # map (x, y) = world (x, y) + this; checked against the pad poses in factory.sdf
+robot_radius_m: 0.2 # same as robot_radius in config/nav2_params.yaml
+stations:
+  cnc_1_out: {kind: pick, x: -5.0, y: 4.45, yaw: 1.5708} # in front of machine_cnc_1's output side
+  cnc_2_out: {kind: pick, x: -1.0, y: 4.45, yaw: 1.5708} # in front of machine_cnc_2
+  press_out: {kind: pick, x: 3.0, y: 4.45, yaw: 1.5708} # in front of machine_press
+  line_in_mid: {kind: drop, x: -1.0, y: 3.55, yaw: -1.5708} # infeed of assembly_line_mid, facing the line
+  line_in_east: {kind: drop, x: 3.0, y: 3.55, yaw: -1.5708} # infeed of assembly_line_east
+# Parts flow, in order. mission_factory.yaml (amr_mission) runs the first pair with today's mission node,
+# which knows one pick_up and one drop_off per cycle.
+parts_flow:
+  - {pick: cnc_1_out, drop: line_in_mid}
+  - {pick: cnc_2_out, drop: line_in_mid}
+  - {pick: press_out, drop: line_in_east}

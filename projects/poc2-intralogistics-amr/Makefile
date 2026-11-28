@@ -46,7 +46,7 @@ check:
 	python3 -m py_compile ros2_ws/src/amr_bringup/launch/sim.launch.py \
 		ros2_ws/src/amr_bringup/launch/slam.launch.py \
 		ros2_ws/src/amr_bringup/launch/localize.launch.py
-	xmllint --noout ros2_ws/src/amr_bringup/models/amr/model.sdf ros2_ws/src/amr_bringup/worlds/warehouse.sdf
+	xmllint --noout ros2_ws/src/amr_bringup/models/amr/model.sdf ros2_ws/src/amr_bringup/worlds/warehouse.sdf ros2_ws/src/amr_bringup/worlds/factory.sdf
 
 build-ws: ids
 	$(RUN) bash -c "cd /ros2_ws && $(ROS_SETUP) && $(BUILD)"
