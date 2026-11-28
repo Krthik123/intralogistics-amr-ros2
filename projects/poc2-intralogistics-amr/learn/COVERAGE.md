@@ -3,7 +3,7 @@
 Every file in `projects/poc2-intralogistics-amr/` (tracked in git; `build/`, `install/`, `log/` and `learn/` itself skipped) mapped to its card. Written 2026-11-29 by the night Flow 2 session.
 
 - Files: 69. Logic files: 44, each with its own full card and a Mermaid diagram. Setup, data and document files: 25, each with its own card or the shared card `algorithms/setup-files.md`.
-- Mapped: 72 of 72 (100%). Round 4 (2026-11-29) added `launch/nav_layout.py` and `amr_tests/test_docking.py` (job 11, docking server). Round 3 (2026-11-29) added `tests/test_broker_env.py` (job 6), `quote/sources.md` (job 10) and the factory draft: `worlds/factory.sdf`, `config/factory_stations.yaml`, `amr_mission/config/mission_factory.yaml`, `tests/test_factory_stations.py` (job 9). The break-it lab sheets live in `learn/labs/` (not code, no cards). Round 2 (2026-11-29) added the factory quote (step 7) and the demo scripts (step 9).
+- Mapped: 75 of 75 (100%). Round 4 (2026-11-29) added `launch/nav_layout.py` and `amr_tests/test_docking.py` (job 11, docking server), and `tools/business_case.py`, `quote/scenarios.yaml`, `tests/test_business_case.py` (job 12, business case). Round 3 (2026-11-29) added `tests/test_broker_env.py` (job 6), `quote/sources.md` (job 10) and the factory draft: `worlds/factory.sdf`, `config/factory_stations.yaml`, `amr_mission/config/mission_factory.yaml`, `tests/test_factory_stations.py` (job 9). The break-it lab sheets live in `learn/labs/` (not code, no cards). Round 2 (2026-11-29) added the factory quote (step 7) and the demo scripts (step 9).
 - Machine check: `python3 projects/poc-shared/tools/check_learning_coverage.py` from the repo root (every code and config file has a complete six-section card with working `file.py:function` pointers). Result on 2026-11-29 after round 2: `learning coverage OK: 92 file(s) checked` (POC1, POC2 and poc-shared together; shell scripts are not checked by it, their cards are listed here).
 
 Logic file = its content decides behaviour (code, launch, robot and world models, tuned config, build recipes). Setup file = build markers, package metadata, saved maps, documents, stock settings.
@@ -20,6 +20,7 @@ Logic file = its content decides behaviour (code, launch, robot and world models
 | `night-report-flow2.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
 | `quote/factory-quote.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
 | `quote/factory_inputs.yaml` | logic | [quote__factory_inputs.yaml.md](algorithms/quote__factory_inputs.yaml.md) | yes |
+| `quote/scenarios.yaml` | logic | [quote__scenarios.yaml.md](algorithms/quote__scenarios.yaml.md) | yes |
 | `quote/sources.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
 | `ros2_ws/.gitignore` | setup | [ros2_ws__.gitignore.md](algorithms/ros2_ws__.gitignore.md) | yes |
 | `ros2_ws/src/amr_bringup/CMakeLists.txt` | setup | [ros2_ws__src__amr_bringup__CMakeLists.txt.md](algorithms/ros2_ws__src__amr_bringup__CMakeLists.txt.md) | yes |
@@ -72,10 +73,12 @@ Logic file = its content decides behaviour (code, launch, robot and world models
 | `ros2_ws/src/amr_vda5050/setup.cfg` | setup | [ros2_ws__src__amr_vda5050__setup.cfg.md](algorithms/ros2_ws__src__amr_vda5050__setup.cfg.md) | yes |
 | `ros2_ws/src/amr_vda5050/setup.py` | setup | [ros2_ws__src__amr_vda5050__setup.py.md](algorithms/ros2_ws__src__amr_vda5050__setup.py.md) | yes |
 | `tests/test_broker_env.py` | logic | [tests__test_broker_env.py.md](algorithms/tests__test_broker_env.py.md) | yes |
+| `tests/test_business_case.py` | logic | [tests__test_business_case.py.md](algorithms/tests__test_business_case.py.md) | yes |
 | `tests/test_demo_scripts.py` | logic | [tests__test_demo_scripts.py.md](algorithms/tests__test_demo_scripts.py.md) | yes |
 | `tests/test_factory_quote.py` | logic | [tests__test_factory_quote.py.md](algorithms/tests__test_factory_quote.py.md) | yes |
 | `tests/test_factory_stations.py` | logic | [tests__test_factory_stations.py.md](algorithms/tests__test_factory_stations.py.md) | yes |
 | `tests/test_radish_to_bag.py` | logic | [tests__test_radish_to_bag.py.md](algorithms/tests__test_radish_to_bag.py.md) | yes |
+| `tools/business_case.py` | logic | [tools__business_case.py.md](algorithms/tools__business_case.py.md) | yes |
 | `tools/check_sim_files.py` | logic | [tools__check_sim_files.py.md](algorithms/tools__check_sim_files.py.md) | yes |
 | `tools/demo.sh` | logic | [tools__demo.sh.md](algorithms/tools__demo.sh.md) | yes |
 | `tools/factory_quote.py` | logic | [tools__factory_quote.py.md](algorithms/tools__factory_quote.py.md) | yes |

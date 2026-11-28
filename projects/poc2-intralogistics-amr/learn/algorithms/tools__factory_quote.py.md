@@ -27,14 +27,16 @@ Words: **capex** = one-time spend on equipment. **Payback** = months until the y
 6. Work out what the charger planner needs: busy seconds per move = utilisation x robots x 3600 / moves per hour (from step 4's result), and the one-way drive to the charger = shortest aisle route from machine A and line B to the charger, averaged, divided by speed. `tools/factory_quote.py:mean_trip_to_charger_s`
 7. Chargers: build p06x's flat settings (battery, charging rules, robots from step 4, shift length) and run its planner. It compares a run with endless batteries against runs with real batteries and 1 to 4 chargers, and picks the fewest chargers whose lost moves stay under 2 %. `tools/factory_quote.py:p06x_config`
 8. Add the chargers to the money: charger capex = chargers x price; total capex = robots + chargers; payback = total capex / (net saving / 12), or "never" if net saving is not positive. `tools/factory_quote.py:build_quote`
-9. Write the page: an "ASSUMED PRICES" warning with the count of assumed inputs, the answer table, the fleet sizes tried, the worked-out values, every input with its source, and "Not real yet". No date or timing is printed, so the same inputs give the same page. `tools/factory_quote.py:render_page`
-10. Write the file, or in `--check` mode compare it with the saved page. `tools/factory_quote.py:main`
+9. Write the page: an "ASSUMED PRICES" warning with the count of assumed inputs, the answer table, the business case section when one is given, the fleet sizes tried, the worked-out values, every input with its source, and "Not real yet". No date or timing is printed, so the same inputs give the same page. `tools/factory_quote.py:render_page`
+10. Build the full page: the quote, plus the business case section from `tools/business_case.py` when `quote/scenarios.yaml` exists (`--scenarios` picks another file; a missing file leaves the section out). `tools/factory_quote.py:build_page`
+11. Write the file, or in `--check` mode compare it with the saved page. `tools/factory_quote.py:main`
 
 ## 4. Parameters and decisions
 
 - All numbers live in `quote/factory_inputs.yaml` (see its card). This file holds none.
 - Result on 2026-11-29: **2 robots, 1 charger, total capex Rs 51,50,000, payback 53.3 months** with the old assumed wage (Rs 250/hour). Round 3 (same day): with the cited legal minimum wage (Rs 105/hour, overhead 1.29) the labour saving falls to Rs 6,50,160 a year and **payback becomes 247.0 months**: at minimum wage two Rs 25 lakh robots do not pay back. Still an example, not a price: 33 of 39 inputs are assumed.
 - Coder choice: reuse p10 and p06x unchanged (their 73 and 21 tests still pass) instead of rewriting them.
+- Round 4 (same day): the charger moved to the real dock pose (rupees unchanged), and the page gained "When an AMR pays off in an Indian factory" (54 scenarios; see the `business_case.py` card). The base answer is still 247.0 months.
 - Coder choice: charger service and electricity are not counted (p10's running cost covers robots only); the page says so.
 
 ## 5. What breaks
