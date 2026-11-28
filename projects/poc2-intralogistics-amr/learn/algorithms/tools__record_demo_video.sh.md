@@ -9,12 +9,12 @@ Words: **ffmpeg** = a command-line video tool. **x11grab** = its screen-capture 
 ## 2. Inputs and outputs
 
 - Variables: `ROS_DOMAIN_ID`, `GZ_PARTITION` (passed on to the demo), `DASHBOARD_PORT` 8000, `VIDEO_S` 210, `LEAD_S` 10, `READY_TIMEOUT_S` 240, `VIDEO_SIZE` 1920x1080, `FRAMERATE` 30, `OUT` video/poc2-demo.mp4.
-- Reads: `amr_mission/config/mission.yaml` for the pick-up and drop-off stations.
+- Reads: `amr_mission/config/mission.yaml` for the pick-up and drop-off stations, or `mission_factory.yaml` with `--factory` (CNC 1 output -> assembly line infeed). The sim still shows the warehouse world either way.
 - Output: an MP4 file in `video/` (git-ignored). `--dry-run` prints the steps, including the demo's own, and starts nothing.
 
 ## 3. Algorithm
 
-1. Build the order body from `mission.yaml`: pick-up then drop-off, as x, y and heading (theta) in the map frame.
+1. Pick the mission file (`--factory` = `mission_factory.yaml`, else `mission.yaml`; an unknown flag stops with exit 2) and build the order body from it: pick-up then drop-off, as x, y and heading (theta) in the map frame.
 2. Start `tools/demo.sh` in the background in its own process group, so stopping it later also stops the dashboard.
 3. Refuse at the start if the dashboard port already answers (it would be someone else's dashboard). Then poll `GET /api/status` every 2 s until `robot_connection` is `ONLINE`, which the bridge publishes (retained) once it is connected; the dashboard itself answers about 40 s earlier, and an order sent then would be lost. Give up after 240 s, or at once if the demo died.
 4. Start ffmpeg: grab the whole screen at 30 frames a second for 210 s, encode H.264 (the common MP4 video format).
@@ -38,7 +38,7 @@ Words: **ffmpeg** = a command-line video tool. **x11grab** = its screen-capture 
 
 ```mermaid
 flowchart LR
-    M["mission.yaml"] -->|stations| O["order body"]
+    M["mission.yaml or mission_factory.yaml"] -->|stations| O["order body"]
     A["start demo.sh"] --> W{"bridge ONLINE?"}
     W -->|no, 240 s| X["stop"]
     W -->|yes| F["ffmpeg x11grab 210 s"]

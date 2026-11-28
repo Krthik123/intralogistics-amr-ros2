@@ -6,7 +6,11 @@
 #   2. wait until the dashboard answers on /api/status
 #   3. start the screen recording (ffmpeg x11grab)
 #   4. after LEAD_S seconds, send one VDA 5050 order from the dashboard: machine pick-up -> drop-off,
-#      with the stations read from amr_mission/config/mission.yaml
+#      with the stations read from amr_mission/config/mission.yaml, or with --factory from
+#      amr_mission/config/mission_factory.yaml (CNC 1 output -> assembly line infeed, step 4 draft).
+#      Note: sim.launch.py still loads worlds/warehouse.sdf. The factory stations are valid there (both worlds have
+#      the same collision boxes, so the same saved map), but the video shows warehouse shelves until sim.launch.py
+#      can load worlds/factory.sdf.
 #   5. stop when the recording ends (VIDEO_S seconds), then stop the demo (its cleanup runs)
 #
 # ffmpeg manual (man ffmpeg-devices, x11grab): "X11 video input device." ... "This device allows one to capture
@@ -15,7 +19,7 @@
 # window (X11 from Docker) should appear but the browser may record black. Untested. Fallback: GNOME's own
 # screen recorder (Ctrl+Shift+Alt+R) while running tools/demo.sh by hand.
 #
-# Usage: tools/record_demo_video.sh [--dry-run] [--help]
+# Usage: tools/record_demo_video.sh [--dry-run] [--factory] [--help]
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -30,13 +34,15 @@ VIDEO_SIZE="${VIDEO_SIZE:-1920x1080}"
 FRAMERATE="${FRAMERATE:-30}"
 GRAB_DISPLAY="${DISPLAY:-:0}"
 OUT="${OUT:-$HERE/video/poc2-demo.mp4}"
-MISSION="$HERE/ros2_ws/src/amr_mission/config/mission.yaml"
+MISSION_DIR="$HERE/ros2_ws/src/amr_mission/config"
+MISSION="$MISSION_DIR/mission.yaml"
 DRY_RUN=0
 
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY_RUN=1 ;;
-    -h|--help) sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --factory) MISSION="$MISSION_DIR/mission_factory.yaml" ;;
+    -h|--help) sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown argument: $arg (try --help)" >&2; exit 2 ;;
   esac
 done
@@ -47,7 +53,8 @@ run() {
 }
 note() { echo "# $*"; }
 
-# The order body: pick_up then drop_off from mission.yaml (map frame, metres and radians).
+# The order body: pick_up then drop_off from the mission file (map frame, metres and radians).
+# A missing file, station or coordinate stops the script here (set -e), before anything starts.
 ORDER_JSON="$(python3 - "$MISSION" <<'EOF'
 import json, sys, yaml
 stations = yaml.safe_load(open(sys.argv[1], encoding="utf-8"))["stations"]
@@ -58,6 +65,7 @@ print(json.dumps({"stations": [
 EOF
 )"
 
+note "order from $(basename "$MISSION"): $ORDER_JSON"
 note "recording: ROS_DOMAIN_ID=$ROS_DOMAIN_ID GZ_PARTITION=$GZ_PARTITION ${VIDEO_S}s at ${VIDEO_SIZE}@${FRAMERATE} to $OUT"
 if (( DRY_RUN == 1 )); then
   note "dry run: commands are printed, nothing is started. The demo's own sequence follows."

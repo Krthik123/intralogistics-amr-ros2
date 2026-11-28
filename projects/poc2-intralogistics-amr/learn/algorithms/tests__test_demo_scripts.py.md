@@ -7,7 +7,7 @@ Prove, without starting anything, that `make demo` and the video script would ru
 ## 2. Inputs and outputs
 
 - Input: `tools/demo.sh` and `tools/record_demo_video.sh`, always with `--dry-run`; the Makefile through `make -n`.
-- Output: 26 pytest results in under 1 s (11 from round 2, 15 added in round 3 for the old make targets). No Docker, no ROS, no network.
+- Output: 29 pytest results in under 1 s (11 from round 2, 15 added in round 3 for the old make targets, 3 for the video's --factory flag). No Docker, no ROS, no network.
 - Run: `python3 -m pytest projects/poc2-intralogistics-amr/tests/test_demo_scripts.py -q` from the repo root.
 
 ## 3. Algorithm
@@ -19,6 +19,7 @@ Prove, without starting anything, that `make demo` and the video script would ru
 5. With IDs 43 / poc2-b, both container runs carry both values, the domain ID twice (container variable and shell export). `tests/test_demo_scripts.py:test_every_container_run_carries_both_isolation_variables`
 6. A domain ID of 150 or "x", or a partition with a space, is refused with exit 2. `tests/test_demo_scripts.py:test_bad_ids_are_refused`
 7. The video dry run includes the demo's steps, starts ffmpeg x11grab before the order, and the order holds the mission stations. `tests/test_demo_scripts.py:test_record_dry_run_includes_the_demo_and_sends_the_mission_stations`
+7b. With `--factory` the order holds `mission_factory.yaml`'s two stations and not the warehouse ones; without it the warehouse order is unchanged; a misspelt flag stops with exit 2 (backlog Q8, 2026-11-29). `tests/test_demo_scripts.py:test_record_factory_flag_sends_the_factory_mission`, `test_record_without_the_flag_still_sends_the_warehouse_order`, `test_record_refuses_an_unknown_flag`
 8. `make -n demo ROS_DOMAIN_ID=44 GZ_PARTITION=poc2-c` prints exactly the script call with those values. `tests/test_demo_scripts.py:test_make_n_demo_passes_the_ids`
 
 ## 3b. Round 3 additions (old make targets, 2026-11-29)

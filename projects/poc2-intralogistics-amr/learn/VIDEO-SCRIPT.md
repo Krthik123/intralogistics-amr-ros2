@@ -13,9 +13,10 @@ video opens with the robot moving within 10 s, shows one honest failure, and end
 - Run `make demo-dry-run` and read the commands. `make demo-video` (`tools/record_demo_video.sh`) is **not run yet**;
   its own header warns that on this Wayland desktop x11grab may record the browser black. Fallback in the same
   header: GNOME's recorder (Ctrl+Shift+Alt+R) while running `tools/demo.sh` by hand.
-- Note: `record_demo_video.sh` sends the order from `amr_mission/config/mission.yaml` (the warehouse stations). For
-  the factory story below, the order must use `mission_factory.yaml` (cnc_1_out -> line_in_mid). Change or
-  parametrise the script before the real take (a code change: check with Karthik).
+- Note: run `tools/record_demo_video.sh --factory` for the factory story below: it sends `mission_factory.yaml`
+  (cnc_1_out -> line_in_mid) instead of the warehouse stations in `mission.yaml` (flag added 2026-11-29, backlog Q8,
+  dry-run tested only). The simulator still loads `worlds/warehouse.sdf`, so the picture shows shelves, not machines,
+  until `sim.launch.py` can load `worlds/factory.sdf`.
 - Screen: 1920x1080, terminal font 16 pt or larger, RViz panels closed except the map view.
 
 ## Shot list and voice-over

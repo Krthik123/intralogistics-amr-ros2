@@ -14,6 +14,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 POC2 = Path(__file__).resolve().parents[1]
 DEMO = POC2 / "tools" / "demo.sh"
@@ -91,6 +92,31 @@ def test_record_dry_run_includes_the_demo_and_sends_the_mission_stations():
     assert ffmpeg < order
     assert "x11grab" in cmds[ffmpeg]
     assert '"x": 2.0' in cmds[order] and '"x": -2.0' in cmds[order]
+
+
+def test_record_factory_flag_sends_the_factory_mission():
+    # Backlog Q8: --factory sends mission_factory.yaml's stations (CNC 1 output -> assembly line infeed).
+    mission = yaml.safe_load((POC2 / "ros2_ws/src/amr_mission/config/mission_factory.yaml").read_text(encoding="utf-8"))
+    result = _run(RECORD, "--dry-run", "--factory")
+    assert result.returncode == 0, result.stderr
+    order = next(c for c in _commands(result.stdout) if "/api/amr/orders" in c)
+    for name in ("pick_up", "drop_off"):
+        station = mission["stations"][name]
+        assert f'"x": {station["x"]}, "y": {station["y"]}, "theta": {station["yaw"]}' in order
+    assert '"x": 2.0' not in order  # not the warehouse order
+    assert "order from mission_factory.yaml" in result.stdout
+
+
+def test_record_without_the_flag_still_sends_the_warehouse_order():
+    result = _run(RECORD, "--dry-run")
+    assert "order from mission.yaml" in result.stdout
+    order = next(c for c in _commands(result.stdout) if "/api/amr/orders" in c)
+    assert '"x": 2.0' in order and "4.45" not in order
+
+
+def test_record_refuses_an_unknown_flag():
+    result = _run(RECORD, "--dry-run", "--factroy")
+    assert result.returncode == 2 and "unknown argument" in result.stderr
 
 
 @pytest.mark.skipif(shutil.which("make") is None, reason="make not installed")
