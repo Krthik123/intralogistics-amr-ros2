@@ -7,7 +7,7 @@ Prove, without starting anything, that `make demo` and the video script would ru
 ## 2. Inputs and outputs
 
 - Input: `tools/demo.sh` and `tools/record_demo_video.sh`, always with `--dry-run`; the Makefile through `make -n`.
-- Output: 29 pytest results in under 1 s (11 from round 2, 15 added in round 3 for the old make targets, 3 for the video's --factory flag). No Docker, no ROS, no network.
+- Output: 32 pytest results in under 1 s (11 from round 2, 15 added in round 3 for the old make targets, 3 for the video's --factory flag, 3 from the CodeRabbit Q10 fixes). No Docker, no ROS, no network.
 - Run: `python3 -m pytest projects/poc2-intralogistics-amr/tests/test_demo_scripts.py -q` from the repo root.
 
 ## 3. Algorithm
@@ -29,6 +29,13 @@ Prove, without starting anything, that `make demo` and the video script would ru
 3. `sim`, `slam`, `localize` and `demo` share one default, so they still talk to each other. `tests/test_demo_scripts.py:test_one_shared_default_for_old_targets_and_demo`
 4. `make ids` refuses 150, "x" and a partition with a space. `tests/test_demo_scripts.py:test_make_ids_refuses_bad_values`
 5. `demo.sh` checks for other running amr containers. `tests/test_demo_scripts.py:test_demo_preflight_refuses_other_amr_containers`
+6. A dry run with no IDs in the shell still prints the defaults 42 / poc2-demo, never ROS's own default 0. `tests/test_demo_scripts.py:test_default_ids_differ_from_an_unset_run`
+
+## 3c. CodeRabbit Q10 additions (2026-11-29)
+
+1. While another process holds the demo lock file, a second `demo.sh` stops with exit 1 and says another demo is starting: two demos that passed preflight at the same moment used to both start. `tests/test_demo_scripts.py:test_a_second_demo_is_refused_while_the_lock_is_held`
+2. The lock (`flock -n 9`) is taken before preflight, and a dry run never touches the lock file. `tests/test_demo_scripts.py:test_the_lock_comes_before_preflight_and_dry_runs_skip_it`
+3. The video script starts the demo with its input from `/dev/null`: as a background job it would otherwise be stopped when it reads the terminal, and the recording would hang. `tests/test_demo_scripts.py:test_record_starts_the_demo_without_terminal_input`
 
 ## 4. Parameters and decisions
 
