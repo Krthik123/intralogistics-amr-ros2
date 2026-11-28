@@ -68,7 +68,7 @@ def base_header(counter: HeaderCounter, config: BridgeConfig, clock: datetime | 
 def build_connection(
     counter: HeaderCounter, config: BridgeConfig, connection_state: str, clock: datetime | None = None
 ) -> dict[str, Any]:
-    """The connection message: ONLINE when connected, OFFLINE as the broker's last will."""
+    """The connection message: ONLINE when connected, OFFLINE on an orderly stop, CONNECTION_BROKEN as the last will."""
     if connection_state not in CONNECTION_STATES:
         raise ValueError(f"connectionState must be one of {CONNECTION_STATES}, got {connection_state!r}")
     message = base_header(counter, config, clock)

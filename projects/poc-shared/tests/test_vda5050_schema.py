@@ -163,7 +163,12 @@ def test_online_and_will_messages_are_retained_connection_messages(config):
     assert payload["connectionState"] == "ONLINE"
     assert_valid("connection", payload)
     assert_valid("connection", bridge.connection_will())
-    assert bridge.connection_will()["connectionState"] == "OFFLINE"
+    # VDA 5050 3.0.0: the last will is CONNECTION_BROKEN; OFFLINE is the orderly goodbye we send ourselves
+    assert bridge.connection_will()["connectionState"] == "CONNECTION_BROKEN"
+    goodbye = bridge.connection_goodbye()
+    assert_valid("connection", goodbye)
+    assert goodbye["connectionState"] == "OFFLINE"
+    assert goodbye["headerId"] == payload["headerId"] + 1  # same connection-topic counter as ONLINE
 
 
 def test_valid_order_is_accepted_and_visited_in_turn(config):

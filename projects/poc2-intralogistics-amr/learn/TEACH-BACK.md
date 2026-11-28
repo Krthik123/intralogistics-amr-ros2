@@ -54,7 +54,7 @@ and do the break-it labs in `learn/labs/` (step 3 Nav2, step 4 factory, step 5 d
 
 7. **Talking to the factory: VDA 5050** (2 min)
    - Order = nodes and edges with sequence numbers; state goes back; instant actions (cancelOrder, stopPause).
-   - Last will = OFFLINE; ONLINE retained; bad orders rejected with a named error, never ignored.
+   - Last will = CONNECTION_BROKEN, orderly stop = OFFLINE; ONLINE retained; bad orders rejected with a named error, never ignored.
    - Checked against the official 3.0.0 schemas. Not a fleet manager; one robot.
 
 8. **What is not real yet and what I would do next** (1 min)

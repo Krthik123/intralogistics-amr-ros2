@@ -31,8 +31,10 @@ message against the official JSON schemas (5-6). So "is it really VDA 5050?" has
 - `base_header` (57-65): the five fields: headerId, timestamp, version, manufacturer, serialNumber.
 
 ## Lines 68-76: `build_connection`
-ONLINE when connected; OFFLINE is registered with the broker as the robot's **last will** (71), so the fleet
-manager hears "offline" even if the robot dies without saying goodbye.
+ONLINE when connected; CONNECTION_BROKEN is registered with the broker as the robot's **last will**, so the fleet
+manager hears "connection lost" even if the robot dies without saying goodbye; OFFLINE is the orderly goodbye the
+bridge publishes itself on shutdown (`bridge.py: connection_will`, `connection_goodbye`). VDA 5050 3.0.0's
+connection.schema asks for exactly this split.
 
 ## Lines 79-117: `build_order` (used to send test orders)
 An order is a path: **nodes** (places) joined by **edges** (the drive between them), numbered in one sequence:

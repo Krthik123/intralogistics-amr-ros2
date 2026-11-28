@@ -214,16 +214,17 @@ image does not yet have the MQTT library (`README-ship-draft.md` 33).
   sequenceId 0, 2, 4 and edges 1, 3, 5; schema tests `projects/poc-shared/tests/test_vda5050_schema.py` (20 passed).
 
 **28. What happens if the robot loses its connection to the fleet manager?**
-- Say: at connect time the robot registers an MQTT "last will": an OFFLINE message the broker publishes for it if it
-  disappears without saying goodbye. On connect it publishes ONLINE, retained, so a late listener sees the current state.
-- In my robot: `amr_vda5050/amr_vda5050/mqtt_link.py` 35 (`will_set(..., retain=True)`), 19 QoS 1;
-  `amr_vda5050/amr_vda5050/bridge.py` 55-61.
+- Say: at connect time the robot registers an MQTT "last will": a CONNECTION_BROKEN message the broker publishes for it if it
+  disappears without saying goodbye. On connect it publishes ONLINE, retained, so a late listener sees the current state;
+  on an orderly stop it publishes OFFLINE itself, because the broker sends no will on a clean disconnect.
+- In my robot: `amr_vda5050/amr_vda5050/mqtt_link.py` 36 (`will_set(..., retain=True)`), 20 QoS 1;
+  `amr_vda5050/amr_vda5050/bridge.py` `connection_will`, `connection_goodbye`; `mqtt_link.py` `stop`.
 
 **29. How do you handle a bad or conflicting order?**
 - Say: never ignore it silently. Bad JSON, a stale `orderUpdateId`, a new order while one runs, or actions I do not
   support are rejected with a named error in the state message. Unsupported instant actions are reported FAILED.
-- In my robot: `bridge.py` 66-76 (bad JSON -> `messageError`), 86-92 (update id must increase; one order at a time),
-  101-103 (node/edge actions not supported yet), 114-125 (only `cancelOrder` and `stopPause` run).
+- In my robot: `bridge.py` 79-89 (bad JSON -> `messageError`), 99-105 (update id must increase; one order at a time),
+  114-116 (node/edge actions not supported yet), 127-138 (only `cancelOrder` and `stopPause` run).
 - Honest limit: one robot, not a fleet manager; no traffic control or multi-robot path finding.
 
 ## H. Cost (1)

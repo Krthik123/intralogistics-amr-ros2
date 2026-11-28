@@ -118,7 +118,7 @@ class AmrVdaNode:
                 next_publish = time.monotonic() + self._config.state_interval_s
 
     def shutdown(self) -> None:
-        self._link.stop()
+        self._link.stop(goodbye=self._bridge.connection_goodbye())
         self._navigator.destroy_node()
 
 

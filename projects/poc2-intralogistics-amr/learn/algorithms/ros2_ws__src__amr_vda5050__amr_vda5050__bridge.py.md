@@ -26,6 +26,7 @@ The bridge's brain: accepts orders and instant actions from the fleet, hands one
 11. Store the pose and battery from ROS, and keep warnings (for example "no battery reading") until they are cleared. `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py:VdaBridge.on_pose`
 12. Build a state from the current status and publish it on the state topic. Every change ends in one publish, so the fleet never sees a half-updated state. `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py:VdaBridge._publish_state_locked`
 13. Use one re-entrant lock for all of it. The MQTT thread and the ROS thread both call in, and a re-entrant lock lets a locked method call another locked method without deadlock. `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py:VdaBridge.__init__`
+14. Connection messages, three of them, as VDA 5050 3.0.0's connection.schema asks: ONLINE (retained) once the broker accepts the connection; CONNECTION_BROKEN as the last will the broker sends if the robot drops off; OFFLINE, which the bridge sends itself on an orderly shutdown because the broker sends no will on a clean disconnect. `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py:VdaBridge.connection_will`, `VdaBridge.connection_goodbye`, `VdaBridge.announce_online`
 
 ## 4. Parameters and decisions
 

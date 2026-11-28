@@ -53,8 +53,21 @@ class VdaBridge:
     # ----- connection -------------------------------------------------------------------
 
     def connection_will(self) -> dict[str, Any]:
-        """The OFFLINE message the broker publishes for us if we disconnect without saying goodbye."""
-        return build_connection(HeaderCounter(), self._config, "OFFLINE", self._clock_now())
+        """The CONNECTION_BROKEN message the broker publishes for us if we drop off without saying goodbye.
+
+        VDA 5050 3.0.0 connection.schema: "The last will message is to be configured with the connection
+        state set to CONNECTIONBROKEN" (enum value CONNECTION_BROKEN); OFFLINE means "gone offline in a
+        coordinated way", which is what `connection_goodbye` sends.
+        """
+        return build_connection(HeaderCounter(), self._config, "CONNECTION_BROKEN", self._clock_now())
+
+    def connection_goodbye(self) -> dict[str, Any]:
+        """The OFFLINE message we publish ourselves, retained, on an orderly shutdown.
+
+        The broker does not send the last will on a clean disconnect, so without this the retained ONLINE
+        from this run would stay on the broker and the next run's dashboard would read it as live.
+        """
+        return build_connection(self._connection_counter, self._config, "OFFLINE", self._clock_now())
 
     def announce_online(self) -> None:
         """Publish ONLINE, retained, once the broker accepts our connection."""
