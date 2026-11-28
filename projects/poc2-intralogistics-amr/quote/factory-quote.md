@@ -9,7 +9,7 @@ Written by `tools/factory_quote.py` from `quote/factory_inputs.yaml` (POC2 ship-
 | Item | Value |
 |---|---|
 | Robots needed | **2** |
-| Chargers needed | **1** (threshold charging, 0.00 % of moves lost to charging) |
+| Chargers needed | **1** (scheduled charging, 0.00 % of moves lost to charging) |
 | Robot capex | ₹50,00,000 |
 | Charger capex | ₹1,50,000 |
 | **Total capex (one time)** | **₹51,50,000** |
@@ -106,7 +106,7 @@ Every row below is a full run of this quote tool with only the named inputs chan
 | parts moves per year | 192,000 | orders_per_hour x shift hours x shifts x days (p10 cost.tasks_per_year) |
 | busy seconds per move | 62.4 | p10 utilisation x robots x 3600 / moves per hour, for the chosen fleet |
 | drive to charger, one way (s) | 34.3 | shortest aisle route from machine A and line B to the charger, averaged, / speed |
-| shift length (s) | 28,800 | shift_hours_per_day x 3600 |
+| charger simulation length (s) | 57,600 | shift_hours_per_day x shifts_per_day x 3600 (shifts back to back) |
 
 ## Every input
 

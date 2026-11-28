@@ -169,3 +169,17 @@ def test_a_floor_with_no_work_stations_is_refused():
 
     with pytest.raises(fq.InputError, match="at least one pick station or dock"):
         fq.mean_trip_to_charger_s(Graph(), 0.5)
+
+
+@pytest.mark.parametrize("shifts", [1, 2, 3])
+def test_the_charger_simulation_covers_every_shift_back_to_back(entries, shifts):
+    """CodeRabbit, 2026-11-29: the horizon was one shift whatever the roster, so a 3-shift floor's robots
+    started near full and were never drained by shifts 2 and 3; chargers came out too few."""
+    changed = dict(entries)
+    changed["site.shifts_per_day"] = fq.Entry("site.shifts_per_day", shifts, "shifts per day", "test")
+    cfg = fq.p06x_config(changed, robots=2, busy_s_per_task=60.0, trip_s=30.0)
+    shift_s = float(entries["site.shift_hours_per_day"].value) * 3600.0
+    assert cfg["workload.horizon_s"] == shift_s * shifts
+    breaks = [float(s) for s in entries["policy.scheduled_window_starts_s"].value]
+    assert cfg["policy.scheduled_window_starts_s"] == [b + k * shift_s for k in range(shifts) for b in breaks]
+    assert max(cfg["policy.scheduled_window_starts_s"]) < cfg["workload.horizon_s"]

@@ -217,11 +217,17 @@ def p06x_config(entries: dict[str, Entry], robots: int, busy_s_per_task: float, 
                                                         "planner.loss_tolerance_pct"):
             cfg[key] = entry.value
     shift_s = float(_v(entries, "site.shift_hours_per_day")) * 3600.0
+    shifts = int(_v(entries, "site.shifts_per_day"))
+    # The shifts run back to back, so the charger simulation covers the whole working day, not one shift: an
+    # 8 h run for a 3-shift floor started every robot near full and never saw the second and third shift
+    # drain it, so chargers came out too few (CodeRabbit, 2026-11-29). The break windows repeat each shift.
+    windows = [float(start) + k * shift_s for k in range(shifts) for start in cfg["policy.scheduled_window_starts_s"]]
     cfg.update({
         "fleet.robots": robots,
         "workload.tasks_per_hour": float(_v(entries, "site.orders_per_hour")),
         "workload.mean_task_s": busy_s_per_task,
-        "workload.horizon_s": shift_s,
+        "workload.horizon_s": shift_s * shifts,
+        "policy.scheduled_window_starts_s": windows,
         "workload.replications": int(_v(entries, "planner.replications")),
         "dock.trip_s": trip_s,
     })
@@ -268,7 +274,7 @@ def build_quote(entries: dict[str, Entry]) -> FactoryQuote:
             "parts moves per year": (tasks_per_year(site), "orders_per_hour x shift hours x shifts x days (p10 cost.tasks_per_year)"),
             "busy seconds per move": (busy_s_per_task, "p10 utilisation x robots x 3600 / moves per hour, for the chosen fleet"),
             "drive to charger, one way (s)": (trip_s, "shortest aisle route from machine A and line B to the charger, averaged, / speed"),
-            "shift length (s)": (float(_v(entries, "site.shift_hours_per_day")) * 3600.0, "shift_hours_per_day x 3600"),
+            "charger simulation length (s)": (float(_v(entries, "site.shift_hours_per_day")) * 3600.0 * int(_v(entries, "site.shifts_per_day")), "shift_hours_per_day x shifts_per_day x 3600 (shifts back to back)"),
         },
     )
 

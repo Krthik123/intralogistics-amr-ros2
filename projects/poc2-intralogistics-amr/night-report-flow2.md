@@ -95,7 +95,7 @@ No simulator and no ROS node was started. Docker ran only throwaway `colcon test
 | 5. CI file | `.github/workflows/poc2-tests.yml`: a plain-Python job and a colcon job in the image built from the Dockerfile, with `test_navigation` excluded. **Not pushed.** | 0e5b6e9 |
 | Review | CodeRabbit found 13 items. 11 were fixed; 2 were wrong (see below) | d317a41 |
 
-**Factory quote result (assumed prices, not a real quote).** The answer is 2 robots and 1 charger. One charger loses 0.00 % of throughput with the threshold charging policy.
+**Factory quote result (assumed prices, not a real quote).** The answer is 2 robots and 1 charger. One charger loses 0.00 % of throughput with the threshold charging policy. (Q10 update: with the charger run now covering both shifts back to back, still 1 charger and 0.00 %, best policy scheduled charging.)
 - Capex: robots ₹50,00,000, charger ₹1,50,000, total ₹51,50,000.
 - Labour saved: ₹15,60,000 a year. Running cost: ₹4,00,000 a year. Net saving: ₹11,60,000 a year.
 - Payback: 53.3 months.
