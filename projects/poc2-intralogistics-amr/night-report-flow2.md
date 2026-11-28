@@ -309,6 +309,8 @@ Isolation and network exactly as written: `--network none`, `ROS_DOMAIN_ID=77`, 
 
 ### Job 16: free real 2D-lidar recordings for step 8
 
+> Added in Q10 (CodeRabbit): The bag holds no /tf. On replay, `make slam`'s EKF turns /odom into odom -> base_link (config/ekf.yaml odom0), but nothing publishes base_link -> laser (in the sim the robot model does), so slam_toolbox would drop every scan. Step 8 must also run `ros2 run tf2_ros static_transform_publisher --frame-id base_link --child-frame-id laser` with the laser offset from the log's PARAM lines (CodeRabbit, 2026-11-29; not run).
+
 Step 8 = "Run a real lidar recording through the same SLAM" (ship plan). slam_toolbox needs odometry, not just scans. Its official README (https://github.com/SteveMacenski/slam_toolbox, read 2026-11-29): "This node subscribes to laser scan and odometry topics, and publishes map to odom transform and a map", and its tf requirement is "a valid transform from your configured odom_frame to base_frame". So a recording without wheel odometry does not fit directly.
 
 Sizes come from the server's `Content-Length` header (a header request only; no file body was fetched).

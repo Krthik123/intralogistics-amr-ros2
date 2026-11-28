@@ -43,6 +43,8 @@ Outputs:
 
 ## 5. What breaks
 
+- Replay without base_link -> laser: The bag holds no /tf. On replay, `make slam`'s EKF turns /odom into odom -> base_link (config/ekf.yaml odom0), but nothing publishes base_link -> laser (in the sim the robot model does), so slam_toolbox would drop every scan. Step 8 must also run `ros2 run tf2_ros static_transform_publisher --frame-id base_link --child-frame-id laser` with the laser offset from the log's PARAM lines (CodeRabbit, 2026-11-29; not run).
+
 - Wrong beam count or field of view: the walls land at the wrong angles, and slam_toolbox draws a bent map. Check the log's PARAM lines first.
 - Range limit too small: real walls at 40 m are dropped as no-return; too large: noise beyond the sensor's range is kept.
 - Timestamps not sorted: the replay jumps back in time and the mapper resets; the sort prevents this.

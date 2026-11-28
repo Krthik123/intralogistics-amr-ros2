@@ -5,6 +5,8 @@ Output topics:
     /odom   nav_msgs/msg/Odometry       from ODOM lines   (frame_id odom, child base_link)
 The bag is written with the pure-Python rosbags writer, so no ROS install is needed to write
 it. Replaying it (ros2 bag play) needs ROS 2 Jazzy, which runs in the Docker image on the PC.
+The bag holds no /tf: on replay the EKF of slam.launch.py makes odom -> base_link from /odom, and a
+static base_link -> laser transform must be published by hand (see the card, section 5).
 
 Licence: the Radish site (https://radish.sourceforge.net/, fetched 2026-11-05) says the data
 sets are made available under the Creative Commons Attribution Licence and asks for credit
