@@ -210,3 +210,24 @@ def test_verdict_follows_the_target(entries, tmp_path):
     assert "pays off within the 300-month target" in text
     assert "7 days a week" not in text
     assert "does not pay off within the 36-month target" in bc.section(entries)
+
+
+# ---- night review 2026-11-29: loud failures instead of silent or cryptic ones -----------------------------
+
+def test_a_named_scenarios_file_that_does_not_exist_is_an_error(tmp_path, capsys):
+    # Only the default file may be missing; a typo in --scenarios used to drop the section silently.
+    out = tmp_path / "page.md"
+    assert fq.main(["--scenarios", str(tmp_path / "typo.yaml"), "--out", str(out)]) == 1
+    assert "does not exist" in capsys.readouterr().err
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("field, keep", [("shifts_per_day", [1, 3]), ("robot_price_factors", [0.8, 0.6])])
+def test_scenarios_without_the_base_row_are_refused(tmp_path, field, keep):
+    raw = yaml.safe_load(bc.DEFAULT_SCENARIOS.read_text(encoding="utf-8"))
+    raw[field]["value"] = keep
+    raw[field]["source"] = "assumed (test)"
+    path = tmp_path / "scenarios.yaml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    with pytest.raises(fq.InputError, match="must keep the base"):
+        bc.load_scenarios(path)

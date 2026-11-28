@@ -197,11 +197,13 @@ def p10_floor(entries: dict[str, Entry]):
 
 def mean_trip_to_charger_s(graph, speed_m_per_s: float) -> float:
     """One-way drive time to the nearest charger, averaged over the pick stations and docks."""
-    distances = _Distances(graph)
     chargers = graph.nodes_of(t.NodeKind.CHARGER)
     if not chargers:
         raise InputError("floor: list at least one charger")
     work = graph.nodes_of(t.NodeKind.PICK) + graph.nodes_of(t.NodeKind.DOCK)
+    if not work:
+        raise InputError("floor: list at least one pick station or dock")
+    distances = _Distances(graph)
     metres = [min(distances.metres(node.id, c.id) for c in chargers) for node in work]
     return sum(metres) / len(metres) / speed_m_per_s
 
@@ -368,6 +370,11 @@ def main(argv: list[str] | None = None) -> int:
                         help="business case scenarios (default quote/scenarios.yaml; a missing file skips the section)")
     parser.add_argument("--check", action="store_true", help="exit 1 if the saved page differs from a fresh build")
     args = parser.parse_args(argv)
+    if args.scenarios is not None and not args.scenarios.exists():
+        # Only the default file may be missing (then the section is skipped); a named file must exist,
+        # or a typo would silently drop the business case from the page.
+        print(f"error: scenarios file {args.scenarios} does not exist", file=sys.stderr)
+        return 1
     try:
         entries = load_inputs(args.inputs)
         page = build_page(entries, args.scenarios)

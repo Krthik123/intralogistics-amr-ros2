@@ -159,3 +159,13 @@ def test_a_value_must_match_a_whole_number_on_its_line(tmp_path, value, line, ok
     else:
         with pytest.raises(fq.InputError):
             fq.check_source(entry, base=tmp_path)
+
+
+def test_a_floor_with_no_work_stations_is_refused():
+    # Night review 2026-11-29: an empty station list used to crash with ZeroDivisionError (not caught by main).
+    class Graph:
+        def nodes_of(self, kind):
+            return ["charger"] if kind == fq.t.NodeKind.CHARGER else []
+
+    with pytest.raises(fq.InputError, match="at least one pick station or dock"):
+        fq.mean_trip_to_charger_s(Graph(), 0.5)

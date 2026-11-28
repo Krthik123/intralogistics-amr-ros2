@@ -117,6 +117,11 @@ def load_scenarios(path: Path = DEFAULT_SCENARIOS) -> Scenarios:
     )
     if BASE["days"] not in scen.days or BASE["wage"] not in scen.wages:
         raise fq.InputError("scenarios.yaml must keep the base: working_days.six_day and wages.legal_minimum")
+    # The page reads the base row and the list-price column; without them it would stop on a bare KeyError.
+    if BASE["shifts"] not in scen.shifts.value or BASE["price"] not in scen.price_factors.value:
+        raise fq.InputError(
+            f"scenarios.yaml must keep the base: {BASE['shifts']} in shifts_per_day and {BASE['price']:g} in robot_price_factors"
+        )
     return scen
 
 
