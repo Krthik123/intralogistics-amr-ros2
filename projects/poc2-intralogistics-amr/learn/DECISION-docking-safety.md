@@ -82,3 +82,9 @@ plus a test in `amr_tests/test_docking.py` that these keys are present, collisio
 `v_linear_max` is at most 0.3 m/s. The time-step key is left out until its name is checked on the PC.
 
 To approve, type: **"Apply option A from the docking safety note."**
+
+**Ready to merge (backlog Q21, 2026-11-29):** option A is applied, exactly as above, on its own local branch
+`build/poc2-docking-optiona` (commit `0030ff2`, cut from `build/poc2-flow2` at `951d9c3`; not merged, not pushed).
+The seven keys and values match the image's own `nav2_params.yaml` (`docking_server.controller`, lines 44-52); the new
+test `test_docking_controller_keeps_its_collision_check_and_a_speed_cap` fails on today's file and passes there
+(docking + nav-config: 39 pass, 2 skipped). On yes: `git merge build/poc2-docking-optiona` on `build/poc2-flow2`.
