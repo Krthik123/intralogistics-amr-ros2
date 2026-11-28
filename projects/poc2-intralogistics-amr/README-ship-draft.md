@@ -1,0 +1,71 @@
+# README draft for shipping POC2 (step 9) - proposal, not applied
+
+Written by the night Flow 2 session on 2026-11-29. These sections are meant to replace or extend parts of `README.md` when step 9 (ship) starts. Nothing here changes behaviour: the `make demo` target below is a **proposal only**; the Makefile is unchanged.
+
+Why a separate file: Flow 1 edits `README.md` tonight on branch `build/poc-24h`; a draft here avoids a merge conflict. Karthik decides which parts go in.
+
+---
+
+## Proposed section: Start in one command
+
+Today the full demo needs five terminals (sim, localization, Nav2, VDA 5050 bridge, dashboard). The proposal is one target:
+
+```bash
+make demo        # PROPOSAL - does not exist yet
+```
+
+What it would do, in order:
+
+```mermaid
+flowchart LR
+    A[make demo] --> B[make build-ws]
+    B --> C[compose up broker]
+    C --> D[demo.launch.py in the amr container]
+    D --> E[sim + EKF + AMCL on warehouse map]
+    D --> F[Nav2 + Collision Monitor]
+    D --> G[vda_bridge]
+    A --> H[uvicorn dashboard on 127.0.0.1:8000]
+    G -->|MQTT| C
+    H -->|MQTT| C
+```
+
+- New file needed: `ros2_ws/src/amr_bringup/launch/demo.launch.py`, which only includes the existing `sim.launch.py`, `localize.launch.py`, `nav.launch.py` and starts `vda_bridge` (no new logic).
+- Before it can work, three gaps must close (see "What is not real yet" below): the image lacks `python3-paho-mqtt`, the dashboard needs a Python environment with FastAPI, and Nav2 has not yet passed gate P2-3 on the PC.
+- Test before adding it (Robo rule: no Makefile behaviour change without a test): a launch test that starts `demo.launch.py` headless and checks that `/scan`, `/amcl_pose`, the Nav2 lifecycle nodes and the bridge's `connection` message all appear within 120 s.
+
+## Proposed section: How to run each demo
+
+Run from `projects/poc2-intralogistics-amr` unless a line says otherwise. Status is as of 2026-11-29.
+
+| Demo | Command | What you should see | Status |
+|---|---|---|---|
+| 1. Robot in the warehouse | `make sim` | Gazebo with the AMR; `ros2 topic hz /scan` about 10 Hz | Run on the PC (scan 10.04 Hz) |
+| 2. Build the map (SLAM) | `make sim`, then `make slam`, then `tools/map_drive.py` in the container (command at the top of that file) | The map grows in RViz; robot ends within a few cm of its start | Run on the PC, gate P2-2 passed (walls and 6 shelves, back within 4 cm) |
+| 3. Localize on the saved map | `make sim`, then `make localize` | AMCL pose settles on the map; `map -> odom -> base_link` in `tf2_echo` | Frame tree checked live 2026-11-27 |
+| 4. Drive to goals and stop for an obstacle | `ros2 launch amr_bringup nav.launch.py use_sim_time:=true` in the container, then `colcon test --packages-select amr_tests` | 10 of 10 goals; speed near 0.12 m/s in the slow zone, 0 in the stop zone | Built, not yet run on the PC (gate P2-3, Flow 1 step 3) |
+| 5. Five missions with docking | `ros2 run amr_mission mission --ros-args -p mission_config:=... -p docking_config:=...` (full line in `PC_CHECKS.md`, B5) | Five cycle reports, each with the docking error in metres | Built, not run on the PC (gate P2-4) |
+| 6. Fleet order from the dashboard | broker up, `uvicorn dashboard.app:app --port 8000` in `projects/poc-shared`, `ros2 run amr_vda5050 vda_bridge` in the container | Order answered 202; robot drives the stations; robot panel moves | Built, not run (step 6); blocked by the image lacking paho-mqtt |
+| 7. Real lidar log through SLAM | `python3 tools/radish_to_bag.py --download --output data/radish/intel_bag`, then `ros2 bag play data/radish/intel_bag --clock` with SLAM | A map of the Intel Research Lab | Not run; needs `rosbags` and a download (step 8) |
+
+Tests that need no simulator (one line each):
+
+```bash
+# PC Python, from the repo root
+python3 -m pytest projects/poc2-intralogistics-amr/ros2_ws/src/amr_mission/test projects/poc2-intralogistics-amr/ros2_ws/src/amr_tests/test_nav_config.py -q
+cd projects/poc-shared && python3 -m pytest tests/test_vda5050_schema.py tests/test_contracts.py tests/test_join_e2e.py -q
+# Inside the ROS image (all four packages, launch test excluded)
+colcon test --packages-select amr_bringup amr_mission amr_vda5050 amr_tests --ctest-args -E test_navigation
+```
+
+## Proposed replacement: What is not real yet
+
+Keep the current list in `README.md` and add these, all found or confirmed on 2026-11-29:
+
+- **Navigation, missions, docking and the fleet link have never run end to end.** Each piece has tests that pass without the simulator; the simulator gates P2-3 (10/10 goals, obstacle stop), P2-4 (5 missions, docking) and step 6 (dashboard order moves the robot) are still open.
+- **The Docker image cannot run the VDA 5050 bridge yet.** `python3-paho-mqtt` resolves with rosdep but is not installed in `docker/Dockerfile`, so `vda_bridge` fails at import inside the container.
+- **No battery is simulated.** Nothing publishes `/battery_state`; the bridge reports the warning `batteryUnknown` in every state message.
+- **The dashboard and the MQTT round-trip tests need a Python environment** with FastAPI and paho-mqtt (pins in `projects/poc-shared/dashboard/requirements-test.txt`); the PC's system Python has neither.
+- **The navigation test goals are placeholders** until replaced with free aisle cells from the saved map (`amr_tests/test_navigation.py`, `GOALS`).
+- **Station and dock coordinates are placeholders** in `amr_mission/config/mission.yaml` and `amr_bringup/config/docking.yaml` until checked against the saved map.
+- **The factory version (step 4) is not built**: the world and mission still use warehouse station names.
+- **The quote (step 7) is not joined**: the rupee quote (p10) and charger planner (p06x) live on their own branches.
