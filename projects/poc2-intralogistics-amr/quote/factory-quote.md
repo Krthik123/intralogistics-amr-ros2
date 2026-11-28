@@ -68,7 +68,7 @@ Every row below is a full run of this quote tool with only the named inputs chan
 
 ### What this says
 
-- **At the base quote it does not pay off.** 2 robots and 1 charger cost ₹51,50,000; they save 4,800 hours of human work a year, worth ₹6,50,160 at the legal minimum, while robot service costs ₹4,00,000 a year. Payback: 247 months.
+- **At the base quote it does not pay off within the 36-month target.** 2 robots and 1 charger cost ₹51,50,000; they save 4,800 hours of human work a year, worth ₹6,50,160 at the legal minimum, while robot service costs ₹4,00,000 a year. Payback: 247 months.
 - **Why: the robots replace about one person per shift.** 40 moves an hour x 90 s a move = 1.0 person-hours of work per hour, so 2 robots costing ₹51,50,000 replace about one worker per shift.
 - **The legal minimum is not a low guess.** The official average factory worker (ASI 2024-25) costs Rs 110 per worked hour against Rs 135 at the Area A legal minimum, so payback at average pay is 479 months, worse than the base.
 - **Running all day helps most.** 3 shifts, 350 days at the legal minimum: 84 months at list price, 42 months at -40 %.

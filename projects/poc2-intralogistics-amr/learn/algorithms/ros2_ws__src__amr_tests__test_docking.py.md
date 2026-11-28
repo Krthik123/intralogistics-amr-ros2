@@ -7,7 +7,7 @@ Prove, without a simulator and without starting any ROS node, that the docking s
 ## 2. Inputs and outputs
 
 - Inputs: docking.yaml, nav2_params.yaml, collision_monitor.yaml, the saved map (warehouse.yaml + warehouse.pgm), warehouse.sdf and factory.sdf (charger box), model.sdf (robot length), the mission YAML files, mission.py, and inside the POC2 image the installed nav2_simple_commander and nav.launch.py.
-- Output: 16 pass or fail results. On the PC 14 run and 2 skip (they need ROS); inside the image all 16 run.
+- Output: 18 pass or fail results. On the PC 16 run and 2 skip (they need ROS); inside the image all 18 run.
 
 ## 3. Algorithm
 
@@ -17,7 +17,7 @@ Prove, without a simulator and without starting any ROS node, that the docking s
 4. Read the saved map the way map_server does (trinary, negate 0). `ros2_ws/src/amr_tests/test_docking.py:read_saved_map`
 5. Check the dock pose's cell is free and any occupied cell under the robot lies within 0.3 m of the dock pose, where the docking controller ignores collisions. `ros2_ws/src/amr_tests/test_docking.py:test_dock_pose_cell_is_free_and_any_hit_is_inside_the_collision_ignore_zone`
 6. Compute the staging point (0.7 m behind along the dock's x axis) and check it has no occupied cell within 0.5 m. `ros2_ws/src/amr_tests/test_docking.py:test_staging_pose_is_in_open_floor`
-7. Check the launch layout: with docking, the server starts once, before the lifecycle managers, and is last in the navigation manager's list; without docking, both are absent; the inputs stay unchanged. `ros2_ws/src/amr_tests/test_docking.py:test_merged_parameters_activate_the_docking_server`
+7. Check the launch layout: with docking, the server starts once, before the lifecycle managers, and is last in the navigation manager's list; without docking, both are absent; the inputs stay unchanged; a params_file that already lists the server is cleaned either way. `ros2_ws/src/amr_tests/test_docking.py:test_a_params_file_that_already_lists_the_server_is_cleaned`
 8. Check every mission file's dock_id is a listed dock, mission.py calls dockRobotByID, and (in the image) the commander's client uses the action name 'dock_robot', the name the server creates. `ros2_ws/src/amr_tests/test_docking.py:test_simple_commander_action_name_matches_the_server`
 9. In the image only: load nav.launch.py, build its launch description, and run its setup with use_docking true and false: 13 and 12 Node objects, with opennav_docking present only in the first. Building Node objects starts nothing. `ros2_ws/src/amr_tests/test_docking.py:test_launch_file_builds_and_starts_the_docking_server`
 
@@ -34,7 +34,7 @@ Prove, without a simulator and without starting any ROS node, that the docking s
 
 - Charger moved in a world file: test 3 fails for that world and names the gap.
 - Dock pose given in world coordinates (y 4.0 instead of 8.0): test 3 fails on the centre line.
-- Someone adds docking_server to nav2_params.yaml's node_names by hand: the "left out when off" test fails, because use_docking:=false would then hang the manager.
+- Someone adds docking_server to nav2_params.yaml's node_names by hand, or passes a params_file saved from a docking launch: the merge strips it, and the "already lists the server" tests check off drops it and on lists it once. If that cleaning were removed, use_docking:=false would hang the manager.
 - A Nav2 upgrade renames the action: the image test fails on the 'dock_robot' line.
 - On a PC without ROS the last two tests skip, so a broken launch file only shows in the image or in CI's colcon job.
 

@@ -21,9 +21,9 @@ Words: **break-even** = the point where a change stops losing money. **Employer 
 5. Do this for every combination: 3 shift counts x 2 day counts x 3 wages x 3 prices = 54 runs (about 3 s). `tools/business_case.py:build`
 6. Break-even cost per hour: net saving = 0 needs service cost / hours saved; payback in the target months needs (service cost + 12 x capex / target) / hours saved. `tools/business_case.py:Result.break_even_cost_per_hour`
 7. Break-even shift count: the fewest shifts per day whose payback is within the target, or none. `tools/business_case.py:BusinessCase.fewest_shifts`
-8. Write the tables: one change at a time from the base, the full payback grid (bold = within target), break-even cost per hour per shift pattern and price, fewest shifts per wage, days and price. `tools/business_case.py:render_section`
-9. Write the verdict lines, taking every number from the runs and the inputs, none typed in. `tools/business_case.py:verdict`
-10. Return an empty section when there is no scenarios file, so the quote still builds. `tools/business_case.py:section`
+8. Write the tables: one change at a time from the base (the 7-day row only when that option exists), the full payback grid (bold = within target), break-even cost per hour per shift pattern and price, fewest shifts per wage, days and price. `tools/business_case.py:render_section`
+9. Write the verdict lines, taking every number from the runs and the inputs, none typed in; the first line says whether the base meets the target. `tools/business_case.py:verdict`
+10. Return an empty section when there is no scenarios file, so the quote still builds; refuse when the base scenario's payback differs from the quote's (edited quote inputs would make every "one change" row compare against the wrong base). `tools/business_case.py:section`
 
 ## 4. Parameters and decisions
 

@@ -238,6 +238,22 @@ def test_merge_leaves_the_input_files_unchanged():
     assert "docking_server" not in before  # nav2_params.yaml itself never lists it
 
 
+@pytest.mark.parametrize("use_docking", [True, False])
+def test_a_params_file_that_already_lists_the_server_is_cleaned(use_docking):
+    """A custom params_file saved from a docking launch: off must drop it, on must list it once."""
+    nav = load(CONFIG / "nav2_params.yaml")
+    nav["lifecycle_manager_navigation"]["ros__parameters"]["node_names"].insert(0, "docking_server")
+    nav["docking_server"] = {"ros__parameters": {"stale": True}}
+    params = nav_layout.merge_parameters(nav, load(CONFIG / "collision_monitor.yaml"),
+                                         {"PolygonSlow": {}, "PolygonStop": {}}, "/maps",
+                                         load(CONFIG / "docking.yaml") if use_docking else None)
+    names = params["lifecycle_manager_navigation"]["ros__parameters"]["node_names"]
+    assert names.count("docking_server") == (1 if use_docking else 0)
+    assert ("docking_server" in params) == use_docking
+    if use_docking:
+        assert names[-1] == "docking_server" and "stale" not in params["docking_server"]["ros__parameters"]
+
+
 def test_merge_refuses_a_docking_file_without_its_block():
     with pytest.raises(ValueError, match="docking_server"):
         nav_layout.merge_parameters(load(CONFIG / "nav2_params.yaml"), load(CONFIG / "collision_monitor.yaml"),

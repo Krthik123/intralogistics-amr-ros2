@@ -7,7 +7,7 @@ Pin every business case number by working it out by hand from the quote's own fo
 ## 2. Inputs and outputs
 
 - Inputs: `quote/factory_inputs.yaml`, `quote/scenarios.yaml`, `quote/sources.md`, the saved quote page.
-- Output: 23 pass or fail results, plain Python, about 10 s.
+- Output: 25 pass or fail results, plain Python, about 10 s.
 
 ## 3. Algorithm
 
@@ -17,7 +17,7 @@ Pin every business case number by working it out by hand from the quote's own fo
 4. Eight scenarios match the hand formula and a pinned value (107.4, 172.4, 479.2, 126.8, 150.8, 92.2, 28.8, 34.6 months); the base equals the plain quote (247.0); one shift never pays back; robots and chargers are 2 and 1 in all 54 runs. `tests/test_business_case.py:test_scenario_payback_matches_the_hand_formula`
 5. Break-even: the formulas give Rs 83.33 and Rs 440.97 per worked hour at the base pattern, and running the quote tool at those wages gives net saving 0 and a 36-month payback. `tests/test_business_case.py:test_tool_agrees_at_the_break_even_wage`
 6. Fewest shifts: none for the legal minimum and the ASI average at any price; 3 for the ASI upper bound at -40 %. `tests/test_business_case.py:test_fewest_shifts_to_reach_the_target`
-7. The page carries the section before the fleet table and is up to date; with no scenarios file the page is exactly the old quote page. `tests/test_business_case.py:test_no_scenarios_file_means_no_section`
+7. The page carries the section before the fleet table and is up to date; with no scenarios file the page is exactly the old quote page; edited quote inputs are refused; the verdict follows the target and a file without the 7-day option still builds. `tests/test_business_case.py:test_verdict_follows_the_target`
 
 ## 4. Parameters and decisions
 

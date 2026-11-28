@@ -234,8 +234,9 @@ def render_section(case: BusinessCase) -> str:
         ("Base: 2 shifts, 6 days, legal minimum, list price", {}),
         ("1 shift", {"shifts": 1}),
         ("3 shifts", {"shifts": 3}),
-        ("7 days a week", {"days": "seven_day"}),
-    ] + [
+    ] + (
+        [("7 days a week", {"days": "seven_day"})] if "seven_day" in scen.days else []
+    ) + [
         (scen.wages[key].label, {"wage": key}) for key in wages if key != BASE["wage"]
     ] + [
         (f"robot price {_price(p)}", {"price": p}) for p in prices if p != BASE["price"]
@@ -328,7 +329,8 @@ def verdict(case: BusinessCase) -> list[str]:
     human_s = float(case.value("labour.human_seconds_per_task"))
     hours_per_hour = orders * human_s / 3600.0
     lines = [
-        f"- **At the base quote it does not pay off.** {base.robots} robots and {base.chargers} charger cost {inr(base.capex_total_inr)}; "
+        f"- **At the base quote it {'pays off within' if base.payback_months is not None and base.payback_months <= target else 'does not pay off within'} "
+        f"the {target:g}-month target.** {base.robots} robots and {base.chargers} charger cost {inr(base.capex_total_inr)}; "
         f"they save {base.hours_saved:,.0f} hours of human work a year, worth {inr(base.labour_saving_inr)} at the legal minimum, "
         f"while robot service costs {inr(base.running_inr)} a year. Payback: {_months(base.payback_months)} months.",
         f"- **Why: the robots replace about one person per shift.** {orders:g} moves an hour x "
@@ -367,7 +369,15 @@ def section(entries: dict[str, fq.Entry], path: Path = DEFAULT_SCENARIOS) -> str
     """The quote page section, or an empty string when there is no scenarios file."""
     if not Path(path).exists():
         return ""
-    return render_section(build(entries, load_scenarios(path)))
+    case = build(entries, load_scenarios(path))
+    # Every row is "the base quote with one change", so the base must BE the quote on the page.
+    quote = fq.build_quote(entries)
+    if case.get().payback_months != quote.payback_months:
+        raise fq.InputError(
+            "the business case base (2 shifts, 6 days, legal minimum, list price) differs from the quote inputs; "
+            "change scenarios.yaml or tools/business_case.py:BASE together with factory_inputs.yaml"
+        )
+    return render_section(case)
 
 
 if __name__ == "__main__":

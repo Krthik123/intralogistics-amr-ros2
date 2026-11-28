@@ -72,9 +72,10 @@ def merge_parameters(
     """One parameter dictionary for every node; the inputs are left unchanged.
 
     Steps: copy nav2_params; add the Collision Monitor block; put the zone points into
-    PolygonSlow and PolygonStop; point the two mask map servers at maps_dir; if docking is
-    given, add its docking_server block and append docking_server to the navigation
-    lifecycle manager's node_names (once).
+    PolygonSlow and PolygonStop; point the two mask map servers at maps_dir; remove any
+    docking_server block and lifecycle entry the inputs carry; then, if docking is given, add
+    its docking_server block and list docking_server once, last, in the navigation lifecycle
+    manager's node_names.
     """
     merged = copy.deepcopy(nav)
     merged.update(copy.deepcopy(collision))
@@ -90,13 +91,15 @@ def merge_parameters(
         maps_dir, "speed_mask.yaml"
     )
 
+    manager = merged["lifecycle_manager_navigation"]["ros__parameters"]
+    # Start from a list without the docking server, even if a custom params_file already lists it:
+    # the server is listed only when it is really started (both or neither).
+    names = [name for name in manager["node_names"] if name != DOCKING_NODE.name]
+    merged.pop(DOCKING_SECTION, None)
     if docking is not None:
         if DOCKING_SECTION not in docking:
             raise ValueError(f"docking parameters have no top-level {DOCKING_SECTION!r} block")
         merged[DOCKING_SECTION] = copy.deepcopy(docking[DOCKING_SECTION])
-        manager = merged["lifecycle_manager_navigation"]["ros__parameters"]
-        names = list(manager["node_names"])
-        if DOCKING_NODE.name not in names:
-            names.append(DOCKING_NODE.name)
-        manager["node_names"] = names
+        names.append(DOCKING_NODE.name)
+    manager["node_names"] = names
     return merged

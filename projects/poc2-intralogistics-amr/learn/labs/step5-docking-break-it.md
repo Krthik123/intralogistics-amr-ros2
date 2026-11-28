@@ -49,13 +49,16 @@ Repeat with the mission's `docking_config:=/tmp/lab_docking.yaml` (it must run i
 
 **Lines that explain it:**
 
-`ros2_ws/src/amr_bringup/config/docking.yaml` lines 20-22, 29 and 32-37:
+`ros2_ws/src/amr_bringup/config/docking.yaml` lines 20-22, 29 and 30-37:
 
 ```yaml
     charger_1:
       type: "simple_charging_dock"
       frame: map
+      ...
       pose: [-5.95, 8.0, 3.14159265]
+    simple_charging_dock:
+      plugin: "opennav_docking::SimpleChargingDock"
       docking_threshold: 0.05 # m, how close the robot must be to the dock pose to count as docked
       staging_x_offset: -0.7 # m, staging pose sits this far in front of the dock pose
       staging_yaw_offset: 0.0 # rad
@@ -63,6 +66,8 @@ Repeat with the mission's `docking_config:=/tmp/lab_docking.yaml` (it must run i
       use_stall_detection: false
       use_battery_status: false # the sim has no battery topic: "charging" = reached the pose
 ```
+
+The dock (`charger_1`) gives only its type, frame and pose; the behaviour settings sit under the plugin name `simple_charging_dock`, the way Nav2's own example lays them out (`nav2_bringup/params/nav2_params.yaml`, `docking_server` block).
 
 `ros2_ws/src/amr_mission/amr_mission/mission.py` lines 85-92 (`measure_dock_error`): the robot's `map -> base_link` position from TF, then `pose_error_m(position.x, position.y, dock_xy[0], dock_xy[1])`, where `dock_xy` came from the `docking_config` file the mission was given (line 165: `dock_xy = load_dock_xy(docking_path, config.dock_id)`).
 
@@ -102,17 +107,21 @@ Then the mission (T4 line from lab 5.1).
             self.info('"DockRobot" action server not available, waiting...')
 ```
 
-`ros2_ws/src/amr_bringup/launch/nav_layout.py` line 46 and lines 97-100 (the node and its lifecycle entry are added together, or not at all):
+`ros2_ws/src/amr_bringup/launch/nav_layout.py` line 46 and lines 97-104 (the node and its lifecycle entry are added together, or not at all; any entry a custom params file already carries is removed first):
 
 ```python
 DOCKING_NODE = NodeSpec("opennav_docking", "opennav_docking", "docking_server")
 ```
 
 ```python
-        manager = merged["lifecycle_manager_navigation"]["ros__parameters"]
-        names = list(manager["node_names"])
-        if DOCKING_NODE.name not in names:
-            names.append(DOCKING_NODE.name)
+    names = [name for name in manager["node_names"] if name != DOCKING_NODE.name]
+    merged.pop(DOCKING_SECTION, None)
+    if docking is not None:
+        if DOCKING_SECTION not in docking:
+            raise ValueError(f"docking parameters have no top-level {DOCKING_SECTION!r} block")
+        merged[DOCKING_SECTION] = copy.deepcopy(docking[DOCKING_SECTION])
+        names.append(DOCKING_NODE.name)
+    manager["node_names"] = names
 ```
 
 `ros2_ws/src/amr_bringup/launch/nav.launch.py` line 85: `for spec in node_specs(use_docking)`: with `use_docking:=false` the docking server is simply not in the list.

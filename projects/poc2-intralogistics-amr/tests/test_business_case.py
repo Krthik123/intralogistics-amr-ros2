@@ -192,3 +192,21 @@ def test_no_scenarios_file_means_no_section(entries, tmp_path):
     page = fq.build_page(entries, tmp_path / "missing.yaml")
     assert "When an AMR pays off" not in page
     assert page == fq.render_page(fq.build_quote(entries), entries)
+
+
+def test_edited_quote_inputs_are_refused_rather_than_compared_against_a_stale_base(entries):
+    edited = bc.apply(entries, {"site.shifts_per_day": 3})
+    with pytest.raises(fq.InputError, match="differs from the quote inputs"):
+        bc.section(edited)
+
+
+def test_verdict_follows_the_target(entries, tmp_path):
+    raw = yaml.safe_load(bc.DEFAULT_SCENARIOS.read_text(encoding="utf-8"))
+    raw["target_payback_months"]["value"] = 300
+    del raw["working_days"]["seven_day"]  # a file without the 7-day option still builds
+    path = tmp_path / "scenarios.yaml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    text = bc.section(entries, path)
+    assert "pays off within the 300-month target" in text
+    assert "7 days a week" not in text
+    assert "does not pay off within the 36-month target" in bc.section(entries)
