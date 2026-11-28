@@ -322,3 +322,12 @@ def test_a_misspelt_launch_switch_stops_the_launch(text):
     # Night review 2026-11-29: use_docking:=ture used to start Nav2 without the docking server, silently.
     with pytest.raises(ValueError, match="must be true or false"):
         nav_layout.parse_bool("use_docking", text)
+
+
+def test_only_the_docking_server_bypasses_the_collision_monitor():
+    # Every node that moves the robot publishes cmd_vel_nav (smoother -> Collision Monitor -> cmd_vel), as in
+    # Nav2 Jazzy's navigation_launch.py, except the docking server (learn/DECISION-docking-safety.md).
+    remaps = {spec.name: dict(spec.remap) for spec in nav_layout.node_specs(use_docking=True)}
+    assert remaps["controller_server"] == {"cmd_vel": "cmd_vel_nav"}
+    assert remaps["behavior_server"] == {"cmd_vel": "cmd_vel_nav"}  # was missing before the night review
+    assert remaps["docking_server"] == {}

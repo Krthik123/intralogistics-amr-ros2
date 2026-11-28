@@ -44,11 +44,13 @@ Runs once the arguments are known (65). Reads the flags (66-67) and file paths (
 until these are resolved.
 
 ## Helper `nav_layout.py`, read alongside
-- 29-41 `NAV_NODES`, started always: behaviour-tree navigator, planner, controller, behaviours, velocity smoother,
+- 29-46 `NAV_NODES`, started always: behaviour-tree navigator, planner, controller, behaviours, velocity smoother,
   Collision Monitor, and four map servers for the keepout and speed masks.
-- 32-33: the controller's `cmd_vel` is renamed `cmd_vel_nav`, so its commands pass through the smoother and then
-  the Collision Monitor before reaching the wheels.
-- 43-46 **watch this**: the docking server publishes `cmd_vel` "straight to the robot, so it does not pass
+- 32-33 and 34-39: the controller's and the recovery behaviours' `cmd_vel` are renamed `cmd_vel_nav`, so their
+  commands pass through the smoother and then the Collision Monitor before reaching the wheels. (The behaviours'
+  remap was missing until the night review, 2026-11-29: spins and back-ups drove the wheels directly. Nav2's own
+  launch file remaps both.)
+- 48-51 **watch this**: the docking server publishes `cmd_vel` "straight to the robot, so it does not pass
   through the smoother or the Collision Monitor." Same as Nav2's own launch file, but it means the last metre onto
   the charger has no Collision Monitor. A good interview question to answer honestly.
 - 49-53: two lifecycle managers start last; a **lifecycle manager** walks each node from "unconfigured" to "active".

@@ -20,7 +20,7 @@ Decide which navigation nodes `nav.launch.py` starts and build the one parameter
 ## 4. Parameters and decisions
 
 - Docking server: package and program `opennav_docking`, node name `docking_server`, the same as Nav2 Jazzy's own `navigation_launch.py` (read inside the image on 2026-11-29). Nav2's file gives it no cmd_vel rename, so here it has none either: during the final approach its commands go straight to the robot, not through the smoother or the Collision Monitor. Its own controller checks the local costmap for collisions instead (`controller.use_collision_detection`, docs default true).
-- The controller's cmd_vel is renamed to cmd_vel_nav, so its commands pass the velocity smoother and the Collision Monitor (nav2_params.yaml, collision_monitor.yaml).
+- The controller's and the behaviour server's cmd_vel are renamed to cmd_vel_nav, so their commands (path following, and the spin / back-up recoveries) pass the velocity smoother and the Collision Monitor (nav2_params.yaml, collision_monitor.yaml), as in Nav2's own navigation_launch.py. The behaviour server's remap was added in the night review (2026-11-29). Only the docking server publishes cmd_vel directly.
 - nav2_params.yaml itself never lists docking_server. The name is added here, only when the node really starts.
 - Plain Python with no ROS imports, so test_docking.py runs on the PC and in CI's plain job.
 

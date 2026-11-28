@@ -31,7 +31,12 @@ NAV_NODES: tuple[NodeSpec, ...] = (
     NodeSpec("nav2_planner", "planner_server", "planner_server"),
     NodeSpec("nav2_controller", "controller_server", "controller_server",
              (("cmd_vel", "cmd_vel_nav"),)),
-    NodeSpec("nav2_behaviors", "behavior_server", "behavior_server"),
+    # Recoveries (spin, back up, drive on heading) also publish cmd_vel_nav, so they pass through the
+    # smoother and the Collision Monitor too. Nav2 Jazzy's navigation_launch.py remaps it the same way:
+    # remappings=remappings + [('cmd_vel', 'cmd_vel_nav')]. (Night review 2026-11-29: this remap was missing,
+    # so recoveries drove the wheels directly.)
+    NodeSpec("nav2_behaviors", "behavior_server", "behavior_server",
+             (("cmd_vel", "cmd_vel_nav"),)),
     NodeSpec("nav2_velocity_smoother", "velocity_smoother", "velocity_smoother"),
     NodeSpec("nav2_collision_monitor", "collision_monitor", "collision_monitor"),
     NodeSpec("nav2_map_server", "map_server", "map_server_keepout"),

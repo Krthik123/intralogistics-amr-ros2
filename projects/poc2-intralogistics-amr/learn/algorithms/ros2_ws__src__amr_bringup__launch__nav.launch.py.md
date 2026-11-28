@@ -8,7 +8,7 @@ Start the AMR's navigation stack as separate ROS 2 nodes (planner, controller, c
 
 - Launch arguments: use_sim_time (true or false), params_file (path to nav2_params.yaml), collision_params_file (path to collision_monitor.yaml), use_docking (true by default), docking_params_file (path to docking.yaml).
 - Reads: those YAML files, decisions.yaml (through zone_geometry.py), and the mask YAML files in the installed maps folder (paths only).
-- Output: one temporary YAML file holding every node's parameters, and 13 ROS 2 nodes started in order (12 with use_docking:=false). Robot-side topics: the controller publishes cmd_vel_nav, the smoother publishes cmd_vel_smoothed, the Collision Monitor publishes cmd_vel (speeds in m/s and rad/s). The docking server publishes cmd_vel directly during the final approach, as in Nav2's own launch file.
+- Output: one temporary YAML file holding every node's parameters, and 13 ROS 2 nodes started in order (12 with use_docking:=false). Robot-side topics: the controller and the behaviour server (recoveries) publish cmd_vel_nav, the smoother publishes cmd_vel_smoothed, the Collision Monitor publishes cmd_vel (speeds in m/s and rad/s). The docking server publishes cmd_vel directly during the final approach, as in Nav2's own launch file.
 
 ## 3. Algorithm
 

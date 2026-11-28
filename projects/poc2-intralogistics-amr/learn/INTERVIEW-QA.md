@@ -183,7 +183,7 @@ image does not yet have the MQTT library (`README-ship-draft.md` 33).
   hardware stop zones, a safety PLC, and compliance with ISO 3691-4 (driverless industrial trucks). Also: the docking
   controller in Nav2 publishes `cmd_vel` straight to the robot, bypassing my smoother and Collision Monitor.
 - In my robot: `README.md` 65 (not compliant with ISO 3691-4, not for use near people); `amr_bringup/launch/nav_layout.py`
-  44-45 (the docking bypass).
+  48-51 (the docking bypass); options and my recommendation in `learn/DECISION-docking-safety.md`.
 
 ## F. Mission and docking (2)
 
