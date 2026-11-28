@@ -3,7 +3,7 @@
 Every file in `projects/poc2-intralogistics-amr/` (tracked in git; `build/`, `install/`, `log/` and `learn/` itself skipped) mapped to its card. Written 2026-11-29 by the night Flow 2 session.
 
 - Files: 69. Logic files: 44, each with its own full card and a Mermaid diagram. Setup, data and document files: 25, each with its own card or the shared card `algorithms/setup-files.md`.
-- Mapped: 70 of 70 (100%). Round 3 (2026-11-29) added `tests/test_broker_env.py` (job 6), `quote/sources.md` (job 10) and the factory draft: `worlds/factory.sdf`, `config/factory_stations.yaml`, `amr_mission/config/mission_factory.yaml`, `tests/test_factory_stations.py` (job 9). The break-it lab sheets live in `learn/labs/` (not code, no cards). Round 2 (2026-11-29) added the factory quote (step 7) and the demo scripts (step 9).
+- Mapped: 72 of 72 (100%). Round 4 (2026-11-29) added `launch/nav_layout.py` and `amr_tests/test_docking.py` (job 11, docking server). Round 3 (2026-11-29) added `tests/test_broker_env.py` (job 6), `quote/sources.md` (job 10) and the factory draft: `worlds/factory.sdf`, `config/factory_stations.yaml`, `amr_mission/config/mission_factory.yaml`, `tests/test_factory_stations.py` (job 9). The break-it lab sheets live in `learn/labs/` (not code, no cards). Round 2 (2026-11-29) added the factory quote (step 7) and the demo scripts (step 9).
 - Machine check: `python3 projects/poc-shared/tools/check_learning_coverage.py` from the repo root (every code and config file has a complete six-section card with working `file.py:function` pointers). Result on 2026-11-29 after round 2: `learning coverage OK: 92 file(s) checked` (POC1, POC2 and poc-shared together; shell scripts are not checked by it, their cards are listed here).
 
 Logic file = its content decides behaviour (code, launch, robot and world models, tuned config, build recipes). Setup file = build markers, package metadata, saved maps, documents, stock settings.
@@ -31,6 +31,7 @@ Logic file = its content decides behaviour (code, launch, robot and world models
 | `ros2_ws/src/amr_bringup/config/slam.yaml` | setup | [ros2_ws__src__amr_bringup__config__slam.yaml.md](algorithms/ros2_ws__src__amr_bringup__config__slam.yaml.md) | yes |
 | `ros2_ws/src/amr_bringup/launch/localize.launch.py` | logic | [ros2_ws__src__amr_bringup__launch__localize.launch.py.md](algorithms/ros2_ws__src__amr_bringup__launch__localize.launch.py.md) | yes |
 | `ros2_ws/src/amr_bringup/launch/nav.launch.py` | logic | [ros2_ws__src__amr_bringup__launch__nav.launch.py.md](algorithms/ros2_ws__src__amr_bringup__launch__nav.launch.py.md) | yes |
+| `ros2_ws/src/amr_bringup/launch/nav_layout.py` | logic | [ros2_ws__src__amr_bringup__launch__nav_layout.py.md](algorithms/ros2_ws__src__amr_bringup__launch__nav_layout.py.md) | yes |
 | `ros2_ws/src/amr_bringup/launch/sim.launch.py` | logic | [ros2_ws__src__amr_bringup__launch__sim.launch.py.md](algorithms/ros2_ws__src__amr_bringup__launch__sim.launch.py.md) | yes |
 | `ros2_ws/src/amr_bringup/launch/slam.launch.py` | logic | [ros2_ws__src__amr_bringup__launch__slam.launch.py.md](algorithms/ros2_ws__src__amr_bringup__launch__slam.launch.py.md) | yes |
 | `ros2_ws/src/amr_bringup/launch/zone_geometry.py` | logic | [ros2_ws__src__amr_bringup__launch__zone_geometry.py.md](algorithms/ros2_ws__src__amr_bringup__launch__zone_geometry.py.md) | yes |
@@ -57,6 +58,7 @@ Logic file = its content decides behaviour (code, launch, robot and world models
 | `ros2_ws/src/amr_mission/test/test_mission_logic.py` | logic | [ros2_ws__src__amr_mission__test__test_mission_logic.py.md](algorithms/ros2_ws__src__amr_mission__test__test_mission_logic.py.md) | yes |
 | `ros2_ws/src/amr_tests/CMakeLists.txt` | setup | [setup-files.md](algorithms/setup-files.md) | - |
 | `ros2_ws/src/amr_tests/package.xml` | setup | [ros2_ws__src__amr_tests__package.xml.md](algorithms/ros2_ws__src__amr_tests__package.xml.md) | yes |
+| `ros2_ws/src/amr_tests/test_docking.py` | logic | [ros2_ws__src__amr_tests__test_docking.py.md](algorithms/ros2_ws__src__amr_tests__test_docking.py.md) | yes |
 | `ros2_ws/src/amr_tests/test_nav_config.py` | logic | [ros2_ws__src__amr_tests__test_nav_config.py.md](algorithms/ros2_ws__src__amr_tests__test_nav_config.py.md) | yes |
 | `ros2_ws/src/amr_tests/test_navigation.py` | logic | [ros2_ws__src__amr_tests__test_navigation.py.md](algorithms/ros2_ws__src__amr_tests__test_navigation.py.md) | yes |
 | `ros2_ws/src/amr_vda5050/amr_vda5050/__init__.py` | logic | [ros2_ws__src__amr_vda5050__amr_vda5050____init__.py.md](algorithms/ros2_ws__src__amr_vda5050__amr_vda5050____init__.py.md) | yes |
