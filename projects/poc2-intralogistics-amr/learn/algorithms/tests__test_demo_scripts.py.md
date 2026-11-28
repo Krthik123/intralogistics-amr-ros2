@@ -1,0 +1,45 @@
+# Algorithm card: tests/test_demo_scripts.py
+
+## 1. Purpose
+
+Prove, without starting anything, that `make demo` and the video script would run their commands in the right order and that every container carries `ROS_DOMAIN_ID` and `GZ_PARTITION`, so a demo can never cross-talk with another simulator.
+
+## 2. Inputs and outputs
+
+- Input: `tools/demo.sh` and `tools/record_demo_video.sh`, always with `--dry-run`; the Makefile through `make -n`.
+- Output: 11 pytest results in under 1 s. No Docker, no ROS, no network.
+- Run: `python3 -m pytest projects/poc2-intralogistics-amr/tests/test_demo_scripts.py -q` from the repo root.
+
+## 3. Algorithm
+
+1. Run a script with `--dry-run` in a clean environment (any `ROS_DOMAIN_ID` or `GZ_PARTITION` from the shell removed) and keep the printed `+ ...` lines, with the shell quoting undone. `tests/test_demo_scripts.py:_commands`
+2. Both scripts pass `bash -n` (a syntax check that runs nothing). `tests/test_demo_scripts.py:test_scripts_parse`
+3. The steps appear in order: build, screen access, broker, stack, dashboard, then cleanup. `tests/test_demo_scripts.py:test_dry_run_prints_the_steps_in_order`
+4. Inside the stack command: sim, then localization, then Nav2, then the bridge. `tests/test_demo_scripts.py:test_stack_starts_sim_then_localize_then_nav_then_bridge`
+5. With IDs 43 / poc2-b, both container runs carry both values, the domain ID twice (container variable and shell export). `tests/test_demo_scripts.py:test_every_container_run_carries_both_isolation_variables`
+6. A domain ID of 150 or "x", or a partition with a space, is refused with exit 2. `tests/test_demo_scripts.py:test_bad_ids_are_refused`
+7. The video dry run includes the demo's steps, starts ffmpeg x11grab before the order, and the order holds the mission stations. `tests/test_demo_scripts.py:test_record_dry_run_includes_the_demo_and_sends_the_mission_stations`
+8. `make -n demo ROS_DOMAIN_ID=44 GZ_PARTITION=poc2-c` prints exactly the script call with those values. `tests/test_demo_scripts.py:test_make_n_demo_passes_the_ids`
+
+## 4. Parameters and decisions
+
+- Only `--dry-run` is tested; whether the demo really works needs the PC with the simulator (ship-plan step 9).
+- The default IDs (42, poc2-demo) are checked so a change to them is a deliberate edit.
+
+## 5. What breaks
+
+- Someone adds a container run without the two `-e` flags: step 5 fails, which is the point.
+- Changing the printed format of `run` (the `+ ` prefix): every order test fails; update `_commands`.
+- `make` missing: the last test is skipped with a reason.
+
+## 6. Diagram
+
+```mermaid
+flowchart LR
+    S["demo.sh --dry-run"] --> C["printed commands"]
+    C --> O["order check"]
+    C --> I["both IDs on every run"]
+    B["bad IDs"] -->|exit 2| R["refusal check"]
+    V["record --dry-run"] --> F["ffmpeg before order"]
+    M["make -n demo"] --> E["exact call"]
+```

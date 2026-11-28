@@ -1,0 +1,49 @@
+# Algorithm card: tools/record_demo_video.sh
+
+## 1. Purpose
+
+Record the 3-4 minute demo video for shipping (ship-plan step 9): start the demo, record the screen, and send one fleet order from the dashboard so the robot visibly drives. **Written, not run yet** (2026-11-29).
+
+Words: **ffmpeg** = a command-line video tool. **x11grab** = its screen-capture input ("This device allows one to capture a region of an X11 display", `man ffmpeg-devices`).
+
+## 2. Inputs and outputs
+
+- Variables: `ROS_DOMAIN_ID`, `GZ_PARTITION` (passed on to the demo), `DASHBOARD_PORT` 8000, `VIDEO_S` 210, `LEAD_S` 10, `READY_TIMEOUT_S` 240, `VIDEO_SIZE` 1920x1080, `FRAMERATE` 30, `OUT` video/poc2-demo.mp4.
+- Reads: `amr_mission/config/mission.yaml` for the pick-up and drop-off stations.
+- Output: an MP4 file in `video/` (git-ignored). `--dry-run` prints the steps, including the demo's own, and starts nothing.
+
+## 3. Algorithm
+
+1. Build the order body from `mission.yaml`: pick-up then drop-off, as x, y and heading (theta) in the map frame.
+2. Start `tools/demo.sh` in the background in its own process group, so stopping it later also stops the dashboard.
+3. Poll `GET /api/status` every 2 s until the dashboard answers; give up after 240 s, or at once if the demo died.
+4. Start ffmpeg: grab the whole screen at 30 frames a second for 210 s, encode H.264 (the common MP4 video format).
+5. Wait 10 s so the video opens on a still robot, then `POST /api/amr/orders` with the two stations; the dashboard turns it into a VDA 5050 order on MQTT.
+6. Wait for ffmpeg to finish, print the file name, and on exit send Ctrl-C to the demo's process group, which runs the demo's cleanup.
+
+## 4. Parameters and decisions
+
+- 210 s = 3.5 minutes, inside the ship plan's 3-4 minutes.
+- The order uses the mission placeholders; after ship-plan step 4 it uses the factory stations without a code change.
+- Karthik decides the final video length and what is on screen (Gazebo, RViz, dashboard).
+
+## 5. What breaks
+
+- This PC runs a Wayland desktop. x11grab sees X11 windows only; the Gazebo window from Docker is X11, the browser may record black. Untested. Fallback: GNOME's recorder (Ctrl+Shift+Alt+R) with `make demo`.
+- Every blocker of `tools/demo.sh` stops this too (the demo's preflight fails, the dashboard never answers, the script exits after the demo dies).
+- `VIDEO_SIZE` larger than the screen: ffmpeg refuses to start.
+- Disk: 3.5 min at 1080p is roughly 50-200 MB (estimate, not measured).
+
+## 6. Diagram
+
+```mermaid
+flowchart LR
+    M["mission.yaml"] -->|stations| O["order body"]
+    A["start demo.sh"] --> W{"dashboard up?"}
+    W -->|no, 240 s| X["stop"]
+    W -->|yes| F["ffmpeg x11grab 210 s"]
+    F --> L["wait 10 s"]
+    O --> L
+    L -->|POST /api/amr/orders| R["robot drives"]
+    F -->|done| C["stop demo, cleanup"]
+```

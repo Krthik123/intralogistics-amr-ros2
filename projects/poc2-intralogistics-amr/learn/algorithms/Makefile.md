@@ -19,12 +19,14 @@ Give one short command for each POC2 task (build the image, check the files, bui
 4. `make slam` and `make localize` do the same with `slam.launch.py` and `localize.launch.py`. They assume the workspace was built, which `make sim` does. `tools/check_sim_files.py:main`
 5. `make test` builds the one package and runs `colcon test`; `colcon test-result --verbose` prints each result and sets the exit code. `tools/check_sim_files.py:main`
 6. `make quote` runs plain Python, no Docker: the factory quote tool writes `quote/factory-quote.md` (robots, chargers, rupees). `tools/factory_quote.py:main`
+7. `make demo`, `make demo-dry-run` and `make demo-video` call `tools/demo.sh` and `tools/record_demo_video.sh` with `ROS_DOMAIN_ID` (default 42) and `GZ_PARTITION` (default poc2-demo) in front, so `make -n demo` shows the IDs. Override on the command line: `make demo ROS_DOMAIN_ID=43 GZ_PARTITION=poc2-b`. Written 2026-11-29, not run. `tests/test_demo_scripts.py:test_make_n_demo_passes_the_ids`
 
 ## 4. Parameters and decisions
 
 - The ROS setup line `/opt/ros/jazzy/setup.bash`: fixed by the Jazzy image.
 - The compose file path: fixed relative to this Makefile.
 - No decision value lives here; the EKF sensor choice is read by the launch file.
+- `ROS_DOMAIN_ID ?= 42`, `GZ_PARTITION ?= poc2-demo`: used only by the demo targets. The older targets (`sim`, `slam`, `localize`, `test`) set neither, so two of them at once share one ROS network and one Gazebo world.
 
 ## 5. What breaks
 
@@ -46,4 +48,5 @@ flowchart LR
     E --> H[make localize]
     E --> I[make test]
     Q[make quote] --> R[quote page, no Docker]
+    X[make demo] -->|ROS_DOMAIN_ID, GZ_PARTITION| Y[tools/demo.sh]
 ```
