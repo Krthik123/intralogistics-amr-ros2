@@ -8,6 +8,7 @@ This file says what to read, in which order, while the code is built. Karthik le
 2. `learn/overview.md` - one diagram of the whole robot stack (not on the branch yet).
 3. The cards in `learn/algorithms/`, one per node, launch file and config file, in the order a mission runs: bringup (simulation launch, EKF, localisation), navigation (Nav2 parameters, Collision Monitor), docking, mission, VDA 5050 bridge, then the launch tests.
 4. `learn/algorithms/Makefile.md` - what each `make` target runs (written by B4).
+5. `learn/COVERAGE.md` - which card covers each file in this folder (100% mapped); `learn/algorithms/setup-files.md` covers the build markers, saved maps and documents.
 
 ## Status of the cards
 
