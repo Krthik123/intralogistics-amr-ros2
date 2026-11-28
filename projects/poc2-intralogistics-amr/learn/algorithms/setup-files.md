@@ -15,6 +15,7 @@ These files hold no logic: they are build markers, saved maps, documents or stoc
 | `README-ship-draft.md` | Proposed README sections for shipping (step 9) | Not applied; see the file's first lines |
 | `.gitignore` | Ignore rule for `video/` | The demo video (`make demo-video`) is large and is shared as a link, not committed |
 | `quote/factory-quote.md` | The factory quote page, written by `tools/factory_quote.py` (`make quote`) | Generated, never edited by hand; `tests/test_factory_quote.py` fails if it is stale |
+| `quote/BUYER-BRIEF-draft.md` | Draft list of 5 Indian plants that fit the business case, each pain quoted from a public page | Who to show the quote to first; a draft, nothing sent, no one contacted |
 | `quote/sources.md` | The sourced Indian figures the quote cites (AMR price, minimum wage, overhead parts, shift length), one per line, each with URL, quoted words and an OFFICIAL / SECOND-HAND label | Hand-written; `tools/factory_quote.py` refuses an input whose cited line lacks its number |
 | `night-report-flow2.md` | Night report of 2026-11-29 | Tests run, fixes, open questions |
 | `LEARNING.md` | Reading order | Where Karthik starts and in which order to read the cards |

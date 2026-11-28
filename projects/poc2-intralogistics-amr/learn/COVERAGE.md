@@ -2,9 +2,9 @@
 
 Every file in `projects/poc2-intralogistics-amr/` (tracked in git; `build/`, `install/`, `log/` and `learn/` itself skipped) mapped to its card. Written 2026-11-29 by the night Flow 2 session.
 
-- Files: 69. Logic files: 44, each with its own full card and a Mermaid diagram. Setup, data and document files: 25, each with its own card or the shared card `algorithms/setup-files.md`.
-- Mapped: 75 of 75 (100%). Round 4 (2026-11-29) added `launch/nav_layout.py` and `amr_tests/test_docking.py` (job 11, docking server), and `tools/business_case.py`, `quote/scenarios.yaml`, `tests/test_business_case.py` (job 12, business case). Round 3 (2026-11-29) added `tests/test_broker_env.py` (job 6), `quote/sources.md` (job 10) and the factory draft: `worlds/factory.sdf`, `config/factory_stations.yaml`, `amr_mission/config/mission_factory.yaml`, `tests/test_factory_stations.py` (job 9). The break-it lab sheets live in `learn/labs/` (not code, no cards). Round 2 (2026-11-29) added the factory quote (step 7) and the demo scripts (step 9).
-- Machine check: `python3 projects/poc-shared/tools/check_learning_coverage.py` from the repo root (every code and config file has a complete six-section card with working `file.py:function` pointers). Result on 2026-11-29 after round 2: `learning coverage OK: 92 file(s) checked` (POC1, POC2 and poc-shared together; shell scripts are not checked by it, their cards are listed here).
+- Files: 80. Logic files: 53, each with its own full card and a Mermaid diagram. Setup, data and document files: 27, each with its own card or the shared card `algorithms/setup-files.md`.
+- Mapped: 80 of 80 (100%). Q13 and Q14 (2026-11-29) added the cards for `tests/test_vda5050_e2e.py` (end-to-end order test), `tests/test_mqtt_goodbye.py`, `tests/test_launch_clock.py`, `tests/test_ship_draft_commands.py` (the three Q10 tests that had none) and the row for `quote/BUYER-BRIEF-draft.md` (shared card). Round 4 (2026-11-29) added `launch/nav_layout.py` and `amr_tests/test_docking.py` (job 11, docking server), and `tools/business_case.py`, `quote/scenarios.yaml`, `tests/test_business_case.py` (job 12, business case). Round 3 (2026-11-29) added `tests/test_broker_env.py` (job 6), `quote/sources.md` (job 10) and the factory draft: `worlds/factory.sdf`, `config/factory_stations.yaml`, `amr_mission/config/mission_factory.yaml`, `tests/test_factory_stations.py` (job 9). The break-it lab sheets live in `learn/labs/` (not code, no cards). Round 2 (2026-11-29) added the factory quote (step 7) and the demo scripts (step 9).
+- Machine check: `python3 projects/poc-shared/tools/check_learning_coverage.py` from the repo root (every code and config file has a complete six-section card with working `file.py:function` pointers). Result on 2026-11-29 after Q14, run on a clean copy of the committed tree (`git archive HEAD projects`, so the untracked colcon `ros2_ws/build/` and `ros2_ws/install/` are left out): `learning coverage OK: 106 file(s) checked, each with a complete card` (POC1, POC2 and poc-shared together; shell scripts are not checked by it, their cards are listed here). Run in the worktree itself it also lists those build folders, which are git-ignored and not branch files.
 
 Logic file = its content decides behaviour (code, launch, robot and world models, tuned config, build recipes). Setup file = build markers, package metadata, saved maps, documents, stock settings.
 
@@ -18,6 +18,7 @@ Logic file = its content decides behaviour (code, launch, robot and world models
 | `README.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
 | `docker/Dockerfile` | logic | [docker__Dockerfile.md](algorithms/docker__Dockerfile.md) | yes |
 | `night-report-flow2.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
+| `quote/BUYER-BRIEF-draft.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
 | `quote/factory-quote.md` | setup | [setup-files.md](algorithms/setup-files.md) | - |
 | `quote/factory_inputs.yaml` | logic | [quote__factory_inputs.yaml.md](algorithms/quote__factory_inputs.yaml.md) | yes |
 | `quote/scenarios.yaml` | logic | [quote__scenarios.yaml.md](algorithms/quote__scenarios.yaml.md) | yes |
@@ -77,7 +78,11 @@ Logic file = its content decides behaviour (code, launch, robot and world models
 | `tests/test_demo_scripts.py` | logic | [tests__test_demo_scripts.py.md](algorithms/tests__test_demo_scripts.py.md) | yes |
 | `tests/test_factory_quote.py` | logic | [tests__test_factory_quote.py.md](algorithms/tests__test_factory_quote.py.md) | yes |
 | `tests/test_factory_stations.py` | logic | [tests__test_factory_stations.py.md](algorithms/tests__test_factory_stations.py.md) | yes |
+| `tests/test_launch_clock.py` | logic | [tests__test_launch_clock.py.md](algorithms/tests__test_launch_clock.py.md) | yes |
+| `tests/test_mqtt_goodbye.py` | logic | [tests__test_mqtt_goodbye.py.md](algorithms/tests__test_mqtt_goodbye.py.md) | yes |
 | `tests/test_radish_to_bag.py` | logic | [tests__test_radish_to_bag.py.md](algorithms/tests__test_radish_to_bag.py.md) | yes |
+| `tests/test_ship_draft_commands.py` | logic | [tests__test_ship_draft_commands.py.md](algorithms/tests__test_ship_draft_commands.py.md) | yes |
+| `tests/test_vda5050_e2e.py` | logic | [tests__test_vda5050_e2e.py.md](algorithms/tests__test_vda5050_e2e.py.md) | yes |
 | `tools/business_case.py` | logic | [tools__business_case.py.md](algorithms/tools__business_case.py.md) | yes |
 | `tools/check_sim_files.py` | logic | [tools__check_sim_files.py.md](algorithms/tools__check_sim_files.py.md) | yes |
 | `tools/demo.sh` | logic | [tools__demo.sh.md](algorithms/tools__demo.sh.md) | yes |
@@ -85,3 +90,15 @@ Logic file = its content decides behaviour (code, launch, robot and world models
 | `tools/map_drive.py` | logic | [tools__map_drive.py.md](algorithms/tools__map_drive.py.md) | yes |
 | `tools/radish_to_bag.py` | logic | [tools__radish_to_bag.py.md](algorithms/tools__radish_to_bag.py.md) | yes |
 | `tools/record_demo_video.sh` | logic | [tools__record_demo_video.sh.md](algorithms/tools__record_demo_video.sh.md) | yes |
+
+## The copied projects inside this branch
+
+`projects/p10-amr-quote/` and `projects/p06x-charger-planner/` were copied into this branch for the factory quote (`tools/factory_quote.py` imports both). Their cards live in each copy's own `learn/algorithms/` folder; the coverage checker does not scan them, so this table was made by hand on 2026-11-29 (Q14) with `git ls-files`.
+
+| Copy | Tracked files outside `learn/` | Own card | Shared card `learn/algorithms/setup-files.md` |
+|---|---|---|---|
+| p10-amr-quote | 26 | 19 (every code, contract, example, test and world file) | 7: README, SPEC, BUILD_REPORT, PC_CHECKS, requirements.txt, demo/demo_script.md, demo/run_demo.sh |
+| p06x-charger-planner | 18 | 12 (every code, contract, config and test file, including `test_review_fixes.py` from Q12) | 6: README, SPEC, BUILD_REPORT, requirements.txt, .gitignore, demo/run_demo.sh |
+
+The copies now differ from their own branches (`build/p10-amr-quote`, `build/p06x-charger-planner`) by the Q12 CodeRabbit fixes; see `NIGHT-REVIEW.md`.
+
