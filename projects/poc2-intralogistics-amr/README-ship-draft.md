@@ -75,7 +75,7 @@ Keep the current list in `README.md` and add these, all found or confirmed on 20
 
 - **Navigation, missions, docking and the fleet link have never run end to end.** Each piece has tests that pass without the simulator; the simulator gates P2-3 (10/10 goals, obstacle stop), P2-4 (5 missions, docking) and step 6 (dashboard order moves the robot) are still open.
 - **The Docker image cannot run the VDA 5050 bridge yet.** `docker/Dockerfile` installs no paho-mqtt, so `vda_bridge` fails at import inside the container. Ubuntu noble's apt `python3-paho-mqtt` is 1.6.1, which lacks `CallbackAPIVersion`, so the fix is pip `paho-mqtt==2.2.0` (A1 in `learn/STEP6-LIVE-CHECKLIST.md`).
-- **A fleet manager's `stopPause` freezes the order**: the bridge has no `startPause` and never sets `paused` (item 2 of `learn/MORNING-DECISIONS.md`).
+- **The pause commands are backwards**: in VDA 5050 `startPause` pauses and `stopPause` resumes; the bridge stops the robot on `stopPause`, answers `startPause` FAILED and never sets `paused` (item 2 of `learn/MORNING-DECISIONS.md`).
 - **Docking skips the slow/stop zones**: Nav2's docking server sends speed commands that the Collision Monitor zones do not filter (`learn/DECISION-docking-safety.md`; option A is ready, not merged).
 - **No battery is simulated.** Nothing publishes `/battery_state`; the bridge reports the warning `batteryUnknown` in every state message.
 - **The dashboard and the MQTT round-trip tests need a Python environment** with FastAPI and paho-mqtt (pins in `projects/poc-shared/dashboard/requirements-test.txt`); the PC's system Python has neither.

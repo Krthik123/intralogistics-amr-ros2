@@ -14,14 +14,13 @@ Items 1-3 cost no download; 4-5 are the only installs and downloads.
 - **Cost:** 2 minutes to merge, 0 disk. **Recommend: yes.**
 - **Type:** "Apply option A from the docking safety note by merging build/poc2-docking-optiona into build/poc2-flow2."
 
-## 2. stopPause freezes the order
+## 2. The pause commands are backwards
 
-- **What:** a fleet manager's `stopPause` command pauses the robot forever: the bridge has no `startPause` and never sets `paused` (`learn/labs/step6-fleet-order-break-it.md` lab 6.3, `bridge.py` 131-133).
-- **Yes, resume (my pick):** add `startPause` (resume the order) and set the state's `paused` flag, with tests. Matches the VDA 5050 meaning of pause.
-- **Yes, cancel instead:** treat `stopPause` like `cancelOrder`. Simpler, but breaks the standard's meaning.
-- **No:** leave it; the live step 6 demo just must not send `stopPause`.
-- **Cost:** about 1-2 hours with tests (estimate), 0 disk. **Recommend: resume.**
-- **Type:** "Fix stopPause by adding startPause and the paused flag, with tests."
+- **What:** the bridge treats `stopPause` as "stop the robot", but in VDA 5050 `stopPause` is the **resume** command and `startPause` is the pause command (VDA 5050 3.0.0 section 6.2.3, read 2026-11-29 from https://raw.githubusercontent.com/VDA5050/VDA5050/3.0.0/VDA5050_EN.md: startPause "Activates the pause mode", stopPause "Deactivates the pause mode", reported as `paused: true` / `paused: false`). Today a fleet manager's resume halts the robot and its order freezes; its pause is answered FAILED; `paused` is never set (`learn/labs/step6-fleet-order-break-it.md` lab 6.3, `bridge.py` 33 and 131-133). Corrected 2026-11-29 (Q24 CodeRabbit review): the first version of this item had the two meanings reversed too.
+- **Yes, follow the standard (my pick):** `startPause` stops the robot and sets `paused: true`; `stopPause` clears `paused` and sends the current station goal again; tests for pause then resume, and for a resume with no pause.
+- **No:** leave it; the live step 6 demo just must not send either pause command.
+- **Cost:** about 1-2 hours with tests (estimate), 0 disk. **Recommend: follow the standard.**
+- **Type:** "Fix the pause commands to follow VDA 5050: startPause pauses and sets paused, stopPause resumes, with tests."
 
 ## 3. Merge this branch into Flow 1's branch
 

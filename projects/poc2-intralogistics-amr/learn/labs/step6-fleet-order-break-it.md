@@ -1,7 +1,7 @@
 # Step 6 break-it labs: the VDA 5050 fleet order
 
 **Written 2026-11-29 by night Flow 2 (Q15). NOT RUN live.** These labs need the image rebuilt with
-`python3-paho-mqtt` (step 6, waits for Karthik's yes): today `vda_bridge` fails at import in the container.
+paho-mqtt 2.x from pip (`pip install paho-mqtt==2.2.0`; the apt package `python3-paho-mqtt` is 1.6.1 and too old, `learn/STEP6-LIVE-CHECKLIST.md` 15-24; step 6, waits for Karthik's yes): today `vda_bridge` fails at import in the container.
 The bridge-side results (what is accepted, refused or frozen) were checked by running the bridge core in plain
 Python on the PC, no ROS and no broker; what the robot does is predicted from the files.
 
@@ -128,10 +128,13 @@ cancelled). `state` shows `actionStates` with `stop-1 FINISHED`, `"driving": fal
 `nodeStates`**, with no error. The robot never moves again on its own. The new order `lab-3` is refused:
 `orderError: order lab-1 is still running`. Only a `cancelOrder` clears it.
 
-Why: VDA 5050 `stopPause` means "pause", to be ended by `startPause`. This bridge has no `startPause` (it would be
-answered FAILED) and does not set the state's `paused` flag, so the order is paused forever and looks, to a fleet
-manager, like a robot that is still on its order but standing still. **Found while writing this lab; not fixed:**
-whether stopPause should resume (add `startPause`) or end the order (treat it like cancelOrder) is Karthik's call.
+Why: the bridge has the two commands **backwards**. In VDA 5050, `startPause` "Activates the pause mode" and
+`stopPause` "Deactivates the pause mode. Movement and all other actions will be resumed (if any)"; the robot reports
+`paused: true` after startPause and `paused: false` after stopPause (VDA 5050 3.0.0 section 6.2.3, read 2026-11-29 from https://raw.githubusercontent.com/VDA5050/VDA5050/3.0.0/VDA5050_EN.md; corrected 2026-11-29 after the Q24
+CodeRabbit review, the first version of this lab had the meanings reversed). This bridge stops the robot on
+`stopPause` (the resume command), answers `startPause` FAILED, and never sets `paused`, so a fleet manager sees a
+robot still on its order but standing still. **Not fixed:** the code change waits for Karthik's yes (item 2 of
+`learn/MORNING-DECISIONS.md`).
 
 **Restore:** send a `cancelOrder` (the STOP line with `"actionType": "cancelOrder"` and another actionId), then `lab-1`.
 
