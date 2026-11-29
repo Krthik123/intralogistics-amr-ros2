@@ -439,3 +439,139 @@ def test_headers_for_every_message_are_numbers_not_text(config):
     bridge.publish_state()
     for _, payload, _ in recorder.sent:
         assert isinstance(payload["headerId"], int)
+
+
+# ----- Q27 conformance sweep: one test per gap found against the official 3.0.0 schemas ------------------------
+
+
+def order_dict(config, order_id: str = "order-1", update_id: int = 0) -> dict:
+    return json.loads(order_bytes(config, order_id, update_id, [m.Pose(1.0, 1.0), m.Pose(2.0, 2.0)]))
+
+
+@pytest.mark.parametrize(
+    "path, bad_value, word",
+    [
+        (("nodes", 0, "released"), "false", "true or false"),  # bool("false") is True: a horizon node would be driven
+        (("nodes", 0, "sequenceId"), "0", "integer"),
+        (("nodes", 0, "sequenceId"), -2, "0 or more"),  # order.schema sequenceId minimum 0
+        (("orderUpdateId",), 1.5, "integer"),
+        (("orderUpdateId",), True, "integer"),  # JSON true is not an integer
+        (("orderId",), 7, "string"),
+        (("headerId",), "1", "integer"),
+        (("nodes", 0, "nodePosition", "x"), "1.0", "number"),
+        (("edges", 0, "released"), 1, "true or false"),
+    ],
+)
+def test_order_fields_must_have_their_schema_type(config, path, bad_value, word):
+    message = order_dict(config)
+    target = message
+    for key in path[:-1]:
+        target = target[key]
+    target[path[-1]] = bad_value
+    assert list(validator_for("order").iter_errors(message)), "the official schema refuses this too"
+    recorder = Recorder()
+    bridge = VdaBridge(config, recorder)
+    bridge.handle_message(config.topics["order"], json.dumps(message).encode())
+    state = recorder.last_state()
+    assert_valid("state", state)
+    assert state["nodeStates"] == [] and state["orderId"] == ""
+    assert state["errors"][-1]["errorType"] == "orderError" and word in state["errors"][-1]["errorDescription"]
+    assert bridge.take_next_goal() is None
+
+
+@pytest.mark.parametrize("field, value", [("serialNumber", "amr-99"), ("manufacturer", "someone-else")])
+def test_messages_for_another_robot_are_refused(config, field, value):
+    recorder = Recorder()
+    bridge = VdaBridge(config, recorder)
+    message = order_dict(config)
+    message[field] = value
+    bridge.handle_message(config.topics["order"], json.dumps(message).encode())
+    state = recorder.last_state()
+    assert_valid("state", state)
+    assert state["nodeStates"] == [] and "this robot is" in state["errors"][-1]["errorDescription"]
+    instant = json.loads(instant_bytes(config, 1, "startPause", "p1"))
+    instant[field] = value
+    bridge.handle_message(config.topics["instantActions"], json.dumps(instant).encode())
+    state = recorder.last_state()
+    assert state["paused"] is False and state["instantActionStates"] == []
+    assert state["errors"][-1]["errorType"] == "instantActionError"
+
+
+def test_node_on_another_map_is_refused(config):
+    recorder = Recorder()
+    bridge = VdaBridge(config, recorder)
+    message = order_dict(config)
+    message["nodes"][1]["nodePosition"]["mapId"] = "hall-2"
+    assert_valid("order", message)  # valid VDA 5050, but not a map this robot has
+    bridge.handle_message(config.topics["order"], json.dumps(message).encode())
+    state = recorder.last_state()
+    assert_valid("state", state)
+    assert state["nodeStates"] == [] and "hall-2" in state["errors"][-1]["errorDescription"]
+
+
+def test_order_rejections_name_the_order_and_update_id(config):
+    """order.schema orderUpdateId: "If an order update is rejected, this field shall be passed in the rejection message"."""
+    recorder = Recorder()
+    bridge = VdaBridge(config, recorder)
+    bridge.handle_message(config.topics["order"], json.dumps(order_dict(config, "order-1", 3)).encode())
+    bridge.handle_message(config.topics["order"], json.dumps(order_dict(config, "order-1", 2)).encode())
+    state = recorder.last_state()
+    assert_valid("state", state)
+    error = state["errors"][-1]
+    assert error["errorType"] == "orderUpdateError"
+    assert error["errorReferences"] == [
+        {"referenceKey": "orderId", "referenceValue": "order-1"},
+        {"referenceKey": "orderUpdateId", "referenceValue": "2"},
+    ]
+    bad = order_dict(config, "order-9", 0)
+    bad["version"] = "2.1.0"
+    bridge.handle_message(config.topics["order"], json.dumps(bad).encode())
+    refs = recorder.last_state()["errors"][-1]["errorReferences"]
+    assert {"referenceKey": "orderId", "referenceValue": "order-9"} in refs
+
+
+def test_failed_goal_error_names_the_node(config):
+    recorder = Recorder()
+    bridge = VdaBridge(config, recorder)
+    bridge.handle_message(config.topics["order"], json.dumps(order_dict(config)).encode())
+    bridge.on_goal_failed(bridge.take_next_goal().node_id, "planner found no path")
+    state = recorder.last_state()
+    assert_valid("state", state)
+    assert state["errors"][-1]["errorReferences"] == [{"referenceKey": "nodeId", "referenceValue": "station-1"}]
+
+
+def test_unsupported_instant_actions_keep_one_warning_not_one_per_action(config):
+    recorder = Recorder()
+    bridge = VdaBridge(config, recorder)
+    for number in range(50):  # a fleet manager that keeps asking for something this robot cannot do
+        bridge.handle_message(config.topics["instantActions"], instant_bytes(config, number + 1, "initPosition", f"i{number}"))
+    state = recorder.last_state()
+    assert_valid("state", state)
+    warnings = [e for e in state["errors"] if e["errorType"] == "instantActionError"]
+    assert len(warnings) == 1 and warnings[0]["errorReferences"][0]["referenceValue"] == "i49"
+    assert len(state["instantActionStates"]) == 50  # every FAILED action is still reported, until cleared
+
+
+def test_clear_instant_actions_empties_the_list(config):
+    """state.schema: instant action states "are kept in the state until restart or action clearInstantActions is executed"."""
+    recorder = Recorder()
+    bridge = VdaBridge(config, recorder)
+    bridge.handle_message(config.topics["instantActions"], instant_bytes(config, 1, "initPosition", "i1"))
+    bridge.handle_message(config.topics["instantActions"], instant_bytes(config, 2, "startPause", "p1"))
+    bridge.handle_message(config.topics["instantActions"], instant_bytes(config, 3, "clearInstantActions", "c1"))
+    state = recorder.last_state()
+    assert_valid("state", state)
+    assert state["instantActionStates"] == [{"actionId": "c1", "actionType": "clearInstantActions", "actionStatus": "FINISHED"}]
+    assert [e for e in state["errors"] if e["errorType"] == "instantActionError"] == []
+    assert state["paused"] is True  # clearing the list does not undo the pause itself
+
+
+def test_bad_json_warning_is_cleared_by_the_next_accepted_order(config):
+    recorder = Recorder()
+    bridge = VdaBridge(config, recorder)
+    bridge.handle_message(config.topics["order"], b"{not json")
+    assert recorder.last_state()["errors"][0]["errorType"] == "messageError"
+    bridge.handle_message(config.topics["order"], json.dumps(order_dict(config)).encode())
+    state = recorder.last_state()
+    assert_valid("state", state)
+    assert state["errors"] == []

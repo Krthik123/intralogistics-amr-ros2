@@ -30,9 +30,11 @@ from .messages import (
 log = logging.getLogger("amr_vda5050.bridge")
 
 PublishFn = Callable[[str, dict[str, Any], bool], None]  # topic, payload, retain
-SUPPORTED_INSTANT_ACTIONS = ("cancelOrder", "startPause", "stopPause")  # every other instant action is reported FAILED
+SUPPORTED_INSTANT_ACTIONS = ("cancelOrder", "startPause", "stopPause", "clearInstantActions")  # the rest is FAILED
 # VDA 5050 3.0.0 section 6.2.3: startPause "Activates the pause mode"; stopPause "Deactivates the pause mode.
 # Movement and all other actions will be resumed (if any)". The state's `paused` field reports which mode is on.
+# state.schema: instant action states "are kept in the state until restart or action clearInstantActions is
+# executed", so clearInstantActions is supported to keep that list from growing for a whole shift.
 
 
 class VdaBridge:
@@ -93,35 +95,38 @@ class VdaBridge:
     def handle_order(self, data: Any) -> None:
         """Accept a new order, or an update of the running order with a higher orderUpdateId; reject the rest."""
         try:
-            order = parse_order(data)
+            order = parse_order(data, recipient=self._config)
         except ValueError as error:
-            self._reject("orderError", str(error))
+            self._reject("orderError", str(error), _order_references(data))
             return
+        # order.schema, orderUpdateId: "If an order update is rejected, this field shall be passed in the rejection
+        # message", so every rejection names the orderId and orderUpdateId in errorReferences.
+        refs = {"orderId": order.order_id, "orderUpdateId": str(order.order_update_id)}
         with self._lock:
             same_order = order.order_id == self._status.order_id and self._status.order_id != ""
             if same_order and order.order_update_id <= self._status.order_update_id:
-                self._reject_locked("orderUpdateError", "orderUpdateId must increase for the same orderId")
+                self._reject_locked("orderUpdateError", "orderUpdateId must increase for the same orderId", refs)
                 return
             if not same_order and self._pending:
-                self._reject_locked("orderError", f"order {self._status.order_id} is still running")
+                self._reject_locked("orderError", f"order {self._status.order_id} is still running", refs)
                 return
             released_nodes = sorted((n for n in order.nodes if n.released), key=lambda n: n.sequence_id)
             released_edges = sorted((e for e in order.edges if e.released), key=lambda e: e.sequence_id)
             if not released_nodes:
-                self._reject_locked("orderError", "order has no released node")
+                self._reject_locked("orderError", "order has no released node", refs)
                 return
             if any(not node.has_position for node in released_nodes):
-                self._reject_locked("orderError", "a released node has no nodePosition")
+                self._reject_locked("orderError", "a released node has no nodePosition", refs)
                 return
             if any(node.actions for node in released_nodes) or any(edge.actions for edge in released_edges):
-                self._reject_locked("orderError", "node and edge actions are not supported by this bridge yet")
+                self._reject_locked("orderError", "node and edge actions are not supported by this bridge yet", refs)
                 return
             self._accept_locked(order.order_id, order.order_update_id, same_order, released_nodes, released_edges)
 
     def handle_instant_actions(self, data: Any) -> None:
-        """Run cancelOrder, startPause and stopPause; every other instant action is reported FAILED, never ignored silently."""
+        """Run the SUPPORTED_INSTANT_ACTIONS; every other instant action is reported FAILED, never ignored silently."""
         try:
-            actions = parse_instant_actions(data)
+            actions = parse_instant_actions(data, recipient=self._config)
         except ValueError as error:
             self._reject("instantActionError", str(error))
             return
@@ -136,10 +141,25 @@ class VdaBridge:
                 elif action.action_type == "stopPause":
                     self._stop_pause_locked()
                     status = "FINISHED"
+                elif action.action_type == "clearInstantActions":
+                    # Empty the list (its own entry is added below, so the fleet sees the clear was done)
+                    # and drop the instant action warning that belonged to the cleared actions.
+                    self._status.instant_action_states.clear()
+                    self._status.errors = [e for e in self._status.errors if e["errorType"] != "instantActionError"]
+                    status = "FINISHED"
                 else:
                     status = "FAILED"
+                    # One instantActionError at a time (the newest), not one per action forever: state.schema
+                    # says the errors list holds "All active errors"; every FAILED action stays in
+                    # instantActionStates anyway.
+                    self._status.errors = [e for e in self._status.errors if e["errorType"] != "instantActionError"]
                     self._status.errors.append(
-                        make_error("instantActionError", "WARNING", f"{action.action_type} is not supported")
+                        make_error(
+                            "instantActionError",
+                            "WARNING",
+                            f"{action.action_type} is not supported",
+                            {"actionId": action.action_id},
+                        )
                     )
                 self._status.instant_action_states.append(
                     {
@@ -192,7 +212,7 @@ class VdaBridge:
         """A navigation goal failed. The order stops with a CRITICAL error; retries belong to the mission node."""
         with self._lock:
             self._status.errors.append(
-                make_error("navigationError", "CRITICAL", f"goal {node_id} failed: {reason}")
+                make_error("navigationError", "CRITICAL", f"goal {node_id} failed: {reason}", {"nodeId": node_id})
             )
             self._pending.clear()
             self._pending_edges.clear()
@@ -302,14 +322,14 @@ class VdaBridge:
             for edge in self._pending_edges
         ]
 
-    def _reject(self, error_type: str, description: str) -> None:
+    def _reject(self, error_type: str, description: str, references: dict[str, str] | None = None) -> None:
         with self._lock:
-            self._reject_locked(error_type, description)
+            self._reject_locked(error_type, description, references)
 
-    def _reject_locked(self, error_type: str, description: str) -> None:
+    def _reject_locked(self, error_type: str, description: str, references: dict[str, str] | None = None) -> None:
         log.warning("rejected: %s", description)
         self._status.errors = [e for e in self._status.errors if e["errorType"] != error_type]
-        self._status.errors.append(make_error(error_type, "WARNING", description))
+        self._status.errors.append(make_error(error_type, "WARNING", description, references))
         self._publish_state_locked()
 
     def _publish_state_locked(self) -> None:
@@ -317,4 +337,14 @@ class VdaBridge:
         self._publish(self._config.topics["state"], payload, False)
 
 
-_ORDER_ERROR_TYPES = ("orderError", "orderUpdateError", "navigationError")
+# Cleared when a new order is accepted. messageError (bad JSON) is here too, so an old bad message does not stay
+# in "All active errors" (state.schema) for the rest of the shift.
+_ORDER_ERROR_TYPES = ("orderError", "orderUpdateError", "navigationError", "messageError")
+
+
+def _order_references(data: Any) -> dict[str, str] | None:
+    """orderId and orderUpdateId of a message that failed its checks, when they are there to name."""
+    if not isinstance(data, dict):
+        return None
+    refs = {key: str(data[key]) for key in ("orderId", "orderUpdateId") if key in data and isinstance(data[key], (str, int))}
+    return refs or None
