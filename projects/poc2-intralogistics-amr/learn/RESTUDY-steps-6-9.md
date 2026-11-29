@@ -2,7 +2,7 @@
 
 One page to reread before an explain-back. Every quote is copied from the file and line named
 (ROS paths are under `ros2_ws/src/`, shared paths under `projects/poc-shared/`). Written 2026-11-29.
-**None of steps 6-9 has run live.** Step 6 needs the image rebuilt with `python3-paho-mqtt`, step 8 needs
+**None of steps 6-9 has run live.** Step 6 needs the image rebuilt with paho-mqtt 2.x from pip (`pip install paho-mqtt==2.2.0`; the Ubuntu package `python3-paho-mqtt` is 1.6.1 and too old, see `learn/STEP6-LIVE-CHECKLIST.md` 15-24), step 8 needs
 `rosbags` and a download: both wait for Karthik's yes. Step 7 is plain Python and runs today (`make quote`).
 
 ## Step 6: the dashboard sends a VDA 5050 order and the robot drives it
