@@ -2,14 +2,32 @@
 
 Branch `build/poc2-flow2` (worktree `Robo/.claude/worktrees/poc2-flow2`). Nothing pushed or merged. Opus wrote and reviewed everything directly (no worker), as the brief approved.
 
-## Summary
+## Final state at the end of the night (backlog Q22, about 06:20 IST)
+
+Read this block first; the rounds below are the history. Rounds 1-5 are jobs 1-16 of the first briefs; the backlog jobs Q1-Q21 that followed are logged in `poc-study/poc2/night-2026-11-29/flow2-backlog.md`.
+
+| | Result |
+|---|---|
+| Commits on `build/poc2-flow2` since Flow 1's `f0da486` | 96 including this report commit (local, nothing pushed or merged) |
+| PC Python, POC2 (`amr_mission/test`, `amr_tests/test_nav_config.py`, `tests/`) | **179 passed, 2 failed**: both in `test_radish_to_bag.py`, which needs `rosbags` (not installed) |
+| PC Python, `poc-shared` schema + contracts + join tests | **38 passed, 2 skipped, 1 failed**: `test_coverage_passes_on_repo` fails only because a local colcon run at 04:26 left root-owned, git-ignored `ros2_ws/build`, `install`, `log` folders that the card checker scans. Not removed (no rm tonight); removing them makes it pass |
+| `test_dashboard.py`, `test_broker_roundtrip.py` | cannot load: no `fastapi`, no `paho` on the PC |
+| Colcon in the image, CI job | 54 tests, 0 failures, 1 skipped (round 5; not rerun after Q12-Q21, which added no colcon tests) |
+| Bugs fixed | 3 Docker-only bugs (round 1), 5 from the bug hunt (Q6), CodeRabbit 36 findings: 29 fixed, 3 written down, 4 false alarms |
+| Harness | `check --full`: 0 new |
+
+**Live vs test-only.** Live on the PC (earlier, Flow 1): the simulator, SLAM map (gate P2-2) and the localization frame tree. Everything Flow 2 added tonight is **test-only, never driven**: Nav2 with zones and docking, the five-mission run, the dashboard → MQTT → bridge → mission chain (passes with an in-memory fake broker against the official VDA 5050 3.0.0 schemas), `make demo` and the video script (dry-run tested), the factory world draft, the joined quote (33 of 39 inputs assumed).
+
+**Open yeses: 8, on one page with a sentence to type for each: `learn/MORNING-DECISIONS.md`** (docking option A on branch `build/poc2-docking-optiona`, stopPause, merge into `build/poc-24h`, image rebuild + dashboard venv + PC test libraries + preflight A1-A3, Intel log download, buyer-brief questions). The open questions in the rounds below are superseded by that sheet where they overlap.
+
+## Summary (rounds 1-5, written during the night)
 
 - **What changed:** (B) every POC2 file now maps to a card: 5 new cards, 3 stale cards fixed, `learn/COVERAGE.md`. (C) 3 real bugs fixed, each with a test: the mission tests never ran under colcon, and inside Docker the zone helper and the mission node could not find `decisions.yaml`. Added a README draft for shipping. (D) a humanoid desk research file answering all 5 items with official quotes.
 - **How verified:** the card checker `check_learning_coverage.py` reports OK on 88 files. Harness `check --full`: 0 new. Inside the ROS image, colcon tests went from **4 failed + 1 package with 0 tests** to **35 tests, 0 failures, 1 skipped**. PC Python: 78 passed before, 80 after (2 new tests). The new tests fail on the old code (checked). CodeRabbit reviewed the changes and found 3 real issues; all 3 are fixed.
 - **Round 3 (jobs 6-10):** broker host override, isolation for every make target, 7 break-it lab sheets (written, not run), a factory world draft that keeps the saved map valid, and 4 quote inputs sourced. The headline: at India's legal minimum wage the 2-robot quote pays back in 247 months, not 53. Details and open questions 10-14 are in the last section.
 - **Round 4 (jobs 11-12):** the docking server now starts with Nav2 (`use_docking`, on by default), so the mission no longer hangs at the dock step (worked out and tested without a simulator; not yet driven). The business case reruns the quote on 54 scenarios. Its answer: at the legal minimum wage the robot never pays back within 36 months, even with 3 shifts, 7 days and a 40 % cheaper robot (best 42 months). Only at the official upper-bound pay with all three does it pay back: 29-35 months. Details and open questions 15-19 are in the last section.
 - **Round 5 (jobs 13-16):** merging this branch into Flow 1's `build/poc-24h` was rehearsed in a throwaway copy: 0 conflicts and all no-sim tests pass on the result. The full CI colcon job passed in the image (54 tests, 0 failures, 1 skipped). `learn/FLOW1-ADOPT.md` tells Flow 1 what to take, step by step. For step 8, keep the Intel Research Lab log (16.4 MB, CC BY, has odometry, converter ready); download waits for your yes. Open questions 20-22 are in the last section.
-- **What's left:** 4 PC-Python test files cannot run without packages that are not installed (rosbags, paho-mqtt, fastapi, amqtt), and installs were not allowed tonight. The Docker image lacks `python3-paho-mqtt`, which blocks step 6. The open questions are at the end.
+- **What's left:** 4 PC-Python test files cannot run without packages that are not installed (rosbags, paho-mqtt, fastapi, amqtt), and installs were not allowed tonight. The Docker image lacks paho-mqtt (it needs pip 2.x; apt's 1.6.1 is too old, found in Q18), which blocks step 6. The open questions are at the end; the current list is `learn/MORNING-DECISIONS.md`.
 
 ## B. Card coverage
 
