@@ -277,7 +277,7 @@ def test_cancel_and_stop_instant_actions(config):
         "serialNumber": config.serial_number,
         "actions": [
             {"actionType": "cancelOrder", "actionId": "c1", "blockingType": "NONE"},
-            {"actionType": "stopPause", "actionId": "s1", "blockingType": "NONE"},
+            {"actionType": "startPause", "actionId": "p1", "blockingType": "NONE"},
             {"actionType": "initPosition", "actionId": "i1", "blockingType": "NONE"},
         ],
     }
@@ -286,10 +286,102 @@ def test_cancel_and_stop_instant_actions(config):
     state = recorder.last_state()
     assert_valid("state", state)
     statuses = {a["actionId"]: a["actionStatus"] for a in state["instantActionStates"]}
-    assert statuses == {"c1": "FINISHED", "s1": "FINISHED", "i1": "FAILED"}
+    assert statuses == {"c1": "FINISHED", "p1": "FINISHED", "i1": "FAILED"}
     assert state["nodeStates"] == [] and state["orderId"] == "order-1"
     assert bridge.take_cancel_request() is True and bridge.take_cancel_request() is False
-    assert bridge.take_stop_request() is True and bridge.take_stop_request() is False
+    assert bridge.take_pause_request() is True and bridge.take_pause_request() is False
+
+
+def instant_bytes(config, header_id: int, action_type: str, action_id: str) -> bytes:
+    message = {
+        "headerId": header_id,
+        "timestamp": "2026-11-05T06:00:00.000Z",
+        "version": "3.0.0",
+        "manufacturer": config.manufacturer,
+        "serialNumber": config.serial_number,
+        "actions": [{"actionType": action_type, "actionId": action_id, "blockingType": "NONE"}],
+    }
+    assert_valid("instantActions", message)
+    return json.dumps(message).encode()
+
+
+def test_start_pause_pauses_and_keeps_the_order(config):
+    """VDA 5050 3.0.0 section 6.2.3: startPause "Activates the pause mode"; the state reports paused true."""
+    recorder = Recorder()
+    bridge = VdaBridge(config, recorder)
+    bridge.handle_message(config.topics["order"], order_bytes(config, "order-1", 0, [m.Pose(1.0, 1.0), m.Pose(2.0, 2.0)]))
+    assert bridge.take_next_goal().node_id == "station-1"
+    bridge.handle_message(config.topics["instantActions"], instant_bytes(config, 1, "startPause", "p1"))
+    state = recorder.last_state()
+    assert_valid("state", state)
+    assert state["paused"] is True and state["driving"] is False
+    assert [n["nodeId"] for n in state["nodeStates"]] == ["station-1", "station-2"]  # the order is kept
+    assert state["instantActionStates"][-1] == {"actionId": "p1", "actionType": "startPause", "actionStatus": "FINISHED"}
+    assert bridge.take_pause_request() is True and bridge.take_pause_request() is False  # ROS side stops once
+    assert bridge.take_next_goal() is None  # no station is handed out while paused
+    assert bridge.take_cancel_request() is False  # a pause is not a cancel
+
+
+def test_stop_pause_resumes_the_same_station(config):
+    """VDA 5050 3.0.0 section 6.2.3: stopPause "Deactivates the pause mode. Movement ... will be resumed"."""
+    recorder = Recorder()
+    bridge = VdaBridge(config, recorder)
+    bridge.handle_message(config.topics["order"], order_bytes(config, "order-1", 0, [m.Pose(1.0, 1.0), m.Pose(2.0, 2.0)]))
+    assert bridge.take_next_goal().node_id == "station-1"
+    bridge.handle_message(config.topics["instantActions"], instant_bytes(config, 1, "startPause", "p1"))
+    bridge.take_pause_request()
+    bridge.handle_message(config.topics["instantActions"], instant_bytes(config, 2, "stopPause", "r1"))
+    state = recorder.last_state()
+    assert_valid("state", state)
+    assert state["paused"] is False and state["driving"] is True
+    assert state["instantActionStates"][-1]["actionStatus"] == "FINISHED"
+    goal = bridge.take_next_goal()
+    assert goal is not None and goal.node_id == "station-1"  # the interrupted station is sent again
+    assert bridge.take_next_goal() is None  # and only once
+
+
+def test_order_finishes_after_pause_and_resume(config):
+    recorder = Recorder()
+    bridge = VdaBridge(config, recorder)
+    bridge.handle_message(config.topics["order"], order_bytes(config, "order-1", 0, [m.Pose(1.0, 1.0), m.Pose(2.0, 2.0)]))
+    assert bridge.on_goal_reached(bridge.take_next_goal().node_id) is True
+    bridge.handle_message(config.topics["instantActions"], instant_bytes(config, 1, "startPause", "p1"))
+    bridge.handle_message(config.topics["instantActions"], instant_bytes(config, 2, "startPause", "p2"))  # twice: still one stop
+    assert bridge.take_pause_request() is True and bridge.take_pause_request() is False
+    bridge.handle_message(config.topics["instantActions"], instant_bytes(config, 3, "stopPause", "r1"))
+    goal = bridge.take_next_goal()
+    assert goal.node_id == "station-2"
+    assert bridge.on_goal_reached(goal.node_id) is True
+    state = recorder.last_state()
+    assert_valid("state", state)
+    assert state["nodeStates"] == [] and state["lastNodeId"] == "station-2"
+    assert state["driving"] is False and state["paused"] is False
+    assert state["errors"] == []
+
+
+def test_stop_pause_without_a_pause_changes_nothing(config):
+    recorder = Recorder()
+    bridge = VdaBridge(config, recorder)
+    bridge.handle_message(config.topics["order"], order_bytes(config, "order-1", 0, [m.Pose(1.0, 1.0)]))
+    assert bridge.take_next_goal() is not None
+    bridge.handle_message(config.topics["instantActions"], instant_bytes(config, 1, "stopPause", "r1"))
+    state = recorder.last_state()
+    assert state["paused"] is False and state["driving"] is True
+    assert bridge.take_next_goal() is None  # the running goal is not sent a second time
+    assert bridge.take_pause_request() is False
+
+
+def test_order_received_while_paused_waits_for_resume(config):
+    recorder = Recorder()
+    bridge = VdaBridge(config, recorder)
+    bridge.handle_message(config.topics["instantActions"], instant_bytes(config, 1, "startPause", "p1"))
+    bridge.handle_message(config.topics["order"], order_bytes(config, "order-1", 0, [m.Pose(1.0, 1.0)]))
+    state = recorder.last_state()
+    assert_valid("state", state)
+    assert state["paused"] is True and state["driving"] is False and len(state["nodeStates"]) == 1
+    assert bridge.take_next_goal() is None
+    bridge.handle_message(config.topics["instantActions"], instant_bytes(config, 2, "stopPause", "r1"))
+    assert bridge.take_next_goal().node_id == "station-1"
 
 
 def test_failed_goal_stops_the_order_with_a_critical_error(config):

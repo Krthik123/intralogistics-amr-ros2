@@ -30,7 +30,9 @@ from .messages import (
 log = logging.getLogger("amr_vda5050.bridge")
 
 PublishFn = Callable[[str, dict[str, Any], bool], None]  # topic, payload, retain
-SUPPORTED_INSTANT_ACTIONS = ("cancelOrder", "stopPause")  # every other instant action is reported FAILED
+SUPPORTED_INSTANT_ACTIONS = ("cancelOrder", "startPause", "stopPause")  # every other instant action is reported FAILED
+# VDA 5050 3.0.0 section 6.2.3: startPause "Activates the pause mode"; stopPause "Deactivates the pause mode.
+# Movement and all other actions will be resumed (if any)". The state's `paused` field reports which mode is on.
 
 
 class VdaBridge:
@@ -47,7 +49,7 @@ class VdaBridge:
         self._pending_edges: list[EdgeGoal] = []
         self._goal_sent = False  # True once the ROS side has taken pending[0]
         self._cancel_requested = False
-        self._stop_requested = False
+        self._pause_requested = False  # True until the ROS side has stopped the robot for a startPause
         self._lock = threading.RLock()
 
     # ----- connection -------------------------------------------------------------------
@@ -117,7 +119,7 @@ class VdaBridge:
             self._accept_locked(order.order_id, order.order_update_id, same_order, released_nodes, released_edges)
 
     def handle_instant_actions(self, data: Any) -> None:
-        """Run cancelOrder and stopPause; every other instant action is reported FAILED, never ignored silently."""
+        """Run cancelOrder, startPause and stopPause; every other instant action is reported FAILED, never ignored silently."""
         try:
             actions = parse_instant_actions(data)
         except ValueError as error:
@@ -128,8 +130,11 @@ class VdaBridge:
                 if action.action_type == "cancelOrder":
                     self._cancel_order_locked()
                     status = "FINISHED"
+                elif action.action_type == "startPause":
+                    self._start_pause_locked()
+                    status = "FINISHED"
                 elif action.action_type == "stopPause":
-                    self._stop_requested = True
+                    self._stop_pause_locked()
                     status = "FINISHED"
                 else:
                     status = "FAILED"
@@ -148,9 +153,9 @@ class VdaBridge:
     # ----- called by the ROS side ---------------------------------------------------------
 
     def take_next_goal(self) -> NodeGoal | None:
-        """Return the next station to drive to, once. Returns None when nothing is waiting."""
+        """Return the next station to drive to, once. Returns None when nothing is waiting or the robot is paused."""
         with self._lock:
-            if self._pending and not self._goal_sent and not self._cancel_requested:
+            if self._pending and not self._goal_sent and not self._cancel_requested and not self._status.paused:
                 self._goal_sent = True
                 return self._pending[0]
             return None
@@ -161,10 +166,10 @@ class VdaBridge:
             requested, self._cancel_requested = self._cancel_requested, False
             return requested
 
-    def take_stop_request(self) -> bool:
-        """True once after a stopPause, so the ROS side can stop the robot."""
+    def take_pause_request(self) -> bool:
+        """True once after a startPause, so the ROS side can stop the robot (cancel its Nav2 goal)."""
         with self._lock:
-            requested, self._stop_requested = self._stop_requested, False
+            requested, self._pause_requested = self._pause_requested, False
             return requested
 
     def on_goal_reached(self, node_id: str) -> bool:
@@ -254,7 +259,7 @@ class VdaBridge:
         self._pending = released_nodes
         self._pending_edges = released_edges
         self._goal_sent = False
-        self._status.driving = bool(released_nodes)
+        self._status.driving = bool(released_nodes) and not self._status.paused
         self._refresh_states_locked()
         self._publish_state_locked()
 
@@ -265,6 +270,22 @@ class VdaBridge:
         self._cancel_requested = True
         self._status.driving = False
         self._refresh_states_locked()
+
+    def _start_pause_locked(self) -> None:
+        """Pause: the robot stops but keeps its order; the current station is handed out again on stopPause."""
+        if self._status.paused:
+            return  # already paused: nothing more to stop
+        self._status.paused = True
+        self._pause_requested = True
+        self._goal_sent = False  # the Nav2 goal is cancelled, so pending[0] must be sent again after the pause
+        self._status.driving = False
+
+    def _stop_pause_locked(self) -> None:
+        """Resume: take_next_goal hands out the station the robot was driving to before the pause."""
+        if not self._status.paused:
+            return  # not paused: stopPause has nothing to resume
+        self._status.paused = False
+        self._status.driving = bool(self._pending)
 
     def _refresh_states_locked(self) -> None:
         self._status.node_states = [

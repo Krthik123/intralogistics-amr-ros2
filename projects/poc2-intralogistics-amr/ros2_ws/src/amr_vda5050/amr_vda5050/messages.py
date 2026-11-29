@@ -268,10 +268,11 @@ class RobotStatus:
     localized: bool = False
     state_of_charge: float = 0.0  # percent, 0 to 100
     charging: bool = False
+    paused: bool = False  # True between a startPause and the next stopPause (VDA 5050 state field `paused`)
 
 
 def build_state(counter: HeaderCounter, config: BridgeConfig, status: RobotStatus, clock: datetime | None = None) -> dict[str, Any]:
-    """The state message: 18 mandatory fields plus the optional mobileRobotPosition when a pose is known."""
+    """The state message: 18 mandatory fields, the optional `paused`, and mobileRobotPosition when a pose is known."""
     if not 0.0 <= status.state_of_charge <= 100.0:
         raise ValueError("state_of_charge must be between 0 and 100 percent")
     message = base_header(counter, config, clock)
@@ -288,6 +289,7 @@ def build_state(counter: HeaderCounter, config: BridgeConfig, status: RobotStatu
             "instantActionStates": list(status.instant_action_states),
             "powerSupply": {"stateOfCharge": status.state_of_charge, "charging": status.charging},
             "operatingMode": "AUTOMATIC",
+            "paused": status.paused,
             "errors": list(status.errors),
             "safetyState": {"activeEmergencyStop": "NONE", "fieldViolation": False},
         }

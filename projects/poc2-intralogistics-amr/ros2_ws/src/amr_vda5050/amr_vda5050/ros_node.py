@@ -86,8 +86,11 @@ class AmrVdaNode:
         return pose
 
     def _step(self) -> None:
-        """One pass of the loop: stop requests first, then start the next goal or check the running one."""
-        if self._bridge.take_cancel_request() or self._bridge.take_stop_request():
+        """One pass of the loop: cancel and pause requests first, then start the next goal or check the running one.
+
+        After a pause the bridge hands the same station out again on stopPause, so the robot resumes it.
+        """
+        if self._bridge.take_cancel_request() or self._bridge.take_pause_request():
             self._navigator.cancelTask()
             self._active_node_id = None
             self._bridge.on_driving(False)
