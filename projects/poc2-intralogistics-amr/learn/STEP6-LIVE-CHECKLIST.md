@@ -164,6 +164,19 @@ starts publishing; `amr "$ROS && ros2 run tf2_ros tf2_echo map base_link"` print
 transform. Fail: `Timed out waiting for transform from base_link to map` that never stops = no initial pose or no
 `/scan` (go back to B3).
 
+AMCL needs a starting pose: `localize.launch.py` uses the stock `nav2_bringup/params/nav2_params.yaml`, and the
+copy in the image has no `set_initial_pose` line (checked 2026-11-29 with `docker run --rm robo-poc2-amr:jazzy grep`),
+so AMCL waits for one. Send it once, after AMCL is active:
+
+```bash
+amr "$ROS && ros2 topic pub --once /initialpose geometry_msgs/msg/PoseWithCovarianceStamped \
+  '{header: {frame_id: map}, pose: {pose: {position: {x: 0.0, y: 0.0}, orientation: {w: 1.0}}}}'"
+```
+
+`(0, 0)` assumes the saved map was made with SLAM starting where the robot spawns (`sim.launch.py` 34 spawns it at
+Gazebo (0.0, -4.0)); unchecked. If the scan in RViz does not line up with the map walls, use RViz's
+"2D Pose Estimate" button on the robot's real spot instead.
+
 ### B5. Nav2 (terminal 3)
 
 ```bash
@@ -220,7 +233,7 @@ Fail: `broker_connected: false` = the dashboard reads `MQTT_HOST` too (same `con
 The warehouse mission's two stations (`amr_mission/config/mission.yaml`, the same body `record_demo_video.sh` sends):
 
 ```bash
-curl -s -X POST http://127.0.0.1:8000/api/amr/orders -H 'Content-Type: application/json' \
+curl -s -w '\nHTTP %{http_code}\n' -X POST http://127.0.0.1:8000/api/amr/orders -H 'Content-Type: application/json' \
   -d '{"stations": [{"x": 2.0, "y": 0.0, "theta": 0.0}, {"x": -2.0, "y": 1.5, "theta": 3.14159}]}'
 ```
 
@@ -232,10 +245,12 @@ Expected, in order:
 | terminal W | `.../order {...}` with the same `orderId` | it reached the broker |
 | terminal W, state | `orderId` = that UUID, `driving: true`, `nodeStates` lists the stations not yet reached | bridge accepted it, sent the first goal |
 | Gazebo | the robot drives to (2.0, 0.0), then to (-2.0, 1.5) | Nav2 executed the goals |
-| terminal W, state | `lastNodeId` moves to each station in turn; at the end `nodeStates: []`, `driving: false`, `errors: []` | order finished |
-| `/api/status` | the same final state: `errors: []`, `action_status: []` (orders carry no actions yet) | dashboard sees the robot |
+| terminal W, state | `lastNodeId` moves to each station in turn; at the end `nodeStates: []`, `driving: false`, `errors` = only the `batteryUnknown` warning | order finished |
+| `/api/status` | the same final state: only `batteryUnknown` in `errors`, `action_status: []` (orders carry no actions yet) | dashboard sees the robot |
 
-**Gate passes** when the order finishes with `errors: []` and the robot is at the last station (check its pose in
+**Gate passes** when the order finishes with no error other than the `batteryUnknown` warning (no battery is
+simulated, so `ros_node.py` 28 reports it in every state; `tests/test_vda5050_e2e.py` 419 expects exactly that one)
+and no `orderError` or `navigationError`, and the robot is at the last station (check its pose in
 `/api/status` within about 0.25 m, `xy_goal_tolerance` in `nav2_params.yaml` 62).
 
 Fail cases:
