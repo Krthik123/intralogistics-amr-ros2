@@ -264,7 +264,7 @@ Fail cases:
 
 Ctrl-C in terminal 4 (bridge). Terminal W shows `.../connection {"connectionState": "OFFLINE", ...}` within 2 s
 (`mqtt_link.py` 19 `GOODBYE_TIMEOUT_S = 2.0`). Pass: `OFFLINE`. If you instead `docker kill` the container,
-the broker publishes the last will: `CONNECTION_BROKEN` (`bridge.py` 58-64); that is the crash path, and both are
+the broker publishes the last will: `CONNECTION_BROKEN` (`bridge.py` 60-66); that is the crash path, and both are
 correct.
 
 Then Ctrl-C terminals 5, 3, 2, 1; `$COMPOSE stop broker`; `xhost -local:docker`.

@@ -87,22 +87,26 @@ and 130 `topics[kind] = resolve_topic(template, manufacturer, serial_number)`; t
 `state` on T6 carries
 
 ```json
-{"errorType": "orderError", "errorLevel": "WARNING", "errorDescription": "node and edge actions are not supported by this bridge yet"}
+{"errorType": "orderError", "errorLevel": "WARNING", "errorDescription": "node and edge actions are not supported by this bridge yet",
+ "errorReferences": [{"referenceKey": "orderId", "referenceValue": "lab-2"}, {"referenceKey": "orderUpdateId", "referenceValue": "0"}]}
 ```
+
+(`errorReferences` added 2026-11-29, Q27: order.schema says a rejected update's orderUpdateId "shall be passed in the
+rejection message".)
 
 and `nodeStates` stays empty. The bridge log shows `rejected: node and edge actions are not supported by this bridge yet`.
 
-**Restore:** nothing to undo; send `lab-1` again (a new orderId is accepted, and line 258 clears the old order error).
+**Restore:** nothing to undo; send `lab-1` again (a new orderId is accepted, and line 278 clears the old order error).
 
-**Lines that explain it:** `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py` 116-118:
+**Lines that explain it:** `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py` 121-123:
 
 ```python
             if any(node.actions for node in released_nodes) or any(edge.actions for edge in released_edges):
-                self._reject_locked("orderError", "node and edge actions are not supported by this bridge yet")
+                self._reject_locked("orderError", "node and edge actions are not supported by this bridge yet", refs)
                 return
 ```
 
-and 309-313 `_reject_locked`: log, replace any older error of the same type, publish `state` at once.
+and 329-333 `_reject_locked`: log, replace any older error of the same type, publish `state` at once.
 Lesson: a refusal must be visible to the fleet manager, so it goes into `state.errors`, not only the robot's log.
 
 ---
@@ -146,10 +150,10 @@ order of the old bug. Put the line back (`git checkout -- ros2_ws/src/amr_vda505
 **Restore:** nothing to undo after the resume; send a `cancelOrder` (the same STOP line with `cancelOrder` and
 another actionId) if you stopped half way.
 
-**Lines that explain it:** `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py` 33-35 (the three supported actions and
-the standard's words), 133-138 (startPause and stopPause routed), 155-161 (`take_next_goal` hands out nothing while
-`paused`), 274-281 `_start_pause_locked` (paused, driving false, pause flag, station marked unsent), 283-288
-`_stop_pause_locked` (resume). `messages.py` 271 and 292 (`paused` in the state). `ros_node.py` 93-97: the ROS side
+**Lines that explain it:** `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py` 33-37 (the supported actions and
+the standard's words), 138-143 (startPause and stopPause routed), 175-181 (`take_next_goal` hands out nothing while
+`paused`), 294-301 `_start_pause_locked` (paused, driving false, pause flag, station marked unsent), 303-308
+`_stop_pause_locked` (resume). `messages.py` 356 and 377 (`paused` in the state). `ros_node.py` 93-97: the ROS side
 reads the pause flag before the goal result, cancels the Nav2 goal and forgets the node; the bridge already holds
 the station, so the next pass sends it again.
 

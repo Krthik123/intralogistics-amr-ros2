@@ -23,21 +23,23 @@ exchange over MQTT: `order` (where to go), `instantActions` (do this now), `stat
   The dashboard and the bridge read the same file, so they cannot disagree unless one is given another copy.
 - **Dashboard side**: `dashboard/app.py` 54 `x: float = Field(ge=-500.0, le=500.0, ...)  # metres on the warehouse map`;
   156-158 turns the stations into `Pose` objects and calls `build_order(...)`; 161 publishes it on `settings.topics["order"]`.
-- **The order shape**: `amr_vda5050/messages.py` 103 "node, edge, node, edge ... with sequenceId 0, 1, 2 ...";
-  115 `"nodeId": f"station-{index + 1}"`; 118 theta goes through `wrap_angle` (83: `math.remainder(theta, math.tau)`,
+- **The order shape**: `amr_vda5050/messages.py` 104 "node, edge, node, edge ... with sequenceId 0, 1, 2 ...";
+  116 `"nodeId": f"station-{index + 1}"`; 119 theta goes through `wrap_angle` (84: `math.remainder(theta, math.tau)`,
   so 4.0 rad becomes 4.0 - 2 pi; the official schema allows only -pi..pi).
-- **Bridge accepts or rejects** (`amr_vda5050/bridge.py` `handle_order` 93-119): same orderId needs a higher
-  orderUpdateId (102-103); a new order while one runs is refused (105-106); no released node, a node with no
-  position, or **any node or edge action** is refused (110-118: "node and edge actions are not supported by this bridge yet").
-  A refusal is a WARNING in the next `state` message, never a silent drop (309-313 `_reject_locked`).
-- **One station at a time**: `bridge.py` 155-161 `take_next_goal` hands out `pending[0]` once (never while paused); `amr_vda5050/ros_node.py`
+- **Bridge accepts or rejects** (`amr_vda5050/bridge.py` `handle_order` 95-124): same orderId needs a higher
+  orderUpdateId (107-108); a new order while one runs is refused (110-111); no released node, a node with no
+  position, or **any node or edge action** is refused (115-123: "node and edge actions are not supported by this bridge yet").
+  A refusal is a WARNING in the next `state` message, never a silent drop (329-333 `_reject_locked`), and it names the orderId and orderUpdateId
+  (`errorReferences`, Q27). Before any of that, `messages.py` refuses wrong JSON types and messages for another robot
+  or another map (`learn/VDA5050-CONFORMANCE.md`).
+- **One station at a time**: `bridge.py` 175-181 `take_next_goal` hands out `pending[0]` once (never while paused); `amr_vda5050/ros_node.py`
   98-103 sends it with `self._navigator.goToPose(...)`; 105-111 on finish calls `on_goal_reached` or `on_goal_failed`.
 - **No retries here**: `ros_node.py` 4-5 "Retries are not here: the mission node (amr_mission) owns them."
-  `bridge.py` 192 "The order stops with a CRITICAL error".
-- **Instant actions**: `bridge.py` 33 `SUPPORTED_INSTANT_ACTIONS = ("cancelOrder", "startPause", "stopPause")`; anything
-  else is answered FAILED (139-143). Pausing follows VDA 5050 3.0.0 section 6.2.3 (34-35): `startPause` "Activates the
-  pause mode" (274-281 `_start_pause_locked`: `paused` true, order kept, station marked unsent); `stopPause`
-  "Deactivates the pause mode" (283-288 `_stop_pause_locked`: the same station is handed out again). `ros_node.py`
+  `bridge.py` 212 "The order stops with a CRITICAL error".
+- **Instant actions**: `bridge.py` 33 `SUPPORTED_INSTANT_ACTIONS = ("cancelOrder", "startPause", "stopPause",
+  "clearInstantActions")`; anything else is answered FAILED (150-163). Pausing follows VDA 5050 3.0.0 section 6.2.3 (34-37): `startPause` "Activates the
+  pause mode" (294-301 `_start_pause_locked`: `paused` true, order kept, station marked unsent); `stopPause`
+  "Deactivates the pause mode" (303-308 `_stop_pause_locked`: the same station is handed out again). `ros_node.py`
   93-94: a cancel or a pause calls `self._navigator.cancelTask()`. (Fixed 2026-11-29, Q26; before that the bridge
   had the two meanings backwards.)
 - **Online / offline**: `mqtt_link.py` 36 the **last will** (the message the broker sends for a client that vanishes)

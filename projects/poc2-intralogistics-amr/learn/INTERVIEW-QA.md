@@ -210,8 +210,8 @@ image does not yet have the MQTT library (`README-ship-draft.md` 33).
 - Say: a German standard for how one fleet manager gives jobs to robots from any maker: JSON over MQTT. Orders are
   graphs of nodes (places) and edges (paths), each with a sequence number. A factory cares because it can mix vendors
   under one control system.
-- In my robot: `amr_vda5050/amr_vda5050/messages.py` 1-7, 19 `VDA_VERSION = "3.0.0"`, 96-114 order nodes get
-  sequenceId 0, 2, 4 and edges 1, 3, 5; schema tests `projects/poc-shared/tests/test_vda5050_schema.py` (20 passed).
+- In my robot: `amr_vda5050/amr_vda5050/messages.py` 1-7, 19 `VDA_VERSION = "3.0.0"`, 97-115 order nodes get
+  sequenceId 0, 2, 4 and edges 1, 3, 5; schema tests `projects/poc-shared/tests/test_vda5050_schema.py` (42 passed, 2026-11-29).
 
 **28. What happens if the robot loses its connection to the fleet manager?**
 - Say: at connect time the robot registers an MQTT "last will": a CONNECTION_BROKEN message the broker publishes for it if it
@@ -223,9 +223,10 @@ image does not yet have the MQTT library (`README-ship-draft.md` 33).
 **29. How do you handle a bad or conflicting order?**
 - Say: never ignore it silently. Bad JSON, a stale `orderUpdateId`, a new order while one runs, or actions I do not
   support are rejected with a named error in the state message. Unsupported instant actions are reported FAILED.
-- In my robot: `bridge.py` 81-91 (bad JSON -> `messageError`), 101-107 (update id must increase; one order at a time),
-  116-118 (node/edge actions not supported yet), 129-143 (only `cancelOrder`, `startPause` and `stopPause` run;
-  pause and resume follow VDA 5050 3.0.0 section 6.2.3, fixed 2026-11-29).
+- In my robot: `bridge.py` 83-93 (bad JSON -> `messageError`), 106-112 (update id must increase; one order at a time),
+  121-123 (node/edge actions not supported yet), 126-171 (only `cancelOrder`, `startPause`, `stopPause` and
+  `clearInstantActions` run; pause and resume follow VDA 5050 3.0.0 section 6.2.3, fixed 2026-11-29); `messages.py`
+  185-236 refuses wrong JSON types and messages for another robot (Q27, `learn/VDA5050-CONFORMANCE.md`).
 - Honest limit: one robot, not a fleet manager; no traffic control or multi-robot path finding.
 
 ## H. Cost (1)

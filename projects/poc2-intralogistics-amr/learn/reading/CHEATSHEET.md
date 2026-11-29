@@ -55,14 +55,14 @@ one question an interviewer is likely to ask, and a short answer. Line numbers w
 |---|---|---|---|
 | 19 `VDA_VERSION = "3.0.0"` | the standard version every message carries | What is VDA 5050? | The German standard for fleet manager to robot messages, JSON over MQTT, any robot maker. |
 | 24-34 `ORDER_REQUIRED` | the fields an order must have | What is in an order? | Header, `orderId`, `orderUpdateId`, `nodes` (stations) and `edges` (paths between them). |
-| 40-50 `HeaderCounter` | headerId 1, 2, 3 ... with a lock | Why a lock? | The MQTT thread and the API thread both send. |
-| 59-67 `base_header` | the 5 fields every message starts with | Which five? | headerId, timestamp, version, manufacturer, serialNumber. |
-| 175-176 `_check_version` | refuses another version | Why refuse instead of try? | A different version can mean different fields; a clear refusal beats a wrong move. |
-| 198-201 finite and theta checks | refuses NaN, infinity and angles outside -pi..pi | What happens with a bad node? | `ValueError`, and the bridge reports an `orderError` in state; the robot does not move. |
-| 214-230 `parse_order` | checks the whole order, then returns plain data | Check then use: why? | Nothing half-checked ever reaches Nav2. |
-| 240-241 instant blockingType must be `NONE` | rule from the 3.0.0 schema | What are instant actions? | Commands done at once, outside an order, e.g. `cancelOrder`. |
-| 246-250 `make_error` | one error with a level from the official list | What levels exist? | WARNING, URGENT, CRITICAL, FATAL (line 37). |
-| 274-305 `build_state` | the robot's report: order progress, driving, battery, errors, `paused` (292), pose | What is missing today? | No battery is simulated (warning `batteryUnknown`); `operatingMode` and `safetyState` are fixed values. `paused` follows VDA 5050: true after `startPause`, false after `stopPause` (fixed 2026-11-29, Q26). |
+| 41-51 `HeaderCounter` | headerId 1, 2, 3 ... with a lock | Why a lock? | The MQTT thread and the API thread both send. |
+| 60-68 `base_header` | the 5 fields every message starts with | Which five? | headerId, timestamp, version, manufacturer, serialNumber. |
+| 175-177 `_check_version` | refuses another version | Why refuse instead of try? | A different version can mean different fields; a clear refusal beats a wrong move. |
+| 185-222 type checks, 263-269 theta and map checks | refuses wrong JSON types (the string `"false"` is not false), NaN, infinity, angles outside -pi..pi and another map's nodes | What happens with a bad node? | `ValueError`, and the bridge reports an `orderError` in state; the robot does not move. |
+| 282-308 `parse_order` | checks the whole order, then returns plain data | Check then use: why? | Nothing half-checked ever reaches Nav2. |
+| 318-319 instant blockingType must be `NONE` | rule from the 3.0.0 schema | What are instant actions? | Commands done at once, outside an order, e.g. `cancelOrder`. |
+| 326-335 `make_error` | one error with a level from the official list, plus `errorReferences` | What levels exist? | WARNING, URGENT, CRITICAL, FATAL (line 37). A refused order names its orderId and orderUpdateId, as order.schema asks. |
+| 359-390 `build_state` | the robot's report: order progress, driving, battery, errors, `paused` (377), pose | What is missing today? | No battery is simulated (warning `batteryUnknown`); `operatingMode` and `safetyState` are fixed values. `paused` follows VDA 5050: true after `startPause`, false after `stopPause` (fixed 2026-11-29, Q26). |
 
 ## 5. `factory_quote.py` (robots, chargers, rupees): `tools/factory_quote.py`
 
