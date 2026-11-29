@@ -53,7 +53,7 @@ and do the break-it labs in `learn/labs/` (step 3 Nav2, step 4 factory, step 5 d
    - Docking: staging pose 0.7 m out, final approach in odom, docked within 5 cm, error measured and logged.
 
 7. **Talking to the factory: VDA 5050** (2 min)
-   - Order = nodes and edges with sequence numbers; state goes back; instant actions (cancelOrder, stopPause).
+   - Order = nodes and edges with sequence numbers; state goes back; instant actions (cancelOrder; startPause pauses, stopPause resumes).
    - Last will = CONNECTION_BROKEN, orderly stop = OFFLINE; ONLINE retained; bad orders rejected with a named error, never ignored.
    - Checked against the official 3.0.0 schemas. Not a fleet manager; one robot.
 

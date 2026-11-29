@@ -1,6 +1,6 @@
 # Reading guide: `messages.py` (VDA 5050, the language between fleet manager and robot)
 
-File: `ros2_ws/src/amr_vda5050/amr_vda5050/messages.py`, 303 lines. Written 2026-11-29 for a reading session
+File: `ros2_ws/src/amr_vda5050/amr_vda5050/messages.py`, 305 lines (was 303 until the Q26 pause fix). Written 2026-11-29 for a reading session
 with Claude. Card: `learn/algorithms/ros2_ws__src__amr_vda5050__amr_vda5050__messages.py.md`.
 
 **Big picture first**: **VDA 5050** is the German standard (VDA = the German car-industry association) for how a
@@ -64,11 +64,13 @@ The rule: a bad message raises `ValueError` with the field that is wrong (215), 
 blockingType other than NONE is refused (240-241).
 `make_error` (246-250): one entry of the state's error list, level checked.
 
-## Lines 253-303: `RobotStatus` and `build_state`, the robot's report
-`RobotStatus` (253-270) holds everything the robot reports, changed under a lock by the bridge (255).
-`build_state` (273-303) writes the 18 mandatory fields (274): order progress, driving, action states, battery
-(289 `powerSupply`), operating mode, errors, safety state; plus the robot's position only once one is known (295-302).
-Honest limits to name: 290 `"operatingMode": "AUTOMATIC"` and 292 `safetyState` are fixed values, not read from
+## Lines 253-305: `RobotStatus` and `build_state`, the robot's report
+`RobotStatus` (253-271) holds everything the robot reports, changed under a lock by the bridge (255); 271 `paused`
+is True between a `startPause` and the next `stopPause` (VDA 5050 3.0.0 section 6.2.3; added 2026-11-29, Q26).
+`build_state` (274-305) writes the 18 mandatory fields (275): order progress, driving, action states, battery
+(290 `powerSupply`), operating mode, errors, safety state; the optional `paused` flag (292); plus the robot's
+position only once one is known (297-304).
+Honest limits to name: 291 `"operatingMode": "AUTOMATIC"` and 294 `safetyState` are fixed values, not read from
 the robot; the sim has no battery, so `state_of_charge` is whatever the bridge sets.
 
 ## Explain it back in one breath

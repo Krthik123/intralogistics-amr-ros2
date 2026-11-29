@@ -7,7 +7,7 @@ Python on the PC, no ROS and no broker; what the robot does is predicted from th
 
 Words. **Broker** = the MQTT post office (Mosquitto, compose service `broker`). **Topic** = the address a message is
 published to; here `uagv/v3/OmniSortLab/amr-01/<kind>`. **Retained** = the broker keeps the last message on a topic
-and hands it to every new subscriber. **Instant action** = a VDA 5050 command done at once (`cancelOrder`, `stopPause`).
+and hands it to every new subscriber. **Instant action** = a VDA 5050 command done at once (`cancelOrder`, `startPause`, `stopPause`).
 
 ## Start the stack
 
@@ -92,9 +92,9 @@ and 130 `topics[kind] = resolve_topic(template, manufacturer, serial_number)`; t
 
 and `nodeStates` stays empty. The bridge log shows `rejected: node and edge actions are not supported by this bridge yet`.
 
-**Restore:** nothing to undo; send `lab-1` again (a new orderId is accepted, and line 253 clears the old order error).
+**Restore:** nothing to undo; send `lab-1` again (a new orderId is accepted, and line 258 clears the old order error).
 
-**Lines that explain it:** `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py` 114-116:
+**Lines that explain it:** `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py` 116-118:
 
 ```python
             if any(node.actions for node in released_nodes) or any(edge.actions for edge in released_edges):
@@ -102,46 +102,56 @@ and `nodeStates` stays empty. The bridge log shows `rejected: node and edge acti
                 return
 ```
 
-and 288-292 `_reject_locked`: log, replace any older error of the same type, publish `state` at once.
+and 309-313 `_reject_locked`: log, replace any older error of the same type, publish `state` at once.
 Lesson: a refusal must be visible to the fleet manager, so it goes into `state.errors`, not only the robot's log.
 
 ---
 
-## Lab 6.3 stopPause in the middle of a drive (the order freezes)
+## Lab 6.3 Pause in the middle of a drive, then resume (the order must survive)
 
-**Break:** send `lab-1`, and while the robot drives to the CNC pad send a `stopPause` instant action (T7):
+**Break:** send `lab-1`, and while the robot drives to the CNC pad send a `startPause` instant action (T7). Then
+send `stopPause`. Then try the old mistake: send `stopPause` first, with no pause before it.
 
 ```bash
-export STOP='import json, paho.mqtt.publish as pub
+export STOP='import json, sys, paho.mqtt.publish as pub
 from amr_vda5050.config import load_bridge_config
 c = load_bridge_config()
+kind, action_id = sys.argv[1], sys.argv[2]
 m = {"headerId": 1, "timestamp": "2026-11-29T00:00:00.000Z", "version": "3.0.0", "manufacturer": c.manufacturer,
-     "serialNumber": c.serial_number, "actions": [{"actionId": "stop-1", "actionType": "stopPause", "blockingType": "NONE"}]}
+     "serialNumber": c.serial_number, "actions": [{"actionId": action_id, "actionType": kind, "blockingType": "NONE"}]}
 pub.single(c.topics["instantActions"], json.dumps(m), qos=1, hostname=c.broker_host, port=c.broker_port)'
-bridge_run "$ROS && python3 -c \"\$STOP\""
+bridge_run "$ROS && python3 -c \"\$STOP\" startPause pause-1"
+bridge_run "$ROS && python3 -c \"\$STOP\" stopPause resume-1"
 ```
 
-Then send a new order: `bridge_run "$ROS && python3 -c \"\$SEND\" lab-3"`.
+**What you will see (bridge side checked in plain Python by `tests/test_vda5050_schema.py` in `projects/poc-shared`,
+2026-11-29; not run on the robot):** after `startPause` the robot stops (Nav2's goal is cancelled), `state` shows
+`"paused": true`, `"driving": false`, `pause-1 FINISHED` in `instantActionStates`, and **both stations still in
+`nodeStates`**. After `stopPause`, `"paused": false`, `"driving": true`, and the robot drives on to the **same** CNC
+pad, then finishes the order. A `stopPause` with no pause before it is answered FINISHED and changes nothing.
+An order sent while paused is accepted but waits until `stopPause`.
 
-**What you will see (bridge side checked in plain Python, 2026-11-29):** the robot stops (Nav2's goal is
-cancelled). `state` shows `actionStates` with `stop-1 FINISHED`, `"driving": false`, and **both stations still in
-`nodeStates`**, with no error. The robot never moves again on its own. The new order `lab-3` is refused:
-`orderError: order lab-1 is still running`. Only a `cancelOrder` clears it.
+Why: VDA 5050 3.0.0 section 6.2.3 (read 2026-11-29 from https://raw.githubusercontent.com/VDA5050/VDA5050/3.0.0/VDA5050_EN.md):
+`startPause` "Activates the pause mode" and `stopPause` "Deactivates the pause mode. Movement and all other actions
+will be resumed (if any)"; the state's `paused` field is, in the official state.schema, "True: mobile robot is
+currently in a paused state ... The mobile robot can resume the order." Until 2026-11-29 (Q26) this bridge had the
+two backwards: it stopped the robot on `stopPause`, answered `startPause` FAILED, never set `paused`, and left the
+station marked as sent, so the order froze for good.
 
-Why: the bridge has the two commands **backwards**. In VDA 5050, `startPause` "Activates the pause mode" and
-`stopPause` "Deactivates the pause mode. Movement and all other actions will be resumed (if any)"; the robot reports
-`paused: true` after startPause and `paused: false` after stopPause (VDA 5050 3.0.0 section 6.2.3, read 2026-11-29 from https://raw.githubusercontent.com/VDA5050/VDA5050/3.0.0/VDA5050_EN.md; corrected 2026-11-29 after the Q24
-CodeRabbit review, the first version of this lab had the meanings reversed). This bridge stops the robot on
-`stopPause` (the resume command), answers `startPause` FAILED, and never sets `paused`, so a fleet manager sees a
-robot still on its order but standing still. **Not fixed:** the code change waits for Karthik's yes (item 2 of
-`learn/MORNING-DECISIONS.md`).
+**Break it for real (code lab, no robot needed):** in `bridge.py` delete the line `self._goal_sent = False` inside
+`_start_pause_locked`, then run `cd ../poc-shared && python3 -m pytest tests/test_vda5050_schema.py -q -k pause`.
+`test_stop_pause_resumes_the_same_station` fails: after the resume nothing is handed out, which is exactly the frozen
+order of the old bug. Put the line back (`git checkout -- ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py`).
 
-**Restore:** send a `cancelOrder` (the STOP line with `"actionType": "cancelOrder"` and another actionId), then `lab-1`.
+**Restore:** nothing to undo after the resume; send a `cancelOrder` (the same STOP line with `cancelOrder` and
+another actionId) if you stopped half way.
 
-**Lines that explain it:** `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py` 131-133 (stopPause only sets
-`_stop_requested`), 150-156 (`take_next_goal` returns nothing while `_goal_sent` is still True), 103-104 (a new
-orderId is refused while `_pending` is not empty). `ros_node.py` 90-94: the ROS side cancels the Nav2 goal and
-forgets the node, but never tells the bridge the node was not reached.
+**Lines that explain it:** `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py` 33-35 (the three supported actions and
+the standard's words), 133-138 (startPause and stopPause routed), 155-161 (`take_next_goal` hands out nothing while
+`paused`), 274-281 `_start_pause_locked` (paused, driving false, pause flag, station marked unsent), 283-288
+`_stop_pause_locked` (resume). `messages.py` 271 and 292 (`paused` in the state). `ros_node.py` 93-97: the ROS side
+reads the pause flag before the goal result, cancels the Nav2 goal and forgets the node; the bridge already holds
+the station, so the next pass sends it again.
 
 ---
 

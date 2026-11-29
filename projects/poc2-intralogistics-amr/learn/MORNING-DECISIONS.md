@@ -1,9 +1,9 @@
-# Morning decisions: 8 yeses POC2 is waiting on
+# Morning decisions: 7 yeses POC2 is waiting on (item 2 done 2026-11-29, Q26)
 
-Written 2026-11-29 about 06:10 IST (backlog Q20). Nothing below has been done. Each row: what it is, what happens on
+Written 2026-11-29 about 06:10 IST (backlog Q20). Nothing below has been done, except item 2 (pause fix, Q26). Each row: what it is, what happens on
 yes and on no, the cost, my recommendation, and the sentence to type. Times and sizes marked "estimate" were not measured.
 
-**Suggested order:** 1 (docking A) → 2 (stopPause) → 3 (merge) → 4 (image + venv + preflight) → 5 (Intel log) → 6 (buyer brief).
+**Suggested order:** 1 (docking A) → 3 (merge; item 2, the pause fix, is done) → 4 (image + venv + preflight) → 5 (Intel log) → 6 (buyer brief).
 Items 1-3 cost no download; 4-5 are the only installs and downloads.
 
 ## 1. Docking safety: option A
@@ -14,13 +14,11 @@ Items 1-3 cost no download; 4-5 are the only installs and downloads.
 - **Cost:** 2 minutes to merge, 0 disk. **Recommend: yes.**
 - **Type:** "Apply option A from the docking safety note by merging build/poc2-docking-optiona into build/poc2-flow2."
 
-## 2. The pause commands are backwards
+## 2. The pause commands (done 2026-11-29, Q26; no yes needed any more)
 
-- **What:** the bridge treats `stopPause` as "stop the robot", but in VDA 5050 `stopPause` is the **resume** command and `startPause` is the pause command (VDA 5050 3.0.0 section 6.2.3, read 2026-11-29 from https://raw.githubusercontent.com/VDA5050/VDA5050/3.0.0/VDA5050_EN.md: startPause "Activates the pause mode", stopPause "Deactivates the pause mode", reported as `paused: true` / `paused: false`). Today a fleet manager's resume halts the robot and its order freezes; its pause is answered FAILED; `paused` is never set (`learn/labs/step6-fleet-order-break-it.md` lab 6.3, `bridge.py` 33 and 131-133). Corrected 2026-11-29 (Q24 CodeRabbit review): the first version of this item had the two meanings reversed too.
-- **Yes, follow the standard (my pick):** `startPause` stops the robot and sets `paused: true`; `stopPause` clears `paused` and sends the current station goal again; tests for pause then resume, and for a resume with no pause.
-- **No:** leave it; the live step 6 demo just must not send either pause command.
-- **Cost:** about 1-2 hours with tests (estimate), 0 disk. **Recommend: follow the standard.**
-- **Type:** "Fix the pause commands to follow VDA 5050: startPause pauses and sets paused, stopPause resumes, with tests."
+- **What was wrong:** the bridge treated `stopPause` as "stop the robot", but in VDA 5050 `stopPause` is the **resume** command and `startPause` is the pause command (VDA 5050 3.0.0 section 6.2.3, read 2026-11-29 from https://raw.githubusercontent.com/VDA5050/VDA5050/3.0.0/VDA5050_EN.md: startPause "Activates the pause mode", stopPause "Deactivates the pause mode", reported as `paused: true` / `paused: false`).
+- **What was done:** the coordinator's backlog listed the fix as job Q26 inside the approved plan, so it was made on `build/poc2-flow2`: `startPause` stops the robot, sets `paused: true` and keeps the order; `stopPause` clears `paused` and the same station is sent again. 5 new tests in `projects/poc-shared/tests/test_vda5050_schema.py` (pause, resume, finish after resume, stopPause with no pause, order received while paused), all checked against the official state schema; 25 of 25 pass. Commit `0fe9731`; lab 6.3 rewritten.
+- **To undo, type:** "Revert the pause fix commit 0fe9731 on build/poc2-flow2."
 
 ## 3. Merge this branch into Flow 1's branch
 

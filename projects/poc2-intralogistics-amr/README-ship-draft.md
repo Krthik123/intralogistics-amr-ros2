@@ -7,11 +7,11 @@ Written by the night Flow 2 session on 2026-11-29; numbers refreshed at the end 
 | Check | Result |
 |---|---|
 | PC Python, POC2 (`amr_mission/test`, `amr_tests/test_nav_config.py`, `tests/`) | 179 passed, 2 failed (`test_radish_to_bag.py` needs `rosbags`, not installed) |
-| PC Python, `poc-shared` (`test_vda5050_schema.py`, `test_contracts.py`, `test_join_e2e.py`) | 38 passed, 2 skipped, 1 failed: `test_coverage_passes_on_repo` trips only on the git-ignored, root-owned `ros2_ws/build`, `install`, `log` folders left by a local colcon run at 04:26 (not removed: no rm tonight) |
+| PC Python, `poc-shared` (`test_vda5050_schema.py`, `test_contracts.py`, `test_join_e2e.py`) | 43 passed (38 before the Q26 pause tests), 2 skipped, 1 failed: `test_coverage_passes_on_repo` trips only on the git-ignored, root-owned `ros2_ws/build`, `install`, `log` folders left by a local colcon run at 04:26 (not removed: no rm tonight) |
 | PC Python, `test_dashboard.py`, `test_broker_roundtrip.py` | cannot load: no `fastapi`, no `paho` |
 | Colcon in the image, CI job (last run, round 5) | 54 tests, 0 failures, 1 skipped |
 | Fixes tonight | 3 Docker-only bugs (round 1), 5 from the bug hunt (Q6), CodeRabbit 36 findings: 29 fixed, 3 written down, 4 false alarms (24 of the 36 on the copied p10/p06x projects) |
-| Open yeses | 8, on one page: `learn/MORNING-DECISIONS.md` |
+| Open yeses | 7, on one page (the pause fix was done as Q26): `learn/MORNING-DECISIONS.md` |
 
 Why a separate file: Flow 1 edits `README.md` tonight on branch `build/poc-24h`; a draft here avoids a merge conflict. Karthik decides which parts go in.
 
@@ -75,7 +75,6 @@ Keep the current list in `README.md` and add these, all found or confirmed on 20
 
 - **Navigation, missions, docking and the fleet link have never run end to end.** Each piece has tests that pass without the simulator; the simulator gates P2-3 (10/10 goals, obstacle stop), P2-4 (5 missions, docking) and step 6 (dashboard order moves the robot) are still open.
 - **The Docker image cannot run the VDA 5050 bridge yet.** `docker/Dockerfile` installs no paho-mqtt, so `vda_bridge` fails at import inside the container. Ubuntu noble's apt `python3-paho-mqtt` is 1.6.1, which lacks `CallbackAPIVersion`, so the fix is pip `paho-mqtt==2.2.0` (A1 in `learn/STEP6-LIVE-CHECKLIST.md`).
-- **The pause commands are backwards**: in VDA 5050 `startPause` pauses and `stopPause` resumes; the bridge stops the robot on `stopPause`, answers `startPause` FAILED and never sets `paused` (item 2 of `learn/MORNING-DECISIONS.md`).
 - **Docking skips the slow/stop zones**: Nav2's docking server sends speed commands that the Collision Monitor zones do not filter (`learn/DECISION-docking-safety.md`; option A is ready, not merged).
 - **No battery is simulated.** Nothing publishes `/battery_state`; the bridge reports the warning `batteryUnknown` in every state message.
 - **The dashboard and the MQTT round-trip tests need a Python environment** with FastAPI and paho-mqtt (pins in `projects/poc-shared/dashboard/requirements-test.txt`); the PC's system Python has neither.

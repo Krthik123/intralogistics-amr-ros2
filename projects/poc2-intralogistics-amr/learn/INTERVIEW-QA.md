@@ -223,8 +223,9 @@ image does not yet have the MQTT library (`README-ship-draft.md` 33).
 **29. How do you handle a bad or conflicting order?**
 - Say: never ignore it silently. Bad JSON, a stale `orderUpdateId`, a new order while one runs, or actions I do not
   support are rejected with a named error in the state message. Unsupported instant actions are reported FAILED.
-- In my robot: `bridge.py` 79-89 (bad JSON -> `messageError`), 99-105 (update id must increase; one order at a time),
-  114-116 (node/edge actions not supported yet), 127-138 (only `cancelOrder` and `stopPause` run).
+- In my robot: `bridge.py` 81-91 (bad JSON -> `messageError`), 101-107 (update id must increase; one order at a time),
+  116-118 (node/edge actions not supported yet), 129-143 (only `cancelOrder`, `startPause` and `stopPause` run;
+  pause and resume follow VDA 5050 3.0.0 section 6.2.3, fixed 2026-11-29).
 - Honest limit: one robot, not a fleet manager; no traffic control or multi-robot path finding.
 
 ## H. Cost (1)

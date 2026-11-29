@@ -19,7 +19,7 @@ The ROS 2 program that connects the bridge to the robot: it reads the pose and b
 3. Convert the AMCL pose: take the heading (yaw) from the quaternion with the standard formula atan2(2(wz + xy), 1 - 2(y² + z²)). Mark the pose localized; AMCL only publishes once it has an estimate. `ros2_ws/src/amr_vda5050/amr_vda5050/ros_node.py:yaw_from_quaternion`
 4. Convert the battery: the driver's 0 to 1 fraction becomes percent. A NaN or negative value is a missing reading, which sets the warning and leaves the old value alone. `ros2_ws/src/amr_vda5050/amr_vda5050/ros_node.py:AmrVdaNode._on_battery`
 5. Turn a station into a stamped goal in frame "map", with the heading as a quaternion that has only z and w set (a turn about the vertical axis). `ros2_ws/src/amr_vda5050/amr_vda5050/ros_node.py:quaternion_from_yaw`, `ros2_ws/src/amr_vda5050/amr_vda5050/ros_node.py:AmrVdaNode._goal_pose`
-6. Each pass first handles cancel and stop requests: cancel the Nav2 task, forget the active station, and set driving to false. `ros2_ws/src/amr_vda5050/amr_vda5050/ros_node.py:AmrVdaNode._step`
+6. Each pass first handles cancel and pause requests: cancel the Nav2 task, forget the active station, and set driving to false. After a pause, the bridge hands the same station out again on stopPause, so step 7 sends it to Nav2 once more and the robot resumes. `ros2_ws/src/amr_vda5050/amr_vda5050/ros_node.py:AmrVdaNode._step`
 7. When idle, ask the bridge for the next station and send it to Nav2. `goToPose` returns once Nav2 accepts the goal, not when the robot arrives. `ros2_ws/src/amr_vda5050/amr_vda5050/ros_node.py:AmrVdaNode._step`
 8. While a goal runs, ask Nav2 whether the task is complete. When it is, read the result: success reports the station reached, anything else reports a failed goal with Nav2's result text. `ros2_ws/src/amr_vda5050/amr_vda5050/ros_node.py:AmrVdaNode._step`
 9. Every pass spins ROS once for 0.1 seconds (so callbacks run), then publishes state when the interval has passed. `ros2_ws/src/amr_vda5050/amr_vda5050/ros_node.py:AmrVdaNode.run`
@@ -39,7 +39,8 @@ The ROS 2 program that connects the bridge to the robot: it reads the pose and b
 - A battery message with percentage 0 to 100 (wrong scale): the reported charge is 100 times too high, and the fleet thinks the robot never needs to charge.
 - goToPose called twice before the first finishes: Nav2 cancels the first and the bridge would report the wrong station.
 - The loop blocked by a long call: cancel and state publish are late; the fleet sees a robot that keeps moving after a stop.
-- stopPause: the robot stops, but the station stays marked as sent, so it does not move again until a new order. That is by design.
+- startPause checked after the goal result instead of before: a goal cancelled by the pause would be read as a failure and the order would end with a CRITICAL error. The pause check comes first in `_step`.
+- (Before 2026-11-29, Q26: stopPause stopped the robot and nothing resumed it; the bridge now follows VDA 5050 3.0.0, startPause pauses and stopPause resumes.)
 
 ## 6. Diagram
 

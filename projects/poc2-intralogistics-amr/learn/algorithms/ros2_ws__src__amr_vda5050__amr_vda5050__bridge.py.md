@@ -8,7 +8,7 @@ The bridge's brain: accepts orders and instant actions from the fleet, hands one
 
 - Input from MQTT: raw bytes on the `order` and `instantActions` topics (JSON, VDA 5050 3.0.0).
 - Input from ROS (through `ros_node.py`): the pose (x, y in metres, theta in radians), the battery (percent 0 to 100, charging flag), "goal reached" or "goal failed" for a station id, and "driving" yes or no.
-- Output to the ROS side: one `NodeGoal` at a time (station id, x, y, theta), and two one-shot flags: cancel requested, stop requested.
+- Output to the ROS side: one `NodeGoal` at a time (station id, x, y, theta), and two one-shot flags: cancel requested, pause requested.
 - Output to MQTT: state messages (on every event, and on the timer in `ros_node.py`) and the online connection message, retained.
 
 ## 3. Algorithm
@@ -21,8 +21,8 @@ The bridge's brain: accepts orders and instant actions from the fleet, hands one
 6. Hand out the next station once. `take_next_goal` marks the head of the queue as sent, so a second call returns nothing until the station is reached or fails. This stops the navigation from being sent the same goal twice. `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py:VdaBridge.take_next_goal`
 7. Mark a station reached only when its id is the head of the queue. A late report for an earlier station is ignored. Remove the station, record it as lastNodeId, drop the edges that led to it, and stop driving when the queue is empty. `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py:VdaBridge.on_goal_reached`
 8. On a failed goal, add a CRITICAL error and clear the queue. The mission node (card B5) decides retries; the bridge only reports, because retrying here would hide the failure from the fleet. `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py:VdaBridge.on_goal_failed`
-9. For instant actions, run cancelOrder (clears the queue and raises a cancel flag for the ROS side) and stopPause (raises a stop flag). Any other action is reported FAILED with a warning. Each action's result is kept in instantActionStates. `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py:VdaBridge.handle_instant_actions`
-10. The ROS side reads each flag once; reading clears it, so one cancel stops one navigation goal. `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py:VdaBridge.take_cancel_request`
+9. For instant actions, run cancelOrder (clears the queue and raises a cancel flag for the ROS side), startPause (sets `paused`, stops driving, raises a pause flag so the ROS side cancels its Nav2 goal, and keeps the order) and stopPause (clears `paused`; the station that was interrupted is handed out again). This follows VDA 5050 3.0.0 section 6.2.3: startPause "Activates the pause mode", stopPause "Deactivates the pause mode. Movement and all other actions will be resumed (if any)". A second startPause or a stopPause with no pause changes nothing. While paused, no station is handed out, and an order that arrives is accepted but waits. Any other action is reported FAILED with a warning. Each action's result is kept in instantActionStates. `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py:VdaBridge.handle_instant_actions`, `VdaBridge._start_pause_locked`, `VdaBridge._stop_pause_locked`
+10. The ROS side reads each flag once; reading clears it, so one cancel (or one pause) stops one navigation goal. `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py:VdaBridge.take_cancel_request`, `VdaBridge.take_pause_request`
 11. Store the pose and battery from ROS, and keep warnings (for example "no battery reading") until they are cleared. `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py:VdaBridge.on_pose`
 12. Build a state from the current status and publish it on the state topic. Every change ends in one publish, so the fleet never sees a half-updated state. `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py:VdaBridge._publish_state_locked`
 13. Use one re-entrant lock for all of it. The MQTT thread and the ROS thread both call in, and a re-entrant lock lets a locked method call another locked method without deadlock. `ros2_ws/src/amr_vda5050/amr_vda5050/bridge.py:VdaBridge.__init__`
@@ -30,7 +30,7 @@ The bridge's brain: accepts orders and instant actions from the fleet, hands one
 
 ## 4. Parameters and decisions
 
-- SUPPORTED_INSTANT_ACTIONS: cancelOrder and stopPause. Coder's choice for the POC; anything else is FAILED on purpose.
+- SUPPORTED_INSTANT_ACTIONS: cancelOrder, startPause and stopPause. Coder's choice for the POC; anything else is FAILED on purpose. The pause meanings are the standard's, not a choice (fixed 2026-11-29, Q26; before that the bridge had them backwards).
 - Node actions: none supported. An order with actions is refused.
 - The retry rule when a goal fails is not here: it is Karthik's decision p2_4_mission_retry_rule (max_retries 2, then abort_and_report), applied in the mission node (card B5).
 - The state interval (state_interval_s) comes from `config.py`, not from this file.
@@ -42,7 +42,9 @@ The bridge's brain: accepts orders and instant actions from the fleet, hands one
 - A second order accepted while the first runs: two paths are mixed on one robot; the robot takes the stations of both.
 - An orderUpdateId that is not checked: a stale update rolls the robot back to an old route.
 - The lock removed: the MQTT thread and the ROS thread write the same list at once, and the state can show a station as done before it is removed.
-- stopPause that clears the queue: the robot would forget the order; this code only stops driving, so a new order (or a cancel) is needed to resume.
+- startPause that clears the queue: the robot would forget the order; this code keeps the queue and only stops driving.
+- A pause that leaves the head station marked as sent: after stopPause nothing would be handed out and the robot would stand still on its order forever (the bug before Q26); `_start_pause_locked` resets the sent mark.
+- The two meanings swapped: a fleet manager's pause would be ignored (FAILED) and its resume would stop the robot.
 - A failed goal that the bridge retries on its own: it hides the failure from the fleet and from the mission node's retry count.
 
 ## 6. Diagram
@@ -58,6 +60,8 @@ flowchart TD
     F -->|failed| H[on_goal_failed]
     G --> C
     H --> E
-    A2[MQTT instantActions] --> I[cancelOrder or stopPause]
+    A2[MQTT instantActions] --> I[cancelOrder]
     I --> C
+    A2 --> P[startPause: paused]
+    P -->|stopPause| D
 ```

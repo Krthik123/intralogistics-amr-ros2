@@ -62,7 +62,7 @@ one question an interviewer is likely to ask, and a short answer. Line numbers w
 | 214-230 `parse_order` | checks the whole order, then returns plain data | Check then use: why? | Nothing half-checked ever reaches Nav2. |
 | 240-241 instant blockingType must be `NONE` | rule from the 3.0.0 schema | What are instant actions? | Commands done at once, outside an order, e.g. `cancelOrder`. |
 | 246-250 `make_error` | one error with a level from the official list | What levels exist? | WARNING, URGENT, CRITICAL, FATAL (line 37). |
-| 273-303 `build_state` | the robot's report: order progress, driving, battery, errors, pose | What is missing today? | No battery is simulated (warning `batteryUnknown`) and no `paused` flag (see `learn/MORNING-DECISIONS.md` item 2). |
+| 274-305 `build_state` | the robot's report: order progress, driving, battery, errors, `paused` (292), pose | What is missing today? | No battery is simulated (warning `batteryUnknown`); `operatingMode` and `safetyState` are fixed values. `paused` follows VDA 5050: true after `startPause`, false after `stopPause` (fixed 2026-11-29, Q26). |
 
 ## 5. `factory_quote.py` (robots, chargers, rupees): `tools/factory_quote.py`
 

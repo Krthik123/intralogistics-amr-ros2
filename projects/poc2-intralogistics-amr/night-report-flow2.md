@@ -18,7 +18,7 @@ Read this block first; the rounds below are the history. Rounds 1-5 are jobs 1-1
 
 **Live vs test-only.** Live on the PC (earlier, Flow 1): the simulator, SLAM map (gate P2-2) and the localization frame tree. Everything Flow 2 added tonight is **test-only, never driven**: Nav2 with zones and docking, the five-mission run, the dashboard → MQTT → bridge → mission chain (passes with an in-memory fake broker against the official VDA 5050 3.0.0 schemas), `make demo` and the video script (dry-run tested), the factory world draft, the joined quote (33 of 39 inputs assumed).
 
-**Open yeses: 8, on one page with a sentence to type for each: `learn/MORNING-DECISIONS.md`** (docking option A on branch `build/poc2-docking-optiona`, stopPause, merge into `build/poc-24h`, image rebuild + dashboard venv + PC test libraries + preflight A1-A3, Intel log download, buyer-brief questions). The open questions in the rounds below are superseded by that sheet where they overlap.
+**Open yeses: 7 (the pause fix, item 2, was done as backlog job Q26), on one page with a sentence to type for each: `learn/MORNING-DECISIONS.md`** (docking option A on branch `build/poc2-docking-optiona`, merge into `build/poc-24h`, image rebuild + dashboard venv + PC test libraries + preflight A1-A3, Intel log download, buyer-brief questions). The open questions in the rounds below are superseded by that sheet where they overlap.
 
 ## Summary (rounds 1-5, written during the night)
 
