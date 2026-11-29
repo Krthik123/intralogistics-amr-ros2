@@ -1,6 +1,6 @@
 # Break-it labs for POC2 (steps 3 to 9)
 
-**Written 2026-11-29 by night Flow 2, round 3. NOT RUN.** No simulator was started to write them. "What you will see" is what the files and the Nav2 docs predict; check it live and correct the sheet when it differs.
+**Written 2026-11-29 by night Flow 2, round 3. The simulator labs (steps 3-6 and 8) are NOT RUN:** no simulator was started to write them. The plain-Python labs marked "run 2026-11-29" in the table (7.1-7.3, 9.1-9.3) were run on the PC. "What you will see" is what the files and the Nav2 docs predict; check it live and correct the sheet when it differs.
 
 A break-it lab = break one setting on purpose, watch what goes wrong, put it back, then find the lines that explain it. Each lab changes a **copy** of a file inside the container (`/tmp/...`), never the file in git, so "restore" is just "start that part again without the copy".
 
