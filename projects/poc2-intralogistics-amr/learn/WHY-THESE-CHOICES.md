@@ -137,5 +137,5 @@ flowchart LR
 ## Open questions
 
 - G10: switch `order`, `instantActions` and `state` to QoS 0 as the standard says, keeping `connection` at QoS 1?
-  This changes the shared contract `projects/poc-shared/contracts/mqtt_topics.json`, so it needs a yes.
-- MPPI vs RPP: run the side-by-side on the factory mission (time to finish, closest pass to an obstacle, CPU)?
+  This changes the shared contract `projects/poc-shared/contracts/mqtt_topics.json`, so it needs a yes. **Answered by Karthik 2026-11-30 (popup): yes.** Not changed yet.
+- MPPI vs RPP: run the side-by-side on the factory mission (time to finish, closest pass to an obstacle, CPU)? **Answered by Karthik 2026-11-30 (popup): yes, queue it.** Needs a session where the simulator may run.

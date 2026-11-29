@@ -85,6 +85,6 @@ Line numbers are in `ros2_ws/src/amr_vda5050/amr_vda5050/` as of commit `6838cc0
 
 ## Open questions for Karthik
 
-- G1: refuse orders that set an edge speed limit, or obey it through Nav2? (My pick: refuse now, obey later.)
-- G6: may the two missing official schema files be saved from GitHub (tag 3.0.0, a few kB, no install)?
-- G10: move `order`, `instantActions` and `state` to QoS 0 as section 4.1 says (changes the shared contract)?
+- G1: refuse orders that set an edge speed limit, or obey it through Nav2? (My pick: refuse now, obey later.) **Answered by Karthik 2026-11-30 (popup): refuse now, obey later.** Not built yet.
+- G6: may the two missing official schema files be saved from GitHub (tag 3.0.0, a few kB, no install)? **Answered by Karthik 2026-11-30 (popup): yes, save them.** Not saved yet.
+- G10: move `order`, `instantActions` and `state` to QoS 0 as section 4.1 says (changes the shared contract)? **Answered by Karthik 2026-11-30 (popup): yes, match the standard.** Not changed yet.
