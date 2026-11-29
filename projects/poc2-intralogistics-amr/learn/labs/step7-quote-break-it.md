@@ -64,7 +64,7 @@ a fleet that cannot do the job.
 
 **Restore:** nothing; the real inputs were never changed.
 
-**Lines that explain it:** `tools/factory_quote.py` 242-246:
+**Lines that explain it:** `tools/factory_quote.py` 311-315:
 
 ```python
     rows = search(graph, site, decisions)
@@ -95,7 +95,7 @@ written, its banner says **34 of 39 inputs are assumed** (was 33), and the answe
 
 **Restore:** nothing to undo.
 
-**Lines that explain it:** `tools/factory_quote.py` 117-124 (a number's first cited line must hold it, as a whole
+**Lines that explain it:** `tools/factory_quote.py` 118-125 (a number's first cited line must hold it, as a whole
 token) and `quote/factory_inputs.yaml` 59-62: `speed_m_per_s` cites `nav2_params.yaml:170`, the velocity smoother's
 top speed, "a configured limit, not a measured average speed". Lesson: a quote number cannot quietly drift away from
 the robot it claims to describe; to change it you must say it is now an assumption, and the page counts it.

@@ -13,26 +13,26 @@ one question an interviewer is likely to ask, and a short answer. Line numbers w
 | 36-42 `class Action` | the four things the mission can decide: next, retry, skip, abort | What is the difference between SKIP and ABORT? | SKIP gives up on one station and continues. ABORT stops the whole mission. |
 | 52-58 `__post_init__` | refuses a negative retry count or an unknown rule when the rules are created | Why check here and not when it is used? | It fails at start-up, not halfway through a shift. |
 | 89-100 `class Mission` | the state machine's memory: index, retries used, state, history | What are the states? | `running`, `done`, `failed`; only `running` accepts results. |
-| 114-115 `if self.state != "running": raise` | a result after the end is a bug, so it raises | Why raise and not ignore? | A late Nav2 result must never quietly change a finished mission. |
-| 117 `self.events.append(...)` | every attempt is recorded before deciding | What is this used for? | The report (`report()`, 145-167): proof of what happened, retry by retry. |
-| 122-124 `CANCELED -> _fail()` | an operator's cancel is never retried | Why not retry a cancel? | A person or the fleet manager chose to stop; retrying would fight them. |
-| 126-128 retry branch | retries the same goal while retries remain | Where does `max_retries` come from? | Your decision P2-4 in `decisions.yaml` (line 21 `RETRY_KEY`). |
-| 134-139 `_move_on` | next goal, retry counter back to 0, `done` after the last | Why reset `retries_used`? | Each goal gets its own retry budget. |
+| 120-121 `if self.state != "running": raise` | a result after the end is a bug, so it raises | Why raise and not ignore? | A late Nav2 result must never quietly change a finished mission. |
+| 123 `self.events.append(...)` | every attempt is recorded before deciding | What is this used for? | The report (`report()`, 145-167): proof of what happened, retry by retry. |
+| 128-130 `CANCELED -> _fail()` | an operator's cancel is never retried | Why not retry a cancel? | A person or the fleet manager chose to stop; retrying would fight them. |
+| 132-134 retry branch | retries the same goal while retries remain | Where does `max_retries` come from? | Your decision P2-4 in `decisions.yaml` (line 21 `RETRY_KEY`). |
+| 140-145 `_move_on` | next goal, retry counter back to 0, `done` after the last | Why reset `retries_used`? | Each goal gets its own retry budget. |
 
 ## 2. `zone_geometry.py` (safety zones as shapes): `ros2_ws/src/amr_bringup/launch/zone_geometry.py`
 
 | Line | What it does | Likely question | Short answer |
 |---|---|---|---|
 | 19 `MODEL_SDF = ...` | the robot model file is the one source of the robot's size | Why read the model file? | The zones and the dock disagreed (0.20 vs 0.25 m); one source fixed it (night review Q7). |
-| 32 `front = pose_x + box / 2` | front edge = collision box centre + half its length | What is `base_link`? | The robot's own frame, at the middle of the body; distances are measured from it. |
-| 40 `ROBOT_HALF_WIDTH_M = 0.20` | half the zone width, 2 cm wider than the 0.18 m body | Why wider than the robot? | A margin each side, equal to Nav2's `robot_radius` 0.2 m. |
-| 43 `WEDGE_HALF_ANGLE_DEG = 30.0` | how fast a wedge zone widens | Why a wedge? | It sees obstacles stepping in from the side earlier, at the cost of more false slow-downs. |
-| 85 `decisions["p2_3_slow_and_stop_zones"]` | reads your P2-3 safety decision | Who chose these numbers? | Me, as a written decision; the code only turns them into shapes. |
-| 90-91 `if not 0.0 < stop < slow: raise` | the stop zone must be inside the slow zone | What happens with a bad value? | Nav2 never starts: a wrong safety value stops the launch, not the robot. |
-| 102-103 docstring: zone starts at x = 0 | the zone covers the robot's own body | Why include the body? | Scan points off the robot's own parts are then inside the zone from the start and do not trigger a false stop. |
-| 106 `reach = front + distance_m` | distance is measured from the front edge, not the centre | Common mistake? | Measuring from `base_link` would make every zone 0.25 m too short. |
-| 115-116 `widen = tan(30°)`, `far = ...` | the wedge's far half width | Draw it. | Rectangle to the front edge, then widening by tan 30° per metre. |
-| 133-139 `collision_zone_parameters` | the only function `nav.launch.py` calls | How do the shapes reach Nav2? | As the `points` strings of `PolygonSlow` and `PolygonStop`, merged over `collision_monitor.yaml`. |
+| 37 `front = pose_x + length / 2` | front edge = collision box centre + half its length | What is `base_link`? | The robot's own frame, at the middle of the body; distances are measured from it. |
+| 45 `ROBOT_HALF_WIDTH_M = 0.20` | half the zone width, 2 cm wider than the 0.18 m body | Why wider than the robot? | A margin each side, equal to Nav2's `robot_radius` 0.2 m. |
+| 48 `WEDGE_HALF_ANGLE_DEG = 30.0` | how fast a wedge zone widens | Why a wedge? | It sees obstacles stepping in from the side earlier, at the cost of more false slow-downs. |
+| 90 `decisions["p2_3_slow_and_stop_zones"]` | reads your P2-3 safety decision | Who chose these numbers? | Me, as a written decision; the code only turns them into shapes. |
+| 98-99 `if not 0.0 < stop < slow: raise` | the stop zone must be inside the slow zone | What happens with a bad value? | Nav2 never starts: a wrong safety value stops the launch, not the robot. |
+| 110-111 docstring: zone starts at x = 0 | the zone covers the robot's own body | Why include the body? | Scan points off the robot's own parts are then inside the zone from the start and do not trigger a false stop. |
+| 114 `reach = front + distance_m` | distance is measured from the front edge, not the centre | Common mistake? | Measuring from `base_link` would make every zone 0.25 m too short. |
+| 123-124 `widen = tan(30°)`, `far = ...` | the wedge's far half width | Draw it. | Rectangle to the front edge, then widening by tan 30° per metre. |
+| 141-147 `collision_zone_parameters` | the only function `nav.launch.py` calls | How do the shapes reach Nav2? | As the `points` strings of `PolygonSlow` and `PolygonStop`, merged over `collision_monitor.yaml`. |
 
 ## 3. `nav.launch.py` (starting Nav2): `ros2_ws/src/amr_bringup/launch/nav.launch.py` + `nav_layout.py`
 
@@ -68,16 +68,16 @@ one question an interviewer is likely to ask, and a short answer. Line numbers w
 
 | Line | What it does | Likely question | Short answer |
 |---|---|---|---|
-| 50 `ASSUMED = "assumed"` | a value may be marked assumed instead of sourced | How do you tell guesses from facts? | Every input is either `assumed` or cites a file and line; the page shows which. |
-| 60-71 `Entry` | value + unit + source, never a bare number | Why force a unit? | A number with no unit and no source cannot be defended to a buyer. |
-| 102-105 `check_source` start | assumed values pass, everything else is checked | What is checked? | The cited file exists, the line exists, and the line shows the value. |
-| 121-124 whole-token match | the value must appear as a whole number on the line | Why so strict? | So `2` is not "found" inside `P2-3` or `1` inside `1,290`. |
-| 137-139 empty field check | value, unit and source may not be empty | What fails first on a bad file? | `load_inputs`, before any simulation runs. |
-| 242-246 `search` then fewest robots | run p10's fleet search, pick the smallest fleet that meets the target | Why the fewest? | Cheapest fleet that still meets the orders per hour. |
-| 245 raise when no fleet meets it | refuses to quote instead of quoting the biggest fleet | Why raise? | A quote that misses the target is worse than no quote. |
-| 250 `busy_s_per_task = ...` | busy seconds per move, from p10's own result | Where does the charger sim get its load? | From this line: utilisation x robots x 3600 / moves per hour. |
-| 252-254 `plan_chargers(...)` | the p06x battery sim picks the fewest chargers | Why simulate chargers? | 3 shifts back to back leave no idle time to charge; the sim shows the throughput lost. |
-| 256-259 capex and payback | robots + chargers capex, payback = capex / monthly net saving | When is payback None? | When the net saving is 0 or less: the robots never pay back. |
+| 51 `ASSUMED = "assumed"` | a value may be marked assumed instead of sourced | How do you tell guesses from facts? | Every input is either `assumed` or cites a file and line; the page shows which. |
+| 61-72 `Entry` | value + unit + source, never a bare number | Why force a unit? | A number with no unit and no source cannot be defended to a buyer. |
+| 103-106 `check_source` start | assumed values pass, everything else is checked | What is checked? | The cited file exists, the line exists, and the line shows the value. |
+| 122-125 whole-token match | the value must appear as a whole number on the line | Why so strict? | So `2` is not "found" inside `P2-3` or `1` inside `1,290`. |
+| 138-140 empty field check | value, unit and source may not be empty | What fails first on a bad file? | `load_inputs`, before any simulation runs. |
+| 311-315 `search` then fewest robots | run p10's fleet search, pick the smallest fleet that meets the target | Why the fewest? | Cheapest fleet that still meets the orders per hour. |
+| 314 raise when no fleet meets it | refuses to quote instead of quoting the biggest fleet | Why raise? | A quote that misses the target is worse than no quote. |
+| 319 `busy_s_per_task = ...` | busy seconds per move, from p10's own result | Where does the charger sim get its load? | From this line: utilisation x robots x 3600 / moves per hour. |
+| 321-323 `plan_chargers(...)` | the p06x battery sim picks the fewest chargers | Why simulate chargers? | 3 shifts back to back leave no idle time to charge; the sim shows the throughput lost. |
+| 325-328 capex and payback | robots + chargers capex, payback = capex / monthly net saving | When is payback None? | When the net saving is 0 or less: the robots never pay back. |
 
 ## How to use it
 

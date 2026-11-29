@@ -173,7 +173,7 @@ image does not yet have the MQTT library (`README-ship-draft.md` 33).
 - Say: from a decisions file, not from code, so a decision changes the robot without a rebuild. Today: slow at 1.5 m,
   stop at 0.5 m, front rectangle. The zone starts at the robot's axle, so with a 0.25 m front the stop zone reaches
   0.75 m ahead of base_link and the slow zone 1.75 m.
-- In my robot: `projects/poc-shared/contracts/decisions.yaml` 95-98; `amr_bringup/launch/zone_geometry.py` 90-91
+- In my robot: `projects/poc-shared/contracts/decisions.yaml` 95-98; `amr_bringup/launch/zone_geometry.py` 98-99
   refuses `stop >= slow`, 107-113 the rectangle corners, 23-41 robot front read from the robot model (0.25 m), half-width 0.20 m.
 - Honest limit: the front used to be a typed 0.20 m while `docking.yaml` used the model's 0.25 m; since the night review
   both come from `models/amr/model.sdf` (one function, tested). Zones are still not measured on a real robot.
@@ -191,7 +191,7 @@ image does not yet have the MQTT library (`README-ship-draft.md` 33).
 - Say: my mission is a small state machine: pick_up -> drop_off -> dock. On success go next; on an operator cancel
   stop at once (never retry); on failure retry up to `max_retries`, then either skip the station or abort and report,
   by a rule read from the decisions file. The logic has no ROS in it, so it is tested in plain Python.
-- In my robot: `amr_mission/amr_mission/mission_logic.py` 20-22, 119-132; rule `decisions.yaml` 102-104 (2 retries,
+- In my robot: `amr_mission/amr_mission/mission_logic.py` 20-22, 125-138; rule `decisions.yaml` 102-104 (2 retries,
   then `abort_and_report`); ROS side `amr_mission/amr_mission/mission.py` 113-135. Tests: 23 passed
   (`night-report-flow2.md` 36).
 - Honest limit: Python, not a behaviour tree; not yet run against the simulator.

@@ -45,7 +45,7 @@ p2_4_mission_retry_rule:
   after_last_retry: abort_and_report # one of: abort_and_report (stop and report), skip_station (go to the next station).
 ```
 
-`ros2_ws/src/amr_mission/amr_mission/mission_logic.py` lines 125-132:
+`ros2_ws/src/amr_mission/amr_mission/mission_logic.py` lines 131-138:
 
 ```python
         # FAILED or UNKNOWN: use the retry rule.

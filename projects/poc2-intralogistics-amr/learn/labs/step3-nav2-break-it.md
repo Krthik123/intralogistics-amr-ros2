@@ -115,7 +115,7 @@ p2_3_slow_and_stop_zones:
   stop_distance_m: 0.5 # metres from the robot where it stops.
 ```
 
-`ros2_ws/src/amr_bringup/launch/zone_geometry.py` lines 33-36 (why the copy wins):
+`ros2_ws/src/amr_bringup/launch/zone_geometry.py` lines 62-65 (why the copy wins):
 
 ```python
     for variable in ("POC_DECISIONS_FILE", "POC_DECISIONS"):
@@ -124,7 +124,7 @@ p2_3_slow_and_stop_zones:
             return Path(override)
 ```
 
-`zone_geometry.py` lines 66-67 (why 0.05 / 0.10 is allowed but 0.5 / 0.1 is refused): `if not 0.0 < stop < slow:` / `raise ValueError(...)`.
+`zone_geometry.py` lines 98-99 (why 0.05 / 0.10 is allowed but 0.5 / 0.1 is refused): `if not 0.0 < stop < slow:` / `raise ValueError(...)`.
 
 `collision_monitor.yaml` lines 19-22:
 

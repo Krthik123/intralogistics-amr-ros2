@@ -21,7 +21,8 @@ Words: **capex** = one-time spend on equipment. **Payback** = months until the y
 
 1. Read the inputs file. Every entry must have value, unit and source, or the run stops naming the key. `tools/factory_quote.py:load_inputs`
 2. Check each source. "assumed ..." passes, and the page will list it as assumed. Otherwise the source must cite `file:line`; the file and line must exist, and for a number, that line must contain it. So `robot.speed_m_per_s: 0.5` is refused if `nav2_params.yaml:170` stops saying 0.5. `tools/factory_quote.py:check_source`
-3. Build p10's decisions (speed, stop time, prices, simulator settings) and the floor graph (aisles, machine A, line B, charger) from the entries. `tools/factory_quote.py:p10_decisions`, `tools/factory_quote.py:p10_floor`
+3. Check every number against its allowed range (`INPUT_RANGES`: finite, whole where a count, between a lowest and highest value, shifts not longer than a day) before any simulator runs. `tools/factory_quote.py:check_input_ranges`
+   Then build p10's decisions (speed, stop time, prices, simulator settings) and the floor graph (aisles, machine A, line B, charger) from the entries. `tools/factory_quote.py:p10_decisions`, `tools/factory_quote.py:p10_floor`
 4. Robots: run p10's search. It plays one seeded day of part orders with 1 robot, then 2, and stops at the first fleet that serves every order with mean utilisation at or under 80 %. `tools/factory_quote.py:build_quote`
 5. Rupees: p10's cost model for that fleet: capex = robots x price; labour saving = moves per year x 90 s x wage x 1.3 overhead; running cost = 8 % of capex a year; net = saving - running. `tools/factory_quote.py:build_quote`
 6. Work out what the charger planner needs: busy seconds per move = utilisation x robots x 3600 / moves per hour (from step 4's result), and the one-way drive to the charger = shortest aisle route from machine A and line B to the charger, averaged, divided by speed. `tools/factory_quote.py:mean_trip_to_charger_s`
@@ -43,6 +44,7 @@ Words: **capex** = one-time spend on equipment. **Payback** = months until the y
 
 - p10 or p06x moved or renamed: the imports at the top fail at once. `_Distances` is a private p10 helper; if p10 renames it, `mean_trip_to_charger_s` fails loudly, not silently.
 - A cited line changes (for example Nav2 top speed raised to 0.8): the run stops with "does not contain the value". Update the inputs file to match.
+- A number outside its range, NaN or infinite (for example `fleet_search.sim_hours: 1e6`, or a zero speed): refused by name before any simulator runs. Before Q28 the first made p10 grow memory past 8 GB, and a zero speed crashed with a division by zero. The upper caps are assumed; widen them in `INPUT_RANGES` if a real site needs it.
 - Orders per hour raised past what 10 robots can serve: "no fleet ... meets the target". Raise `fleet_search.max_robots`.
 - No charger count up to `dock.max_chargers` keeps losses under 2 %: the page says "tolerance NOT met" next to the charger count.
 - Someone edits `quote/factory-quote.md` by hand: `make quote` overwrites it and the test `test_saved_page_is_up_to_date` fails until it is rebuilt.

@@ -19,7 +19,7 @@ Outputs:
 
 ## 3. Algorithm
 
-1. Hold the mission as a small state machine: an index into the goal list (pick_up, drop_off, dock), a count of retries already used on the current goal, and a state of running, done or failed. `ros2_ws/src/amr_mission/amr_mission/mission_logic.py:Mission`
+1. Hold the mission as a small state machine: an index into the goal list (pick_up, drop_off, dock), a count of retries already used on the current goal, and a state of running, done or failed. A mission with no goals is refused when it is made. `ros2_ws/src/amr_mission/amr_mission/mission_logic.py:Mission`
 2. Offer the goal at the index as the one to send next, and stop offering goals once the state is not running. `ros2_ws/src/amr_mission/amr_mission/mission_logic.py:Mission.current_goal`
 3. Give the attempt number as retries used plus one, so the first try is attempt 1 and the first retry is attempt 2. `ros2_ws/src/amr_mission/amr_mission/mission_logic.py:Mission.attempt`
 4. On each result, first write it to the event list with its attempt number and error code, so nothing is lost even when the mission stops. `ros2_ws/src/amr_mission/amr_mission/mission_logic.py:Mission.record`
@@ -52,6 +52,7 @@ Outputs:
 - after_last_retry set to skip_station on the drop-off: the robot skips a tote and arrives at the dock with a load it did not deliver. The report shows it under skipped; read that before trusting the run.
 - Forgetting to reset the retry count between goals: a robot that struggled at pick-up would have no tries left at drop-off, and the mission would abort for no physical reason.
 - Treating cancel as a failure to retry: the robot would drive again right after someone pressed stop, which is a safety problem.
+- A station written with `.nan` or `.inf`: Nav2 would get a NaN goal pose. `load_mission_config` refuses it (Q28 seeded probe, pinned in `tests/test_robustness_seeded.py`).
 - A yaw given in degrees instead of radians: the station is approached at the wrong heading, and the robot may not fit the dock.
 - The dock pose here differs from the one in docking.yaml: the logged position error looks large even when the dock worked, so the error number cannot be trusted.
 

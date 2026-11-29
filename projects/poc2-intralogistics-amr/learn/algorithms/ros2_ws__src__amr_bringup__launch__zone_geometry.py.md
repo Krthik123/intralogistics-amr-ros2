@@ -12,10 +12,10 @@ Turn Karthik's two safety distances and the zone shape from decisions.yaml into 
 
 ## 3. Algorithm
 
-0. Measure the robot front from the robot model: the base_link collision box's x position plus half its length; no box, or a front behind base_link, stops the launch. `ros2_ws/src/amr_bringup/launch/zone_geometry.py:robot_front_m`
+0. Measure the robot front from the robot model: the base_link collision box's x position plus half its length; no box, a NaN, infinite or non-positive length, or a front behind base_link, stops the launch. `ros2_ws/src/amr_bringup/launch/zone_geometry.py:robot_front_m`
 1. Find decisions.yaml: use POC_DECISIONS_FILE or POC_DECISIONS if set (inside Docker only ros2_ws is mounted, so the upward search cannot work there); else go up the folder tree from this file until projects/poc-shared/contracts/decisions.yaml exists; else stop with an error that says to set POC_DECISIONS. `ros2_ws/src/amr_bringup/launch/zone_geometry.py:find_decisions_file`
 2. Read the YAML file into a dictionary, and refuse anything that is not a mapping. `ros2_ws/src/amr_bringup/launch/zone_geometry.py:load_decisions`
-3. Read the P2-3 block and check the safety rules before any node starts: the stop distance must be above zero and below the slow distance (otherwise the zones would be inverted), the shape must be one of the two allowed words, and the speed percent must be between 0 and 100. `ros2_ws/src/amr_bringup/launch/zone_geometry.py:safety_settings`
+3. Read the P2-3 block and check the safety rules before any node starts: both distances must be finite numbers, the stop distance must be above zero and below the slow distance (otherwise the zones would be inverted), the shape must be one of the two allowed words, and the speed percent must be between 0 and 100. `ros2_ws/src/amr_bringup/launch/zone_geometry.py:safety_settings`
 4. For one distance, build the corners of the zone. The zone starts at base_link (x = 0), so the robot's own body sits inside it, and it reaches the robot's front edge plus the distance. Rectangle: four corners, full width. Wedge: six corners; past the front edge the half-width grows by distance times tan(30 degrees), so the zone fans out, like a torch beam. `ros2_ws/src/amr_bringup/launch/zone_geometry.py:zone_points`
 5. Write the corner list as text in the form Nav2 reads for polygon points, with three decimals. `ros2_ws/src/amr_bringup/launch/zone_geometry.py:format_points`
 6. Build the two zones for the Collision Monitor: PolygonSlow from the slow distance, PolygonStop from the stop distance, with the same shape. The stop zone is always inside the slow zone. `ros2_ws/src/amr_bringup/launch/zone_geometry.py:collision_zone_parameters`
@@ -34,6 +34,7 @@ Turn Karthik's two safety distances and the zone shape from decisions.yaml into 
 - stop_distance_m equal to or larger than slow_distance_m: the stop zone would cover more than the slow zone, so the robot stops before it ever slows down. The check refuses this before start-up.
 - ROBOT_HALF_WIDTH_M too small: the zone misses the robot's own corners, so a wall beside the robot can slip past the stop zone. Too large: the robot stops for a wall it is not heading toward.
 - ROBOT_FRONT_M wrong: the stop point moves by the same amount, so the robot stops about that much early or late against the measured 0.5 m.
+- slow_distance_m written as `.inf` or `.nan`: Nav2 would get corners like `[inf, inf]`. The finite check refuses it (found by the Q28 seeded probe, pinned in `tests/test_robustness_seeded.py`).
 - zone_shape typed wrongly (for example "wedge"): refused at start-up, so the robot never runs with no zone.
 - decisions.yaml not found (wrong folder in the container): the launch stops with a message naming POC_DECISIONS, so nothing runs with silent defaults.
 

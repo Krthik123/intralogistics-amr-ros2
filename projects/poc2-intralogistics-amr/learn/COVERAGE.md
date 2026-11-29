@@ -77,6 +77,7 @@ Logic file = its content decides behaviour (code, launch, robot and world models
 | `tests/test_business_case.py` | logic | [tests__test_business_case.py.md](algorithms/tests__test_business_case.py.md) | yes |
 | `tests/test_demo_scripts.py` | logic | [tests__test_demo_scripts.py.md](algorithms/tests__test_demo_scripts.py.md) | yes |
 | `tests/test_factory_quote.py` | logic | [tests__test_factory_quote.py.md](algorithms/tests__test_factory_quote.py.md) | yes |
+| `tests/test_robustness_seeded.py` | logic | [tests__test_robustness_seeded.py.md](algorithms/tests__test_robustness_seeded.py.md) | yes |
 | `tests/test_factory_stations.py` | logic | [tests__test_factory_stations.py.md](algorithms/tests__test_factory_stations.py.md) | yes |
 | `tests/test_launch_clock.py` | logic | [tests__test_launch_clock.py.md](algorithms/tests__test_launch_clock.py.md) | yes |
 | `tests/test_mqtt_goodbye.py` | logic | [tests__test_mqtt_goodbye.py.md](algorithms/tests__test_mqtt_goodbye.py.md) | yes |
