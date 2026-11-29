@@ -54,7 +54,7 @@ make test             # colcon build + colcon test for amr_bringup only, headles
 The mission and navigation tests are in `ros2_ws/src/amr_mission` and `ros2_ws/src/amr_tests`. `make test` does not run them yet. To run them in the container:
 
 ```bash
-docker compose -f ../poc-shared/docker-compose.yml run --rm amr bash -c "cd /ros2_ws && source /opt/ros/jazzy/setup.bash && colcon build --symlink-install && colcon test --packages-select amr_mission amr_tests && colcon test-result --verbose"
+docker compose -f ../poc-shared/docker-compose.yml run --rm -e ROS_DOMAIN_ID=42 -e GZ_PARTITION=poc2-demo amr bash -c "cd /ros2_ws && source /opt/ros/jazzy/setup.bash && colcon build --symlink-install && colcon test --packages-select amr_mission amr_tests && colcon test-result --verbose"
 ```
 
 The targets the tests aim at (10 of 10 goals reached, robot stops inside 0.5 m of an obstacle, 5 unattended mission loops) are the PC gates in `PC_CHECKS.md`, not results yet.
