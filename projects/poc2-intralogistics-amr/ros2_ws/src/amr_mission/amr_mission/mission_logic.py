@@ -99,6 +99,12 @@ class Mission:
     skipped: list[str] = field(default_factory=list)
     events: list[MissionEvent] = field(default_factory=list)
 
+    def __post_init__(self) -> None:
+        # Q28 seeded probe: an empty goal list left the mission "running" with no goal, and current_goal raised
+        # IndexError. A mission must have something to do.
+        if not self.goals:
+            raise ValueError("a mission needs at least one goal")
+
     @property
     def current_goal(self) -> str | None:
         """The goal to send to Nav2 now, or None when the mission has finished."""
@@ -204,6 +210,10 @@ def load_mission_config(config_path: Path) -> MissionConfig:
         name: Pose2D(float(place["x"]), float(place["y"]), float(place["yaw"]))
         for name, place in data["stations"].items()
     }
+    # Q28 seeded probe: float(".nan") and float(".inf") were accepted, and Nav2 would get a NaN goal pose.
+    bad = [name for name, pose in stations.items() if not all(map(math.isfinite, (pose.x, pose.y, pose.yaw)))]
+    if bad:
+        raise ValueError(f"mission.yaml station(s) {bad} need finite x, y and yaw")
     missing = [goal for goal in STATION_GOALS if goal not in stations]
     if missing:
         raise ValueError(f"mission.yaml is missing station(s): {missing}")

@@ -28,8 +28,13 @@ def robot_front_m(model_sdf: Path = MODEL_SDF) -> float:
     if box is None:
         raise ValueError(f"{model_sdf}: {BODY_LINK} needs a collision box to measure the robot front")
     pose = link.find("collision/pose")
-    pose_x = float(pose.text.split()[0]) if pose is not None else 0.0
-    front = pose_x + float(box.text.split()[0]) / 2
+    pose_x = float(pose.text.split()[0]) if pose is not None and pose.text else 0.0
+    length = float(box.text.split()[0])
+    # Q28 seeded probe: a NaN or infinite pose or box length passed "front <= 0" (NaN compares false) and every
+    # zone point became nan. The box must have a finite, positive length.
+    if not (math.isfinite(pose_x) and math.isfinite(length) and length > 0.0):
+        raise ValueError(f"{model_sdf}: {BODY_LINK} collision pose x and box length must be finite, length above 0")
+    front = pose_x + length / 2
     if front <= 0.0:
         raise ValueError(f"{model_sdf}: robot front must be ahead of base_link, got {front} m")
     return front
@@ -87,6 +92,9 @@ def safety_settings(decisions: dict[str, Any]) -> dict[str, Any]:
     stop = float(block["stop_distance_m"])
     shape = str(block["zone_shape"])
     speed = float(block["speed_zone_limit_percent"])
+    # Q28 seeded probe: slow_distance_m .inf passed "0 < stop < slow" and Nav2 got [inf, inf] polygon points.
+    if not (math.isfinite(slow) and math.isfinite(stop)):
+        raise ValueError(f"slow_distance_m and stop_distance_m must be finite, got stop={stop}, slow={slow}")
     if not 0.0 < stop < slow:
         raise ValueError(f"need 0 < stop_distance_m < slow_distance_m, got stop={stop}, slow={slow}")
     if shape not in ZONE_SHAPES:

@@ -21,6 +21,7 @@ Exit status: 0 ok, 1 a bad input, a stale page, or no fleet meets the target.
 from __future__ import annotations
 
 import argparse
+import math
 import re
 import sys
 from dataclasses import dataclass
@@ -158,6 +159,73 @@ def _v(entries: dict[str, Entry], key: str) -> Any:
     return entries[key].value
 
 
+# Allowed range of every number the quote reads: (lowest, lowest allowed?, highest, highest allowed?, whole number?).
+# p10's own checks live in its file loader (p10_types.load_decisions), which this tool does not use, so they are
+# repeated here. The upper limits are assumed caps that keep the two simulators bounded: Q28's seeded probe found
+# that sim_hours 1e6 or NaN, shift_hours_per_day NaN and shifts_per_day 1e6 made them build event lists until the
+# PC ran out of memory (NaN passes "x < 0" and "x > 24" both, so it must be refused by name).
+INPUT_RANGES: dict[str, tuple[float, bool, float, bool, bool]] = {
+    "site.orders_per_hour": (0, False, 1000, True, False),
+    "site.shift_hours_per_day": (0, False, 24, True, False),
+    "site.shifts_per_day": (1, True, 3, True, True),
+    "site.working_days_per_year": (1, True, 366, True, True),
+    "robot.speed_m_per_s": (0, False, 5, True, False),
+    "robot.load_unload_s": (0, True, 3600, True, False),
+    "robot.availability": (0, False, 1, True, False),
+    "robot.capex_per_amr_inr": (0, True, 1e9, True, False),
+    "labour.operator_wage_inr_per_hour": (0, True, 1e5, True, False),
+    "labour.overhead_factor": (1, True, 10, True, False),
+    "labour.human_seconds_per_task": (0, False, 3600, True, False),
+    "running.service_pct_of_capex_per_year": (0, True, 1, True, False),
+    "fleet_search.sim_hours": (0, False, 168, True, False),
+    "fleet_search.warmup_hours": (0, True, 168, False, False),
+    "fleet_search.peak_factor": (1, True, 10, True, False),
+    "fleet_search.random_seed": (0, True, 2**31 - 1, True, True),
+    "fleet_search.max_robots": (1, True, 50, True, True),
+    "fleet_search.utilisation_target": (0, False, 1, True, False),
+    "battery.capacity_wh": (0, False, 1e6, True, False),
+    "battery.drive_power_w": (0, True, 1e5, True, False),
+    "battery.idle_power_w": (0, True, 1e5, True, False),
+    "battery.start_soc": (0, True, 1, True, False),
+    "battery.knee_soc": (0, False, 1, False, False),
+    "battery.taper_end_fraction": (0, False, 1, True, False),
+    "battery.reserve_soc": (0, True, 1, True, False),
+    "battery.critical_soc": (0, True, 1, True, False),
+    "dock.charger_power_w": (0, False, 1e6, True, False),
+    "dock.max_chargers": (1, True, 20, True, True),
+    "dock.charger_capex_inr": (0, True, 1e9, True, False),
+    "policy.threshold_below_soc": (0, True, 1, True, False),
+    "policy.threshold_to_soc": (0, True, 1, True, False),
+    "policy.opportunity_below_soc": (0, True, 1, True, False),
+    "policy.opportunity_to_soc": (0, True, 1, True, False),
+    "policy.scheduled_window_length_s": (0, True, 86400, True, False),
+    "policy.scheduled_to_soc": (0, True, 1, True, False),
+    "planner.loss_tolerance_pct": (0, True, 100, True, False),
+    "planner.replications": (1, True, 50, True, True),
+}
+
+
+def check_input_ranges(entries: dict[str, Entry]) -> None:
+    """Refuse a missing, non-finite, non-whole or out-of-range number before any simulator runs."""
+    for key, (low, low_ok, high, high_ok, whole) in INPUT_RANGES.items():
+        value = _v(entries, key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise InputError(f"{key}: must be a finite number, got {value!r}")
+        if whole and not float(value).is_integer():
+            raise InputError(f"{key}: must be a whole number, got {value!r}")
+        above = value >= low if low_ok else value > low
+        below = value <= high if high_ok else value < high
+        if not (above and below):
+            raise InputError(
+                f"{key}: must be {'from' if low_ok else 'above'} {low:g} {'to' if high_ok else 'and below'} {high:g}, got {value!r}"
+            )
+    hours = float(_v(entries, "site.shift_hours_per_day")) * int(_v(entries, "site.shifts_per_day"))
+    if hours > 24:
+        raise InputError(f"site: shift_hours_per_day x shifts_per_day is {hours:g} h, more than a day")
+    if _v(entries, "fleet_search.warmup_hours") >= _v(entries, "fleet_search.sim_hours"):
+        raise InputError("fleet_search.warmup_hours must be less than fleet_search.sim_hours")
+
+
 def p10_decisions(entries: dict[str, Entry]) -> t.Decisions:
     """The p10 decisions object, built from the inputs (no p10 decisions file is read)."""
     return t.Decisions(
@@ -236,6 +304,7 @@ def p06x_config(entries: dict[str, Entry], robots: int, busy_s_per_task: float, 
 
 def build_quote(entries: dict[str, Entry]) -> FactoryQuote:
     """Run p10 (robots, rupees) then p06x (chargers) and add the charger capex."""
+    check_input_ranges(entries)
     decisions = p10_decisions(entries)
     graph, site = p10_floor(entries)
 
