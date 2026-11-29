@@ -154,3 +154,19 @@ python3 tools/factory_quote.py --check                            # up to date
 python3 -m pytest -q tests/test_factory_quote.py tests/test_business_case.py   # 53 passed
 ```
 CodeRabbit could not review these fixes: no free reviews were left this hour. Self-review only.
+
+## Q24: CodeRabbit re-review of everything since e5b27d8 (2026-11-29, 08:2x)
+
+`coderabbit review --agent --base-commit e5b27d8`: 15 files reviewed, all notes (no code changed since e5b27d8), 7 findings. All 7 checked against the files, the image and the official VDA 5050 3.0.0 text; **all 7 real, all fixed in notes, 0 false alarms**.
+
+| # | File | Finding | Verdict and fix |
+|---|---|---|---|
+| 1 | `RESTUDY-steps-6-9.md` 5 | says rebuild with `python3-paho-mqtt` | real: apt has 1.6.1, the code needs 2.x (`STEP6-LIVE-CHECKLIST.md` 15-24); now says pip `paho-mqtt==2.2.0` |
+| 2 | `labs/step6-fleet-order-break-it.md` 4 | same apt package | real, same fix |
+| 3 | `MORNING-DECISIONS.md` 20 | pause meanings reversed | **real, and the code has it backwards too**: VDA 5050 3.0.0 section 6.2.3 says startPause "Activates the pause mode", stopPause "Deactivates the pause mode"; `bridge.py` 131-133 stops the robot on stopPause. Item 2, lab 6.3 and the ship draft rewritten; the code fix still waits for Karthik's yes (new sentence in item 2) |
+| 4 | `STEP6-LIVE-CHECKLIST.md` 223 | curl does not show the HTTP status | real; added `-w '\nHTTP %{http_code}\n'` |
+| 5 | `STEP6-LIVE-CHECKLIST.md` 235-239 | gate wants `errors: []` but `batteryUnknown` is always there | real (`ros_node.py` 28, `tests/test_vda5050_e2e.py` 419); gate now allows only that warning |
+| 6 | `STEP6-LIVE-CHECKLIST.md` 162 | no AMCL initial pose step | real: the image's stock `nav2_params.yaml` has no `set_initial_pose`; added a `/initialpose` command (map (0,0) assumed, unchecked) and the RViz fallback |
+| 7 | `labs/README.md` 3 | says NOT RUN although labs 7.x and 9.1-9.3 ran | real; now splits run and not-run labs |
+
+Not run: nothing in the simulator; the initial pose command and the gate wording are checked live only in step 6.
