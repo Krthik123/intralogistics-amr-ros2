@@ -81,8 +81,10 @@ Line numbers are in `ros2_ws/src/amr_vda5050/amr_vda5050/` as of commit `6838cc0
 | G7 | The last will is built with a fresh counter, so its headerId is always 1 | The broker sends it, not the bridge, so it cannot be counted at send time | Acceptable; note it if a fleet manager checks headerIds strictly |
 | G8 | Order shape rules (nodes even sequenceIds, edges odd, one edge between two nodes) not checked | The schema files do not hold these rules; they are in the standard's text, which is not saved here | Check against VDA 5050 3.0.0 section 6 text when it is read again |
 | G9 | `driving` turns true when an order is accepted, about 0.1 s before Nav2 starts moving | state.schema: "True: indicates that the mobile robot is driving and/or rotating"; the ROS side corrects it on its next pass | Set it only from `on_driving` |
+| G10 | Every topic is sent at MQTT QoS 1; the standard says QoS 0 for `order`, `instantActions` and `state` | Found during Q29: section 4.1 says "the MQTT QoS level 0 (Best Effort) shall be used for the topics `order`, `instantActions`, `state`, ... QoS level 1 (At Least Once) shall be used for the topic `connection`"; `mqtt_link.py` line 20 sets `QOS = 1` for all, from the shared contract `mqtt_topics.json` | Set QoS 0 on the three topics in `contracts/mqtt_topics.json` and `mqtt_link.py`. Needs a yes, since the contract is shared with the dashboard |
 
 ## Open questions for Karthik
 
 - G1: refuse orders that set an edge speed limit, or obey it through Nav2? (My pick: refuse now, obey later.)
 - G6: may the two missing official schema files be saved from GitHub (tag 3.0.0, a few kB, no install)?
+- G10: move `order`, `instantActions` and `state` to QoS 0 as section 4.1 says (changes the shared contract)?
