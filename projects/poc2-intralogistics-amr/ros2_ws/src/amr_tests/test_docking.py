@@ -43,7 +43,7 @@ import nav_layout  # noqa: E402
 import zone_geometry  # noqa: E402
 
 MAP_FROM_WORLD = (0.0, 4.0)  # map = world + this; SLAM started at the spawn point world (0, -4)
-ROBOT_RADIUS = 0.2  # nav2_params.yaml robot_radius
+ROBOT_RADIUS = 0.31  # nav2_params.yaml robot_radius
 # Nav2 docs, Docking Server: "dock_plugins and either docks or dock_database are required."
 REQUIRED_KEYS = {"base_frame", "fixed_frame", "dock_plugins", "docks"}
 

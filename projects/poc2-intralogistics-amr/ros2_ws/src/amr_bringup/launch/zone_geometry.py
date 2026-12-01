@@ -40,8 +40,9 @@ def robot_front_m(model_sdf: Path = MODEL_SDF) -> float:
     return front
 
 
-# Half width stays 0.20 m on purpose: the body box is 0.36 m wide (0.18 m each side) and Nav2's
-# robot_radius is 0.2 m, so the zones keep a 2 cm margin each side. Narrowing them is Karthik's call.
+# Half width stays 0.20 m on purpose: the body box is 0.36 m wide (0.18 m each side), so the zones keep a
+# 2 cm margin each side. (Nav2's robot_radius, 0.31 m, is a different number: the circle around the body
+# corners.) Narrowing the zones is Karthik's call.
 ROBOT_HALF_WIDTH_M = 0.20  # half of the zone width, metres
 ROBOT_FRONT_M = robot_front_m()  # distance from base_link to the front edge, metres (0.25 today)
 

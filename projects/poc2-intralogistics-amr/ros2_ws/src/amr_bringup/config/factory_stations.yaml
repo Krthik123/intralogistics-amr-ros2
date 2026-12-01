@@ -5,7 +5,7 @@
 # tests/test_factory_stations.py checks it (no simulator needed).
 # yaw: the direction the robot faces when it arrives. pi/2 = facing +y (north, towards the machines).
 map_from_world_offset: [0.0, 4.0] # map (x, y) = world (x, y) + this; checked against the pad poses in factory.sdf
-robot_radius_m: 0.2 # same as robot_radius in config/nav2_params.yaml
+robot_radius_m: 0.31 # same as robot_radius in config/nav2_params.yaml (circle around the body corners)
 stations:
   cnc_1_out: {kind: pick, x: -5.0, y: 4.45, yaw: 1.5708} # in front of machine_cnc_1's output side
   cnc_2_out: {kind: pick, x: -1.0, y: 4.45, yaw: 1.5708} # in front of machine_cnc_2

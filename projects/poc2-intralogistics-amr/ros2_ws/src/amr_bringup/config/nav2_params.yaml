@@ -189,79 +189,85 @@ velocity_smoother:
 
 # ---- Local costmap: a small rolling grid around the robot for obstacle avoidance --------
 local_costmap:
-  ros__parameters:
-    update_frequency: 5.0
-    publish_frequency: 2.0
-    global_frame: odom
-    robot_base_frame: base_link
-    rolling_window: true
-    width: 3                          # metres
-    height: 3
-    resolution: 0.05                  # metres per cell
-    robot_radius: 0.2                 # metres; the footprint is a circle this size
-    plugins: ["obstacle_layer", "inflation_layer"]
-    obstacle_layer:
-      plugin: "nav2_costmap_2d::ObstacleLayer"
-      enabled: true
-      observation_sources: ["scan"]
-      scan:
-        topic: /scan
-        max_obstacle_height: 2.0
-        clearing: true
-        marking: true
-        data_type: "LaserScan"
-        raytrace_max_range: 3.0
-        raytrace_min_range: 0.0
-        obstacle_max_range: 2.5
-        obstacle_min_range: 0.0
-    inflation_layer:
-      plugin: "nav2_costmap_2d::InflationLayer"
-      cost_scaling_factor: 3.0        # how fast the cost falls off with distance
-      inflation_radius: 0.55          # metres; costs spread this far from each obstacle
+  # Nested twice: the node is /local_costmap/local_costmap (inside the planner/controller). With one level, as before
+  # 2026-12-02, Nav2 silently ignored every setting below and ran its defaults (map frame, radius 0.1, no filters).
+  local_costmap:
+    ros__parameters:
+      update_frequency: 5.0
+      publish_frequency: 2.0
+      global_frame: odom
+      robot_base_frame: base_link
+      rolling_window: true
+      width: 3                          # metres
+      height: 3
+      resolution: 0.05                  # metres per cell
+      robot_radius: 0.31                # metres: the circle around the body corners, hypot(0.25, 0.18) (models/amr/model.sdf). Was 0.2, the half width: the planner then put the centre 0.24 m from a shelf corner and the front corner swung into the stop zone (block 6, 2026-12-02)
+      plugins: ["obstacle_layer", "inflation_layer"]
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: true
+        observation_sources: scan        # one string (space-separated names) for a costmap layer; Nav2 Jazzy rejects a list here
+        scan:
+          topic: /scan
+          max_obstacle_height: 2.0
+          clearing: true
+          marking: true
+          data_type: "LaserScan"
+          raytrace_max_range: 3.0
+          raytrace_min_range: 0.0
+          obstacle_max_range: 2.5
+          obstacle_min_range: 0.0
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        cost_scaling_factor: 3.0        # how fast the cost falls off with distance
+        inflation_radius: 0.55          # metres; costs spread this far from each obstacle
 
 # ---- Global costmap: the whole map, with the keepout and speed filters ------------------
 global_costmap:
-  ros__parameters:
-    update_frequency: 1.0
-    publish_frequency: 1.0
-    global_frame: map
-    robot_base_frame: base_link
-    rolling_window: false
-    resolution: 0.05
-    robot_radius: 0.2
-    track_unknown_space: true
-    plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
-    filters: ["keepout_filter", "speed_filter"]
-    static_layer:
-      plugin: "nav2_costmap_2d::StaticLayer"
-      map_subscribe_transient_local: true
-    obstacle_layer:
-      plugin: "nav2_costmap_2d::ObstacleLayer"
-      enabled: true
-      observation_sources: ["scan"]
-      scan:
-        topic: /scan
-        max_obstacle_height: 2.0
-        clearing: true
-        marking: true
-        data_type: "LaserScan"
-        raytrace_max_range: 3.0
-        raytrace_min_range: 0.0
-        obstacle_max_range: 2.5
-        obstacle_min_range: 0.0
-    inflation_layer:
-      plugin: "nav2_costmap_2d::InflationLayer"
-      cost_scaling_factor: 3.0
-      inflation_radius: 0.55
-    keepout_filter:
-      plugin: "nav2_costmap_2d::KeepoutFilter"
-      enabled: true
-      filter_info_topic: "costmap_filter_info"   # published by costmap_filter_info_server
-    speed_filter:
-      plugin: "nav2_costmap_2d::SpeedFilter"
-      enabled: true
-      filter_info_topic: "speed_filter_info"     # published by speed_filter_info_server
-      speed_limit_topic: "speed_limit"
+  # Nested twice: the node is /global_costmap/global_costmap (inside the planner/controller). With one level, as before
+  # 2026-12-02, Nav2 silently ignored every setting below and ran its defaults (map frame, radius 0.1, no filters).
+  global_costmap:
+    ros__parameters:
+      update_frequency: 1.0
+      publish_frequency: 1.0
+      global_frame: map
+      robot_base_frame: base_link
+      rolling_window: false
+      resolution: 0.05
+      robot_radius: 0.31                # same as the local costmap
+      track_unknown_space: true
+      plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
+      filters: ["keepout_filter", "speed_filter"]
+      static_layer:
+        plugin: "nav2_costmap_2d::StaticLayer"
+        map_subscribe_transient_local: true
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: true
+        observation_sources: scan        # one string (space-separated names) for a costmap layer; Nav2 Jazzy rejects a list here
+        scan:
+          topic: /scan
+          max_obstacle_height: 2.0
+          clearing: true
+          marking: true
+          data_type: "LaserScan"
+          raytrace_max_range: 3.0
+          raytrace_min_range: 0.0
+          obstacle_max_range: 2.5
+          obstacle_min_range: 0.0
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        cost_scaling_factor: 3.0
+        inflation_radius: 0.55
+      keepout_filter:
+        plugin: "nav2_costmap_2d::KeepoutFilter"
+        enabled: true
+        filter_info_topic: "costmap_filter_info"   # published by costmap_filter_info_server
+      speed_filter:
+        plugin: "nav2_costmap_2d::SpeedFilter"
+        enabled: true
+        filter_info_topic: "speed_filter_info"     # published by speed_filter_info_server
+        speed_limit_topic: "speed_limit"
 
 # ---- Keepout and speed masks: one info server and one map server for each filter -------
 costmap_filter_info_server:            # keepout filter

@@ -148,7 +148,7 @@ def collision_boxes(world: Path) -> dict[str, tuple[tuple[float, ...], tuple[flo
 def test_robot_radius_matches_nav2(config):
     nav2 = yaml.safe_load(NAV2_PARAMS.read_text(encoding="utf-8"))
     for costmap in ("local_costmap", "global_costmap"):
-        assert float(nav2[costmap]["ros__parameters"]["robot_radius"]) == pytest.approx(config["robot_radius_m"])
+        assert float(nav2[costmap][costmap]["ros__parameters"]["robot_radius"]) == pytest.approx(config["robot_radius_m"])
 
 
 def test_stations_have_names_kinds_and_numbers(config):

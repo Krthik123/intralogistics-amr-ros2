@@ -55,7 +55,9 @@ def test_nav2_params_load_with_required_keys():
     params = load(CONFIG / "nav2_params.yaml")
     assert REQUIRED_NAV2_KEYS <= set(params), REQUIRED_NAV2_KEYS - set(params)
     for key in REQUIRED_NAV2_KEYS:
-        assert "ros__parameters" in params[key], key
+        # The costmaps run as /<name>/<name>, so their block is nested once more (see the test below).
+        block = params[key][key] if key in ("local_costmap", "global_costmap") else params[key]
+        assert "ros__parameters" in block, key
 
 
 def test_planner_is_smac_2d_and_controller_is_mppi():
@@ -75,7 +77,7 @@ def test_planner_is_smac_2d_and_controller_is_mppi():
 
 def test_filter_masks_are_wired_to_their_info_servers():
     params = load(CONFIG / "nav2_params.yaml")
-    global_costmap = params["global_costmap"]["ros__parameters"]
+    global_costmap = params["global_costmap"]["global_costmap"]["ros__parameters"]
     assert global_costmap["filters"] == ["keepout_filter", "speed_filter"]
     keepout_info = params["costmap_filter_info_server"]["ros__parameters"]
     speed_info = params["speed_filter_info_server"]["ros__parameters"]
@@ -222,3 +224,17 @@ def test_speed_mask_values_are_percent_and_free_space_is_full_speed():
     limit = int(zg.safety_settings(decisions)["speed_percent"])
     assert values <= {100, limit}
     assert limit in values and 100 in values
+
+
+def test_costmap_sections_are_nested_like_the_node_names():
+    """The costmap nodes are /local_costmap/local_costmap and /global_costmap/global_costmap, so their
+    parameters sit two levels deep. One level (2026-12-02) was silently ignored: Nav2 ran its defaults
+    (map frame, robot_radius 0.1, no keepout or speed filters) and no test noticed."""
+    params = load(CONFIG / "nav2_params.yaml")
+    for name, frame in (("local_costmap", "odom"), ("global_costmap", "map")):
+        assert set(params[name]) == {name}, f"{name} must hold only a nested {name} block"
+        inner = params[name][name]["ros__parameters"]
+        assert inner["global_frame"] == frame
+        assert inner["robot_radius"] > 0.1  # 0.1 is Nav2's default: seeing it means our value was ignored
+        # A costmap layer takes its sources as one string; a list fails at start-up (found live 2026-12-02).
+        assert isinstance(inner["obstacle_layer"]["observation_sources"], str)
