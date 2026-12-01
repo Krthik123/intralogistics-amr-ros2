@@ -119,7 +119,7 @@ def test_an_input_with_no_source_is_refused(tmp_path):
 
 def test_a_source_line_that_does_not_hold_the_value_is_refused(tmp_path):
     def change(raw):
-        raw["robot"]["speed_m_per_s"]["value"] = 0.9  # nav2_params.yaml:170 says 0.5
+        raw["robot"]["speed_m_per_s"]["value"] = 0.9  # nav2_params.yaml:178 says 0.5
 
     with pytest.raises(fq.InputError, match="does not contain the value 0.9"):
         fq.load_inputs(_write_inputs(tmp_path, change))

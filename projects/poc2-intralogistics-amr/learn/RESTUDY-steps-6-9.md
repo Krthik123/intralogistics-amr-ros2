@@ -64,7 +64,7 @@ exchange over MQTT: `order` (where to go), `instantActions` (do this now), `stat
   checks the line holds the number) or `assumed: ...` (listed on the page as not real).
 - **The check**: `tools/factory_quote.py` 118-125: "a single number: its first cited line must show it", whole tokens
   only (121-122). So changing `speed_m_per_s` to 0.25 without changing its source fails with
-  `nav2_params.yaml:170 does not contain the value 0.25` (checked on a scratch copy, 2026-11-29).
+  `nav2_params.yaml:178 does not contain the value 0.25` (checked on a scratch copy, 2026-11-29).
 - **Robots**: `factory_quote.py` 311-315: run p10's search, keep the fleets that meet the target, take the smallest
   (`chosen = min(meeting, key=lambda row: row.robots)`); 245 none meets it -> "raise fleet_search.max_robots".
 - **Chargers**: 250 `busy_s_per_task = chosen.utilisation_mean * chosen.robots * 3600.0 / chosen.throughput_per_hour`,

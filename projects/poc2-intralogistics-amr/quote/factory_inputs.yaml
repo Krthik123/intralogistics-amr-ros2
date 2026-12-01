@@ -59,7 +59,7 @@ robot: # one POC2 AMR
   speed_m_per_s:
     value: 0.5
     unit: metres per second
-    source: "ros2_ws/src/amr_bringup/config/nav2_params.yaml:170 velocity_smoother max_velocity vx; a configured limit, not a measured average speed"
+    source: "ros2_ws/src/amr_bringup/config/nav2_params.yaml:178 velocity_smoother max_velocity vx; a configured limit, not a measured average speed"
   load_unload_s:
     value: 20.0
     unit: seconds per stop

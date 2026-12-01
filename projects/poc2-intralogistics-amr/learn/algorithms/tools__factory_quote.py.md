@@ -20,7 +20,7 @@ Words: **capex** = one-time spend on equipment. **Payback** = months until the y
 ## 3. Algorithm
 
 1. Read the inputs file. Every entry must have value, unit and source, or the run stops naming the key. `tools/factory_quote.py:load_inputs`
-2. Check each source. "assumed ..." passes, and the page will list it as assumed. Otherwise the source must cite `file:line`; the file and line must exist, and for a number, that line must contain it. So `robot.speed_m_per_s: 0.5` is refused if `nav2_params.yaml:170` stops saying 0.5. `tools/factory_quote.py:check_source`
+2. Check each source. "assumed ..." passes, and the page will list it as assumed. Otherwise the source must cite `file:line`; the file and line must exist, and for a number, that line must contain it. So `robot.speed_m_per_s: 0.5` is refused if `nav2_params.yaml:178` stops saying 0.5. `tools/factory_quote.py:check_source`
 3. Check every number against its allowed range (`INPUT_RANGES`: finite, whole where a count, between a lowest and highest value, shifts not longer than a day) before any simulator runs. `tools/factory_quote.py:check_input_ranges`
    Then build p10's decisions (speed, stop time, prices, simulator settings) and the floor graph (aisles, machine A, line B, charger) from the entries. `tools/factory_quote.py:p10_decisions`, `tools/factory_quote.py:p10_floor`
 4. Robots: run p10's search. It plays one seeded day of part orders with 1 robot, then 2, and stops at the first fleet that serves every order with mean utilisation at or under 80 %. `tools/factory_quote.py:build_quote`
