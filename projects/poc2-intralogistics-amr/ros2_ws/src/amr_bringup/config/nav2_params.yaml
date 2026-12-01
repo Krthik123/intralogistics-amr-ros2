@@ -85,6 +85,14 @@ controller_server:
       gamma: 0.015                    # weight that keeps the command near the last command
       visualize: false
       regenerate_noises: false
+      # Which critics (trajectory scorers) MPPI loads. Without this list none load, every sampled
+      # trajectory scores the same, and MPPI averages random noise into a ~0.01 m/s command (found live
+      # 2026-12-01: every goal aborted with "Failed to make progress"). Same list as Nav2 Jazzy's stock
+      # params/nav2_params.yaml (lines 127-130).
+      critics: [
+        "ConstraintCritic", "CostCritic", "GoalCritic",
+        "GoalAngleCritic", "PathAlignCritic", "PathFollowCritic",
+        "PathAngleCritic", "PreferForwardCritic"]
       ConstraintCritic:
         enabled: true
         cost_power: 1
@@ -110,7 +118,7 @@ controller_server:
         critical_cost: 300.0
         consider_footprint: false
         collision_cost: 1000000.0
-        near_collision_cost: 253.0
+        near_collision_cost: 253        # integer, as in Nav2's stock file (253.0 fails: "invalid type")
         trajectory_point_step: 2
       PathAlignCritic:
         enabled: true

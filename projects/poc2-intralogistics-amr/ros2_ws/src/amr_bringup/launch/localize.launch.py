@@ -66,7 +66,8 @@ def generate_launch_description():
             "map": LaunchConfiguration("map"),
             "use_sim_time": "true",
             "autostart": "true",
-            "params_file": os.path.join(nav2, "params", "nav2_params.yaml"),
+            # Own AMCL settings: Nav2's stock file expects a base_footprint frame this robot does not have.
+            "params_file": os.path.join(bringup, "config", "amcl.yaml"),
         }.items(),
     )
 

@@ -37,7 +37,11 @@ NAV_NODES: tuple[NodeSpec, ...] = (
     # so recoveries drove the wheels directly.)
     NodeSpec("nav2_behaviors", "behavior_server", "behavior_server",
              (("cmd_vel", "cmd_vel_nav"),)),
-    NodeSpec("nav2_velocity_smoother", "velocity_smoother", "velocity_smoother"),
+    # The smoother reads cmd_vel_nav and writes cmd_vel_smoothed. Nav2 Jazzy's navigation_launch.py
+    # (lines 214-215): remappings=remappings + [('cmd_vel', 'cmd_vel_nav')]. Without it the smoother
+    # listened on cmd_vel, nothing reached the wheels, and every goal aborted (found live 2026-12-01).
+    NodeSpec("nav2_velocity_smoother", "velocity_smoother", "velocity_smoother",
+             (("cmd_vel", "cmd_vel_nav"),)),
     NodeSpec("nav2_collision_monitor", "collision_monitor", "collision_monitor"),
     NodeSpec("nav2_map_server", "map_server", "map_server_keepout"),
     NodeSpec("nav2_map_server", "map_server", "map_server_speed"),
