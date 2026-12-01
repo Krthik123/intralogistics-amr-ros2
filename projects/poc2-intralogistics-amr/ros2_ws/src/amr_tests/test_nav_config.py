@@ -12,6 +12,7 @@ Needs pytest and PyYAML.
 from __future__ import annotations
 
 import ast
+import math
 import sys
 from pathlib import Path
 
@@ -92,6 +93,7 @@ def test_collision_monitor_static_file_has_both_zones():
     assert monitor["PolygonStop"]["action_type"] == "stop"
     assert monitor["PolygonSlow"]["action_type"] == "slowdown"
     assert monitor["PolygonSlow"]["slowdown_ratio"] > 0
+    assert monitor["PolygonStop"]["type"] == monitor["PolygonSlow"]["type"] == "velocity_polygon"
     assert monitor["scan"]["topic"] == "scan"
 
 
@@ -105,8 +107,46 @@ def test_zone_points_match_decisions_yaml():
     assert stop_reach == pytest.approx(zg.ROBOT_FRONT_M + settings["stop_m"])
     assert stop_reach < slow_reach
     for name in ("PolygonSlow", "PolygonStop"):
-        points = ast.literal_eval(zones[name]["points"])
-        assert len(points) >= 4 and all(len(p) == 2 for p in points)
+        zone = zones[name]
+        assert zone["velocity_polygons"] == list(zg.VELOCITY_SUB_ZONES)
+        for sub in zg.VELOCITY_SUB_ZONES:
+            points = ast.literal_eval(zone[sub]["points"])
+            assert len(points) >= 4 and all(len(p) == 2 for p in points)
+        forward = ast.literal_eval(zone["translation_forward"]["points"])
+        backward = ast.literal_eval(zone["translation_backward"]["points"])
+        reach = slow_reach if name == "PolygonSlow" else stop_reach
+        assert max(x for x, _ in forward) == pytest.approx(reach, abs=1e-3)
+        assert min(x for x, _ in backward) == pytest.approx(-reach, abs=1e-3)
+
+
+def test_velocity_zones_never_trap_the_robot():
+    """Block 5 deadlock (2026-12-02): a stop zone must let the robot turn on the spot and back away.
+
+    Reversing uses the zone behind the robot, so an obstacle in front cannot block it; turning uses a small
+    square, so only an obstacle inside the swept body circle (plus margin) blocks it. The last sub-zone covers
+    every speed, as Nav2 requires for its fallback.
+    """
+    zone = zg.collision_zone_parameters(zg.load_decisions())["PolygonStop"]
+    backward = ast.literal_eval(zone["translation_backward"]["points"])
+    assert max(x for x, _ in backward) <= 0.0
+    ring = ast.literal_eval(zone["rotation_left"]["points"])
+    assert ring == ast.literal_eval(zone["rotation_right"]["points"])
+    turn_reach = max(math.hypot(x, y) for x, y in ring)
+    # Every edge lies outside the swept body circle (nearest edge, not farthest corner), but not far: a wall
+    # 0.41 m to the side must not block a turn from rest.
+    nearest_edge = min(
+        abs(ax * by - bx * ay) / math.hypot(bx - ax, by - ay)
+        for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1])
+    )
+    assert zg.swept_radius_m() < nearest_edge <= turn_reach < 0.40
+    # Turning means turning: a slow straight creep (turn rate 0) must not match a rotation sub-zone, so it keeps
+    # the full decided clearance of the forward zone.
+    for name in ("rotation_left", "rotation_right"):
+        assert not zone[name]["theta_min"] <= 0.0 <= zone[name]["theta_max"]
+    assert zone["translation_backward"]["linear_max"] <= 0.0 <= zone["translation_forward"]["linear_min"]
+    last = zone[zg.VELOCITY_SUB_ZONES[-1]]
+    assert last["linear_min"] <= -0.35 and last["linear_max"] >= 0.5  # vx_min, vx_max in nav2_params.yaml
+    assert last["theta_min"] <= -1.9 and last["theta_max"] >= 1.9  # wz_max in nav2_params.yaml
 
 
 def test_decisions_file_comes_from_poc_decisions_inside_docker(tmp_path, monkeypatch):

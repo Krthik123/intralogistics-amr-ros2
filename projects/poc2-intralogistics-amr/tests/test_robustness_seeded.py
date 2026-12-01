@@ -86,7 +86,8 @@ def test_random_zone_settings_give_finite_nested_zones_or_a_clear_error(seed):
         except ValueError:
             continue
         for zone in ("PolygonSlow", "PolygonStop"):
-            assert "nan" not in params[zone]["points"] and "inf" not in params[zone]["points"]
+            text = str(params[zone])
+            assert "nan" not in text and "inf" not in text
         slow_pts = zg.zone_points(slow, zg.safety_settings(_block(stop, slow))["shape"])
         stop_pts = zg.zone_points(stop, "front_rectangle")
         assert max(x for x, _ in stop_pts) < max(x for x, _ in slow_pts), "stop zone must end inside the slow zone"

@@ -1,6 +1,8 @@
 # Collision Monitor parameters (Nav2 Collision Monitor node, ROS 2 Jazzy).
-# This file holds the static part. The two zone point lists (PolygonSlow, PolygonStop) are
-# NOT written here: nav.launch.py computes them from projects/poc-shared/contracts/decisions.yaml
+# This file holds the static part. The two zones are "velocity_polygon"s: Nav2 picks a sub-zone from the
+# commanded speed (in front when driving forward, behind when reversing, a small square when turning), so a
+# stop never traps the robot (block 5, 2026-12-02). Their sub-zones and points are NOT written here:
+# nav.launch.py computes them from projects/poc-shared/contracts/decisions.yaml
 # (key p2_3_slow_and_stop_zones) and puts them over this file at start-up, so a decision
 # changes the robot with no rebuild.
 collision_monitor:
@@ -17,14 +19,14 @@ collision_monitor:
     # Names of the zones. Each name needs its own block below with a matching type and action.
     polygons: ["PolygonStop", "PolygonSlow"]
     PolygonStop:
-      type: "polygon"
+      type: "velocity_polygon"
       action_type: "stop"                 # robot stops when enough scan points are inside
       min_points: 4                       # scan points needed inside the zone to trigger
       visualize: True
       polygon_pub_topic: "polygon_stop"
       observation_sources: ["scan"]
     PolygonSlow:
-      type: "polygon"
+      type: "velocity_polygon"
       action_type: "slowdown"             # robot keeps moving, slower
       min_points: 4
       visualize: True

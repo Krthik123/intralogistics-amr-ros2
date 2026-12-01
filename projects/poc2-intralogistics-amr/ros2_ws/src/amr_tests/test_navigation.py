@@ -31,15 +31,17 @@ from rclpy.node import Node
 from sensor_msgs.msg import LaserScan
 from tf2_ros import Buffer, TransformListener
 
-WORLD = os.environ.get("AMR_WORLD", "depot")  # the Gazebo world name from the simulator
+WORLD = os.environ.get("AMR_WORLD", "warehouse")  # the Gazebo world name from the simulator
 GOAL_TIMEOUT_S = 120.0
 SLOW_RATIO = 0.4  # must match slowdown_ratio in config/collision_monitor.yaml
 
-# Ten poses (x, y, yaw) in map metres that the test drives to in order. Placeholder values:
-# replace with free aisle cells of the depot map from block P2-2 before the gate.
+# Ten poses (x, y, yaw) in map metres that the test drives to in order: free aisle cells of the warehouse world,
+# run 10/10 on the PC on 2026-12-02 (block 5). The map origin is the spawn point, world (0, -4), so map y = world y + 4.
+# World: station_A, centre aisle, south-east, north middle, west aisle, east end, south-west, south middle,
+# west end, station_B. Kept clear of the charging dock at world (-6.5, 4.0), which the lidar cannot see.
 GOALS = [
-    (1.0, 0.0, 0.0), (2.0, 1.0, 1.57), (0.0, 2.0, 3.14), (-1.0, 0.0, -1.57), (0.0, -1.0, 0.0),
-    (1.5, -1.5, 0.0), (-1.5, -1.5, 3.14), (-1.5, 1.5, 1.57), (1.5, 1.5, -1.57), (0.0, 0.0, 0.0),
+    (-6.0, 0.5, 0.0), (0.0, 4.0, 0.0), (5.0, 0.5, 0.0), (1.0, 7.5, 0.0), (-3.0, 4.0, 0.0),
+    (6.0, 4.0, 0.0), (-3.0, 0.5, 0.0), (1.0, 1.0, 0.0), (-6.0, 4.0, 0.0), (6.0, 7.5, 0.0),
 ]
 
 BOX_SDF = """<?xml version="1.0"?>

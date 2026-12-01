@@ -138,10 +138,76 @@ def format_points(points: list[tuple[float, float]]) -> str:
     return "[" + ", ".join(f"[{x:.3f}, {y:.3f}]" for x, y in points) + "]"
 
 
-def collision_zone_parameters(decisions: dict[str, Any]) -> dict[str, dict[str, str]]:
-    """The two polygon point strings that nav.launch.py puts over collision_monitor.yaml."""
+# Velocity zones (Block 5, 2026-12-02, approved by Karthik): a plain "polygon" stop zone blocks EVERY motion,
+# so once a shelf corner sat inside it the robot could not turn or back away and froze for good (10-goal test:
+# 0/10). Nav2's "velocity_polygon" picks a sub-zone from the commanded speed, first match wins, in this order:
+#   rotation_left/right  |linear| <= ROTATION_LINEAR_MPS and |turn| >= ROTATION_MIN_RPS: a 12-sided ring just
+#                        outside the swept body circle (a slow STRAIGHT creep is not turning, so it falls through
+#                        to the directional zones and keeps the full decided clearance; CodeRabbit 2026-12-02)
+#   translation_forward  driving forward: the decided zone in front (zone_points)
+#   translation_backward reversing: the same zone mirrored behind (the body box is centred on base_link)
+#   stopped              any speed (Nav2 requires a fallback covering every velocity): the rotation ring
+# Every start from rest passes through the rotation sub-zone (the smoother ramps the speed up from 0), so it
+# must hold only what the turning body could hit. A square was tried first: its corners reached 0.44 m sideways
+# and a wall 0.41 m away blocked every start (second deadlock, 2026-12-02); the ring's widest point is 0.37 m.
+# Pattern from Nav2 Jazzy's own params/collision_monitor_params.yaml (VelocityPolygonStop).
+VELOCITY_SUB_ZONES = ("rotation_left", "rotation_right", "translation_forward", "translation_backward", "stopped")
+ROTATION_LINEAR_MPS = 0.05  # below this forward/backward speed the robot counts as turning on the spot ...
+ROTATION_MIN_RPS = 0.1  # ... if it also turns at least this fast (rad/s)
+LINEAR_LIMIT_MPS = 1.0  # covers vx_max 0.5 and vx_min -0.35 (nav2_params.yaml) with margin
+THETA_LIMIT_RPS = 2.5  # covers wz_max 1.9 (nav2_params.yaml) with margin
+# Coder defaults, not Karthik decisions yet: extra room around the swept body circle while turning.
+ROTATION_MARGIN_M = {"stop": 0.05, "slow": 0.25}
+
+
+def swept_radius_m() -> float:
+    """Radius of the circle the body corners sweep when the robot turns on the spot."""
+    return math.hypot(ROBOT_FRONT_M, ROBOT_HALF_WIDTH_M)
+
+
+RING_SIDES = 12
+
+
+def ring(radius: float) -> list[tuple[float, float]]:
+    """A 12-sided polygon whose sides just touch a circle of this radius (corners at radius / cos 15 deg)."""
+    corner = radius / math.cos(math.pi / RING_SIDES)
+    return [(corner * math.cos(2 * math.pi * k / RING_SIDES), corner * math.sin(2 * math.pi * k / RING_SIDES))
+            for k in range(RING_SIDES)]
+
+
+def mirror_behind(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """The same zone behind the robot: x becomes -x (order reversed to keep the outline's direction)."""
+    return [(-x, y) for x, y in reversed(points)]
+
+
+def velocity_zone(distance_m: float, shape: str, kind: str) -> dict[str, Any]:
+    """One Collision Monitor velocity_polygon: the sub-zone list plus each sub-zone's points and speed range."""
+    front = zone_points(distance_m, shape)
+    turn = ring(swept_radius_m() + ROTATION_MARGIN_M[kind])
+    ranges = {
+        "rotation_left": (turn, -ROTATION_LINEAR_MPS, ROTATION_LINEAR_MPS, ROTATION_MIN_RPS, THETA_LIMIT_RPS),
+        "rotation_right": (turn, -ROTATION_LINEAR_MPS, ROTATION_LINEAR_MPS, -THETA_LIMIT_RPS, -ROTATION_MIN_RPS),
+        "translation_forward": (front, 0.0, LINEAR_LIMIT_MPS, -THETA_LIMIT_RPS, THETA_LIMIT_RPS),
+        "translation_backward": (mirror_behind(front), -LINEAR_LIMIT_MPS, 0.0, -THETA_LIMIT_RPS, THETA_LIMIT_RPS),
+        "stopped": (turn, -LINEAR_LIMIT_MPS, LINEAR_LIMIT_MPS, -THETA_LIMIT_RPS, THETA_LIMIT_RPS),
+    }
+    zone: dict[str, Any] = {"velocity_polygons": list(VELOCITY_SUB_ZONES), "holonomic": False}
+    for name in VELOCITY_SUB_ZONES:
+        points, low, high, theta_low, theta_high = ranges[name]
+        zone[name] = {
+            "points": format_points(points),
+            "linear_min": low,
+            "linear_max": high,
+            "theta_min": theta_low,
+            "theta_max": theta_high,
+        }
+    return zone
+
+
+def collision_zone_parameters(decisions: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """The two velocity zones that nav.launch.py puts over collision_monitor.yaml."""
     settings = safety_settings(decisions)
     return {
-        "PolygonSlow": {"points": format_points(zone_points(settings["slow_m"], settings["shape"]))},
-        "PolygonStop": {"points": format_points(zone_points(settings["stop_m"], settings["shape"]))},
+        "PolygonSlow": velocity_zone(settings["slow_m"], settings["shape"], "slow"),
+        "PolygonStop": velocity_zone(settings["stop_m"], settings["shape"], "stop"),
     }
