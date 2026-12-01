@@ -13,13 +13,15 @@ from launch_ros.actions import Node
 def generate_launch_description():
     bringup = get_package_share_directory("amr_bringup")
     gz_sim = get_package_share_directory("ros_gz_sim")
-    world = os.path.join(bringup, "worlds", "warehouse.sdf")
+    # world:=warehouse (default) or world:=factory. Both have the same collision boxes, so the saved map fits both.
+    worlds = os.path.join(bringup, "worlds")
+    world = LaunchConfiguration("world")
     model = os.path.join(bringup, "models", "amr", "model.sdf")
     headless = LaunchConfiguration("headless")
 
     # "-r" starts the simulation running; "-s" runs the server only (no window) when headless is true.
     gz_args = PythonExpression(
-        ["'", world, " -r' + (' -s' if '", headless, "' == 'true' else '')"]
+        ["'", worlds, "/' + '", world, "' + '.sdf -r' + (' -s' if '", headless, "' == 'true' else '')"]
     )
 
     gazebo = IncludeLaunchDescription(
@@ -71,6 +73,8 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        DeclareLaunchArgument("world", default_value="warehouse",
+                              description="worlds/<name>.sdf to load: warehouse or factory"),
         DeclareLaunchArgument("headless", default_value="false",
                               description="true runs Gazebo without a window"),
         gazebo,

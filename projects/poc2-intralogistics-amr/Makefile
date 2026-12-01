@@ -57,8 +57,11 @@ xhost:
 xhost-off:
 	xhost -local:docker
 
+# make sim WORLD=factory loads worlds/factory.sdf
+WORLD ?= warehouse
+
 sim: ids xhost build-ws
-	$(RUN) bash -c "cd /ros2_ws && $(ROS_SETUP) && source install/setup.bash && ros2 launch amr_bringup sim.launch.py"
+	$(RUN) bash -c "cd /ros2_ws && $(ROS_SETUP) && source install/setup.bash && ros2 launch amr_bringup sim.launch.py world:=$(WORLD)"
 
 slam: ids xhost
 	$(RUN) bash -c "cd /ros2_ws && $(ROS_SETUP) && source install/setup.bash && ros2 launch amr_bringup slam.launch.py"
