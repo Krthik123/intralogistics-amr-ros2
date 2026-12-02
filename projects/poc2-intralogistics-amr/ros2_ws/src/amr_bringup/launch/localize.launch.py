@@ -74,7 +74,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument(
             "map",
-            default_value="/ros2_ws/src/amr_bringup/maps/warehouse.yaml",
+            default_value="/ros2_ws/src/amr_bringup/maps/plant.yaml",
             description="map YAML saved in block P2-2 (ros2 run nav2_map_server map_saver_cli)",
         ),
         ekf,
