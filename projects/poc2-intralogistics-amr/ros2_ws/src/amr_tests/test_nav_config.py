@@ -87,6 +87,12 @@ def test_filter_masks_are_wired_to_their_info_servers():
     assert speed_info["filter_info_topic"] == global_costmap["speed_filter"]["filter_info_topic"]
     assert keepout_info["mask_topic"] == params["map_server_keepout"]["ros__parameters"]["topic_name"]
     assert speed_info["mask_topic"] == params["map_server_speed"]["ros__parameters"]["topic_name"]
+    # Live 2026-12-02: with relative names the costmap (inside /global_costmap) listened on
+    # /global_costmap/costmap_filter_info while the info server published /costmap_filter_info, so the keepout and
+    # speed masks never reached the planner and the robot drove under a rack. Every filter topic must be absolute.
+    for topic in (keepout_info["filter_info_topic"], speed_info["filter_info_topic"], keepout_info["mask_topic"],
+                  speed_info["mask_topic"], global_costmap["speed_filter"]["speed_limit_topic"]):
+        assert topic.startswith("/"), topic
 
 
 def test_collision_monitor_static_file_has_both_zones():
@@ -135,12 +141,12 @@ def test_velocity_zones_never_trap_the_robot():
     assert ring == ast.literal_eval(zone["rotation_right"]["points"])
     turn_reach = max(math.hypot(x, y) for x, y in ring)
     # Every edge lies outside the swept body circle (nearest edge, not farthest corner), but not far: a wall
-    # 0.41 m to the side must not block a turn from rest.
+    # 0.35 m beside the body (0.65 m from the centre of the 0.6 m wide plant v2 robot) must not block a turn from rest.
     nearest_edge = min(
         abs(ax * by - bx * ay) / math.hypot(bx - ax, by - ay)
         for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1])
     )
-    assert zg.swept_radius_m() < nearest_edge <= turn_reach < 0.40
+    assert zg.swept_radius_m() < nearest_edge <= turn_reach < zg.robot_half_width_m() + 0.35
     # Turning means turning: a slow straight creep (turn rate 0) must not match a rotation sub-zone, so it keeps
     # the full decided clearance of the forward zone.
     for name in ("rotation_left", "rotation_right"):
@@ -166,9 +172,16 @@ def test_decisions_file_comes_from_poc_decisions_inside_docker(tmp_path, monkeyp
 
 def test_zone_front_edge_is_the_robot_model_front():
     # One source of truth (night review 2026-11-29): zones and the dock pose both measure models/amr/model.sdf.
-    assert zg.ROBOT_FRONT_M == pytest.approx(0.25)  # body box 0.5 m long, centred on base_link
+    assert zg.ROBOT_FRONT_M == pytest.approx(0.45)  # plant v2 body box 0.9 m long, centred on base_link
     stop_reach = max(x for x, _ in zg.zone_points(0.5, "front_rectangle"))
-    assert stop_reach == pytest.approx(0.75)
+    assert stop_reach == pytest.approx(0.95)
+
+
+def test_zone_width_is_the_robot_model_width_plus_margin():
+    # Plant v2 (2026-12-02): the half width was a fixed 0.20 m; the new body is 0.60 m wide, so it now comes from
+    # the model, 2 cm wider each side.
+    assert zg.robot_half_width_m() == pytest.approx(0.30)
+    assert zg.ROBOT_HALF_WIDTH_M == pytest.approx(0.32)
 
 
 def test_a_model_without_a_body_box_is_refused(tmp_path):
@@ -209,7 +222,9 @@ def test_masks_have_matching_pgm_and_yaml(name):
     meta = load(MAPS / f"{name}.yaml")
     magic, width, height, max_value = _pgm_header(MAPS / meta["image"])
     assert magic == "P5"
-    assert width == height == round(20.0 / meta["resolution"])
+    plant = load(MAPS / "plant.yaml")  # the masks must cover the map exactly, or they do not line up with it
+    assert meta["resolution"] == plant["resolution"] and meta["origin"] == plant["origin"]
+    assert (width, height) == _pgm_header(MAPS / plant["image"])[1:3]
     assert max_value == 255
     assert (MAPS / meta["image"]).stat().st_size == len(f"P5\n{width} {height}\n255\n") + width * height
 

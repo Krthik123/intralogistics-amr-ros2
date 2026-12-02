@@ -198,17 +198,27 @@ local_costmap:
       global_frame: odom
       robot_base_frame: base_link
       rolling_window: true
-      width: 3                          # metres
-      height: 3
+      width: 5                          # metres: the 0.9 m robot needs to see past its own inflation
+      height: 5
       resolution: 0.05                  # metres per cell
-      robot_radius: 0.31                # metres: the circle around the body corners, hypot(0.25, 0.18) (models/amr/model.sdf). Was 0.2, the half width: the planner then put the centre 0.24 m from a shelf corner and the front corner swung into the stop zone (block 6, 2026-12-02)
+      robot_radius: 0.57                # metres: the circle around the corner lidars, hypot(0.47, 0.32) (models/amr/model.sdf, plant v2). Was 0.31 for the small v1 robot; 0.2 (the half width) let a front corner swing into the stop zone (block 6, 2026-12-02)
       plugins: ["obstacle_layer", "inflation_layer"]
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
         enabled: true
-        observation_sources: scan        # one string (space-separated names) for a costmap layer; Nav2 Jazzy rejects a list here
+        observation_sources: scan scan_rear  # one string (space-separated names) for a costmap layer; Nav2 Jazzy rejects a list here
         scan:
           topic: /scan
+          max_obstacle_height: 2.0
+          clearing: true
+          marking: true
+          data_type: "LaserScan"
+          raytrace_max_range: 3.0
+          raytrace_min_range: 0.0
+          obstacle_max_range: 2.5
+          obstacle_min_range: 0.0
+        scan_rear:                       # the rear-right corner lidar: front and rear together see 360 deg
+          topic: /scan_rear
           max_obstacle_height: 2.0
           clearing: true
           marking: true
@@ -220,7 +230,7 @@ local_costmap:
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         cost_scaling_factor: 3.0        # how fast the cost falls off with distance
-        inflation_radius: 0.55          # metres; costs spread this far from each obstacle
+        inflation_radius: 1.0           # metres; costs spread this far from each obstacle (above robot_radius 0.57, so the cost falls off outside the lethal circle)
 
 # ---- Global costmap: the whole map, with the keepout and speed filters ------------------
 global_costmap:
@@ -234,7 +244,7 @@ global_costmap:
       robot_base_frame: base_link
       rolling_window: false
       resolution: 0.05
-      robot_radius: 0.31                # same as the local costmap
+      robot_radius: 0.57                # same as the local costmap
       track_unknown_space: true
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
       filters: ["keepout_filter", "speed_filter"]
@@ -244,9 +254,19 @@ global_costmap:
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
         enabled: true
-        observation_sources: scan        # one string (space-separated names) for a costmap layer; Nav2 Jazzy rejects a list here
+        observation_sources: scan scan_rear  # one string (space-separated names) for a costmap layer; Nav2 Jazzy rejects a list here
         scan:
           topic: /scan
+          max_obstacle_height: 2.0
+          clearing: true
+          marking: true
+          data_type: "LaserScan"
+          raytrace_max_range: 3.0
+          raytrace_min_range: 0.0
+          obstacle_max_range: 2.5
+          obstacle_min_range: 0.0
+        scan_rear:                       # the rear-right corner lidar: front and rear together see 360 deg
+          topic: /scan_rear
           max_obstacle_height: 2.0
           clearing: true
           marking: true
@@ -258,44 +278,44 @@ global_costmap:
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         cost_scaling_factor: 3.0
-        inflation_radius: 0.55
+        inflation_radius: 1.0
       keepout_filter:
         plugin: "nav2_costmap_2d::KeepoutFilter"
         enabled: true
-        filter_info_topic: "costmap_filter_info"   # published by costmap_filter_info_server
+        filter_info_topic: "/costmap_filter_info"   # absolute: a relative name resolves inside /global_costmap and never meets the info server (live, 2026-12-02)
       speed_filter:
         plugin: "nav2_costmap_2d::SpeedFilter"
         enabled: true
-        filter_info_topic: "speed_filter_info"     # published by speed_filter_info_server
-        speed_limit_topic: "speed_limit"
+        filter_info_topic: "/speed_filter_info"     # absolute, as above
+        speed_limit_topic: "/speed_limit"        # absolute: the controller and velocity smoother listen on /speed_limit
 
 # ---- Keepout and speed masks: one info server and one map server for each filter -------
 costmap_filter_info_server:            # keepout filter
   ros__parameters:
     type: 0                           # 0 = keepout (black cells in the mask are forbidden)
-    filter_info_topic: "costmap_filter_info"
-    mask_topic: "keepout_filter_mask"
+    filter_info_topic: "/costmap_filter_info"
+    mask_topic: "/keepout_filter_mask"  # absolute: the costmap subscribes to this name from inside its namespace
     base: 0.0                         # filter value = base + multiplier * mask value
     multiplier: 1.0
 
 speed_filter_info_server:              # speed filter
   ros__parameters:
     type: 1                           # 1 = speed limit as a percent of the maximum speed
-    filter_info_topic: "speed_filter_info"
-    mask_topic: "speed_filter_mask"
+    filter_info_topic: "/speed_filter_info"
+    mask_topic: "/speed_filter_mask"
     base: 0.0
     multiplier: 1.0                   # mask value 30 means 30 percent (maps/make_filter_masks.py)
 
 map_server_keepout:                    # serves maps/keepout_mask.yaml
   ros__parameters:
     yaml_filename: "keepout_mask.yaml"  # nav.launch.py replaces this with the full path
-    topic_name: "keepout_filter_mask"
+    topic_name: "/keepout_filter_mask"
     frame_id: "map"
 
 map_server_speed:                      # serves maps/speed_mask.yaml
   ros__parameters:
     yaml_filename: "speed_mask.yaml"
-    topic_name: "speed_filter_mask"
+    topic_name: "/speed_filter_mask"
     frame_id: "map"
 
 # ---- Lifecycle managers: start the nodes above in order, and keep them alive ------------

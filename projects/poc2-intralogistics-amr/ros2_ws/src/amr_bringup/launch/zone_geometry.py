@@ -40,11 +40,25 @@ def robot_front_m(model_sdf: Path = MODEL_SDF) -> float:
     return front
 
 
-# Half width stays 0.20 m on purpose: the body box is 0.36 m wide (0.18 m each side), so the zones keep a
-# 2 cm margin each side. (Nav2's robot_radius, 0.31 m, is a different number: the circle around the body
-# corners.) Narrowing the zones is Karthik's call.
-ROBOT_HALF_WIDTH_M = 0.20  # half of the zone width, metres
-ROBOT_FRONT_M = robot_front_m()  # distance from base_link to the front edge, metres (0.25 today)
+def robot_half_width_m(model_sdf: Path = MODEL_SDF) -> float:
+    """Half the width of the base_link collision box (y size / 2), metres."""
+    root = ET.parse(model_sdf).getroot()
+    link = next((l for l in root.iter("link") if l.get("name") == BODY_LINK), None)
+    box = None if link is None else link.find("collision/geometry/box/size")
+    if box is None:
+        raise ValueError(f"{model_sdf}: {BODY_LINK} needs a collision box to measure the robot width")
+    width = float(box.text.split()[1])
+    if not (math.isfinite(width) and width > 0.0):
+        raise ValueError(f"{model_sdf}: {BODY_LINK} collision box width must be finite and above 0")
+    return width / 2
+
+
+# The zones are 2 cm wider than the body each side, measured from the model like the front, so a new robot body
+# cannot leave the zones narrower than itself (plant v2, 2026-12-02: the body grew from 0.36 m to 0.60 m wide).
+# Nav2's robot_radius is a different number: the circle around the body corners and lidars.
+ZONE_SIDE_MARGIN_M = 0.02
+ROBOT_HALF_WIDTH_M = robot_half_width_m() + ZONE_SIDE_MARGIN_M  # half of the zone width, metres (0.32 today)
+ROBOT_FRONT_M = robot_front_m()  # distance from base_link to the front edge, metres (0.45 today)
 
 WEDGE_HALF_ANGLE_DEG = 30.0  # how fast a wedge-shaped zone widens with distance, degrees
 ZONE_SHAPES = ("front_rectangle", "front_wedge")  # the only allowed zone_shape values

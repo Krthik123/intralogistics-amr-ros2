@@ -24,7 +24,7 @@ collision_monitor:
       min_points: 4                       # scan points needed inside the zone to trigger
       visualize: True
       polygon_pub_topic: "polygon_stop"
-      observation_sources: ["scan"]
+      observation_sources: ["scan", "scan_rear"]
     PolygonSlow:
       type: "velocity_polygon"
       action_type: "slowdown"             # robot keeps moving, slower
@@ -32,13 +32,19 @@ collision_monitor:
       visualize: True
       polygon_pub_topic: "polygon_slow"
       slowdown_ratio: 0.4                 # speed becomes 40 % of the commanded speed (coder default)
-      observation_sources: ["scan"]
+      observation_sources: ["scan", "scan_rear"]
     # Top-level list of sensor sources: required by Nav2 Jazzy (without it the node fails with
     # "parameter 'observation_sources' is not initialized"); same as Nav2's stock nav2_params.yaml.
-    observation_sources: ["scan"]
+    observation_sources: ["scan", "scan_rear"]
     scan:
       type: "scan"
       topic: "scan"
+      min_height: 0.15                    # metres: ignore returns below this height (floor)
+      max_height: 2.0                     # metres: ignore returns above this height
+      enabled: True
+    scan_rear:                            # the rear corner lidar (plant v2 robot)
+      type: "scan"
+      topic: "scan_rear"
       min_height: 0.15                    # metres: ignore returns below this height (floor)
       max_height: 2.0                     # metres: ignore returns above this height
       enabled: True
