@@ -20,7 +20,7 @@ help:
 	@echo "make build-ws   colcon build of ros2_ws inside the container"
 	@echo "make sim        Gazebo warehouse with the AMR (needs X11; run make xhost-off afterwards)"
 	@echo "make slam       drive with teleop while slam_toolbox maps (run sim in another terminal)"
-	@echo "make localize   AMCL and EKF on the saved map (maps/warehouse.yaml)"
+	@echo "make localize   AMCL and EKF on the saved map (maps/plant.yaml)"
 	@echo "make test       colcon test for amr_bringup"
 	@echo "make quote      factory quote page (robots, chargers, rupees): quote/factory-quote.md, plain Python"
 	@echo "make demo       NOT RUN YET: sim + localization + Nav2 + VDA 5050 bridge + dashboard, isolated by ROS_DOMAIN_ID and GZ_PARTITION"
@@ -58,7 +58,7 @@ xhost-off:
 	xhost -local:docker
 
 # make sim WORLD=factory loads worlds/factory.sdf
-WORLD ?= warehouse
+WORLD ?= plant
 
 sim: ids xhost build-ws
 	$(RUN) bash -c "cd /ros2_ws && $(ROS_SETUP) && source install/setup.bash && ros2 launch amr_bringup sim.launch.py world:=$(WORLD)"
