@@ -1,4 +1,4 @@
-# POC2 factory parts mission (ship-plan step 4 DRAFT, night 2026-11-29). Same format as mission.yaml, so the
+# POC2 plant parts mission (plant v2, 2026-12-02; first drafted 2026-11-29). Same format as mission.yaml, so the
 # existing mission node runs it unchanged: pick_up -> drop_off -> dock, `cycles` times.
 # Station values are copied from amr_bringup/config/factory_stations.yaml (first parts_flow pair);
 # `name` says which one. tests/test_factory_stations.py fails if a copy drifts from that file.
@@ -7,5 +7,5 @@
 dock_id: charger_1 # must be listed under docks in amr_bringup/config/docking.yaml
 cycles: 5 # gate P2-4 asks for 5 full runs
 stations:
-  pick_up: {name: cnc_1_out, x: -5.0, y: 4.45, yaw: 1.5708}
-  drop_off: {name: line_in_mid, x: -1.0, y: 3.55, yaw: -1.5708}
+  pick_up: {name: rm_1, x: -12.75, y: -2.65, yaw: 1.5708}
+  drop_off: {name: conv_in, x: -3.25, y: -1.5, yaw: 0.0}

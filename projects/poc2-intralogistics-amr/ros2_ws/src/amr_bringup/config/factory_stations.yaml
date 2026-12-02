@@ -1,20 +1,25 @@
-# POC2 factory stations (ship-plan step 4 DRAFT, night 2026-11-29). Used with worlds/factory.sdf.
-# Units: metres and radians, MAP frame (the frame of maps/warehouse.yaml and of every Nav2 goal).
-# Map frame = Gazebo world frame + (0, 4): SLAM built the map starting at the spawn point, world (0, -4).
-# Every station must sit in free space on the saved map with room for the robot:
-# tests/test_factory_stations.py checks it (no simulator needed).
+# POC2 plant stations (plant v2, 2026-12-02). Used with worlds/plant.sdf (layout: worlds/make_plant.py).
+# Units: metres and radians, MAP frame = Gazebo world frame: maps/plant.yaml was made with known poses
+# (tools/map_from_known_poses.py) and the robot spawns at the world origin.
+# The robot's front (base_link + 0.45 m) stops 0.55 m from the object it serves, outside the 0.5 m stop zone.
+# tests/test_factory_stations.py checks every station against the saved map and the keepout mask.
 # yaw: the direction the robot faces when it arrives. pi/2 = facing +y (north, towards the machines).
-map_from_world_offset: [0.0, 4.0] # map (x, y) = world (x, y) + this; checked against the pad poses in factory.sdf
-robot_radius_m: 0.31 # same as robot_radius in config/nav2_params.yaml (circle around the body corners)
+map_from_world_offset: [0.0, 0.0] # map (x, y) = world (x, y) + this
+robot_radius_m: 0.57 # same as robot_radius in config/nav2_params.yaml (circle around the body corners)
 stations:
-  cnc_1_out: {kind: pick, x: -5.0, y: 4.45, yaw: 1.5708} # in front of machine_cnc_1's output side
-  cnc_2_out: {kind: pick, x: -1.0, y: 4.45, yaw: 1.5708} # in front of machine_cnc_2
-  press_out: {kind: pick, x: 3.0, y: 4.45, yaw: 1.5708} # in front of machine_press
-  line_in_mid: {kind: drop, x: -1.0, y: 3.55, yaw: -1.5708} # infeed of assembly_line_mid, facing the line
-  line_in_east: {kind: drop, x: 3.0, y: 3.55, yaw: -1.5708} # infeed of assembly_line_east
+  rm_1: {kind: pick, x: -12.75, y: -2.65, yaw: 1.5708} # raw material: south face of rack row 1 (y -1.65)
+  rm_2: {kind: pick, x: -10.25, y: -3.35, yaw: -1.5708} # raw material: north face of rack row 2 (y -4.35)
+  cnc_1_out: {kind: pick, x: -4.0, y: 4.4, yaw: 1.5708} # south face of cnc_1 (y 5.4)
+  cnc_2_out: {kind: pick, x: 0.0, y: 4.4, yaw: 1.5708} # south face of cnc_2
+  press_out: {kind: pick, x: 4.0, y: 4.4, yaw: 1.5708} # south face of the press
+  conv_in: {kind: drop, x: -3.25, y: -1.5, yaw: 0.0} # west end of the conveyor (x -2.25)
+  line_1_in: {kind: drop, x: 6.95, y: -1.5, yaw: 0.0} # west end of assembly line 1 (x 7.95)
+  line_2_in: {kind: drop, x: 6.95, y: -5.0, yaw: 0.0} # west end of assembly line 2
 # Parts flow, in order. mission_factory.yaml (amr_mission) runs the first pair with today's mission node,
 # which knows one pick_up and one drop_off per cycle.
 parts_flow:
-  - {pick: cnc_1_out, drop: line_in_mid}
-  - {pick: cnc_2_out, drop: line_in_mid}
-  - {pick: press_out, drop: line_in_east}
+  - {pick: rm_1, drop: conv_in}
+  - {pick: cnc_1_out, drop: line_1_in}
+  - {pick: cnc_2_out, drop: line_1_in}
+  - {pick: press_out, drop: line_2_in}
+  - {pick: rm_2, drop: conv_in}

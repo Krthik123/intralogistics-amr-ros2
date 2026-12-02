@@ -1,10 +1,10 @@
-"""Checks for the factory draft (ship-plan step 4) that need no simulator.
+"""Checks for the plant stations (plant v2) that need no simulator.
 
-1. Every station in config/factory_stations.yaml sits in free space on the SAVED map (maps/warehouse.yaml +
-   warehouse.pgm), with no occupied or unknown cell within the robot radius plus one cell.
-2. worlds/factory.sdf keeps every collision box of worlds/warehouse.sdf (same pose, same size, nothing added),
-   so the saved map is still a true map of the factory.
-3. Each station pad in factory.sdf sits where the station says (world + offset = map).
+1. Every station in config/factory_stations.yaml sits in free space on the SAVED map (maps/plant.yaml +
+   plant.pgm), with no occupied or unknown cell within the robot radius plus one cell.
+2. No station puts the robot's body inside a keepout rectangle (maps/make_filter_masks.py), and each station's
+   front stops 0.5-0.65 m from the object it faces, outside the 0.5 m stop zone.
+3. Map frame = world frame: the robot spawns at the world origin in the plant worlds.
 4. mission_factory.yaml's pick_up and drop_off are exact copies of the named stations.
 Plain Python (PyYAML only). Run from the repo root:
     python3 -m pytest projects/poc2-intralogistics-amr/tests/test_factory_stations.py -q
@@ -13,7 +13,6 @@ Plain Python (PyYAML only). Run from the repo root:
 from __future__ import annotations
 
 import math
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -22,9 +21,7 @@ import yaml
 POC2 = Path(__file__).resolve().parents[1]
 BRINGUP = POC2 / "ros2_ws" / "src" / "amr_bringup"
 STATIONS_FILE = BRINGUP / "config" / "factory_stations.yaml"
-MAP_YAML = BRINGUP / "maps" / "warehouse.yaml"
-FACTORY_WORLD = BRINGUP / "worlds" / "factory.sdf"
-WAREHOUSE_WORLD = BRINGUP / "worlds" / "warehouse.sdf"
+MAP_YAML = BRINGUP / "maps" / "plant.yaml"
 NAV2_PARAMS = BRINGUP / "config" / "nav2_params.yaml"
 MISSION_FACTORY = POC2 / "ros2_ws" / "src" / "amr_mission" / "config" / "mission_factory.yaml"
 
@@ -125,22 +122,22 @@ def saved_map() -> SavedMap:
     return SavedMap(MAP_YAML)
 
 
-def collision_boxes(world: Path) -> dict[str, tuple[tuple[float, ...], tuple[float, ...]]]:
-    """model name -> (model pose x y z roll pitch yaw, box size) for every model with a box collision."""
-    root = ET.parse(world).getroot()
-    boxes = {}
-    for model in root.iter("model"):
-        for collision in model.iter("collision"):
-            size = collision.find("geometry/box/size")
-            if size is None:
-                continue
-            pose = model.find("pose")
-            model_pose = tuple(float(v) for v in pose.text.split()) if pose is not None else (0.0,) * 6
-            local = collision.find("pose")
-            local_pose = tuple(float(v) for v in local.text.split()) if local is not None else (0.0,) * 6
-            full = tuple(a + b for a, b in zip(model_pose, local_pose))  # all yaws are 0 here, so adding is exact
-            boxes[model.get("name")] = (full, tuple(float(v) for v in size.text.split()))
-    return boxes
+def keepouts() -> list[tuple[float, float, float, float]]:
+    import sys
+
+    sys.path.insert(0, str(BRINGUP / "maps"))
+    import make_filter_masks
+
+    return make_filter_masks.KEEPOUT_RECTANGLES
+
+
+def body_points(st: dict, half_long: float = 0.45, half_wide: float = 0.30, step: float = 0.05):
+    """Points on the outline of the robot's 0.90 x 0.60 m body box at a station, in the map frame."""
+    c, s = math.cos(st["yaw"]), math.sin(st["yaw"])
+    n_long, n_wide = round(2 * half_long / step), round(2 * half_wide / step)
+    local = [(-half_long + i * step, sy) for i in range(n_long + 1) for sy in (-half_wide, half_wide)]
+    local += [(sx, -half_wide + j * step) for j in range(n_wide + 1) for sx in (-half_long, half_long)]
+    return [(st["x"] + a * c - b * s, st["y"] + a * s + b * c) for a, b in local]
 
 
 # ---- 1. stations in free space on the saved map ---------------------------------------------------------
@@ -190,62 +187,44 @@ def test_parts_flow_uses_known_stations_in_pick_then_drop_order(config):
 
 
 def test_free_space_check_catches_a_station_inside_a_shelf(saved_map):
-    """Guard against a checker that passes everything: map (-1, 5.5) is inside shelf_north_mid (lab 4.1)."""
-    col, row = saved_map.cell(-1.0, 5.5)
-    inside = saved_map.state(col, row) != "free" or saved_map.blocked_cells_within(-1.0, 5.5, 0.25)
-    assert inside, "the free-space check would accept a station inside a shelf"
+    """Guard against a checker that passes everything: map (0, 6.2) is inside machine cnc_2."""
+    col, row = saved_map.cell(0.0, 6.2)
+    inside = saved_map.state(col, row) != "free" or saved_map.blocked_cells_within(0.0, 6.2, 0.25)
+    assert inside, "the free-space check would accept a station inside a machine"
 
 
-# ---- 2. the factory keeps the warehouse's collision boxes ------------------------------------------------
+# ---- 2. outside the keepouts, front at the right distance ----------------------------------------------
 
-def test_factory_world_keeps_every_warehouse_collision_box():
-    old = sorted(collision_boxes(WAREHOUSE_WORLD).values())
-    new = sorted(collision_boxes(FACTORY_WORLD).values())
-    assert new == old, "factory.sdf changed a collision box: the saved map would no longer match the world"
-
-
-def test_factory_world_has_machines_line_and_pads():
-    names = {m.get("name") for m in ET.parse(FACTORY_WORLD).getroot().iter("model")}
-    assert {"machine_cnc_1", "machine_cnc_2", "machine_press"} <= names
-    assert {"assembly_line_west", "assembly_line_mid", "assembly_line_east"} <= names
-    assert "charging_dock" in names
-    assert ET.parse(FACTORY_WORLD).getroot().find("world").get("name") == "factory"
-
-
-def test_new_visuals_are_inside_old_boxes_or_flat_on_the_floor():
-    """gpu_lidar renders visuals, so a new visual at lidar height would add hits the saved map lacks."""
-    root = ET.parse(FACTORY_WORLD).getroot()
-    for model in root.iter("model"):
-        pose = [float(v) for v in (model.findtext("pose") or "0 0 0 0 0 0").split()]
-        has_collision = model.find(".//collision") is not None
-        for visual in model.iter("visual"):
-            size = visual.find("geometry/box/size")
-            if size is None:
-                continue
-            sx, sy, sz = (float(v) for v in size.text.split())
-            local = [float(v) for v in (visual.findtext("pose") or "0 0 0 0 0 0").split()]
-            top = pose[2] + local[2] + sz / 2
-            if not has_collision:
-                assert top <= 0.02, f"{model.get('name')}: visual-only model reaches {top:.3f} m (pads must be flat)"
-
-
-# ---- 3. pads where the stations say ---------------------------------------------------------------------
-
-def test_pads_match_stations_through_the_map_offset(config):
-    off_x, off_y = config["map_from_world_offset"]
-    root = ET.parse(FACTORY_WORLD).getroot()
-    pads = {m.get("name")[len("pad_"):]: [float(v) for v in m.findtext("pose").split()]
-            for m in root.iter("model") if m.get("name", "").startswith("pad_")}
-    assert set(pads) == set(config["stations"]), "every station needs one pad and every pad one station"
+def test_no_station_puts_the_body_in_a_keepout(config):
     for name, st in config["stations"].items():
-        assert pads[name][0] + off_x == pytest.approx(st["x"]), name
-        assert pads[name][1] + off_y == pytest.approx(st["y"]), name
+        for x0, y0, x1, y1 in keepouts():
+            inside = [p for p in body_points(st) if x0 <= p[0] <= x1 and y0 <= p[1] <= y1]
+            assert not inside, f"{name}: body enters keepout ({x0}, {y0}, {x1}, {y1}) at {inside[0]}"
 
 
-def test_map_offset_matches_the_spawn_point():
-    """Map frame = world + (0, 4) because SLAM started at the spawn point world (0, -4)."""
+def test_each_station_front_stops_outside_the_stop_zone(config, saved_map):
+    """March from the front bumper along the heading; the first keepout or occupied cell is 0.5-0.65 m away."""
+    rects = keepouts()
+    for name, st in config["stations"].items():
+        c, s = math.cos(st["yaw"]), math.sin(st["yaw"])
+        gap = None
+        for i in range(1, 41):  # up to 2 m ahead, in 5 cm steps
+            d = i * 0.05
+            px, py = st["x"] + (0.45 + d) * c, st["y"] + (0.45 + d) * s
+            if saved_map.state(*saved_map.cell(px, py)) == "occupied" or any(
+                    x0 <= px <= x1 and y0 <= py <= y1 for x0, y0, x1, y1 in rects):
+                gap = d
+                break
+        assert gap is not None and 0.5 <= gap <= 0.65, f"{name}: object ahead at {gap} m"
+
+
+# ---- 3. map frame = world frame ---------------------------------------------------------------------------
+
+def test_map_offset_matches_the_spawn_point(config):
+    """The plant map was built with known poses in the world frame, and the robot spawns at the world origin."""
+    assert config["map_from_world_offset"] == [0.0, 0.0]
     launch = (BRINGUP / "launch" / "sim.launch.py").read_text(encoding="utf-8")
-    assert '"-x", "0.0", "-y", "-4.0"' in launch
+    assert """"-x", "0.0",""" in launch and """"'0.0' if ", is_plant""" in launch
 
 
 # ---- 4. the factory mission is a faithful copy ----------------------------------------------------------
@@ -268,4 +247,4 @@ def test_mission_factory_loads_with_the_real_mission_loader():
 
     loaded = load_mission_config(MISSION_FACTORY)
     assert loaded.cycles == 5 and loaded.dock_id == "charger_1"
-    assert loaded.stations["pick_up"].x == pytest.approx(-5.0)
+    assert loaded.stations["pick_up"].x == pytest.approx(-12.75)
