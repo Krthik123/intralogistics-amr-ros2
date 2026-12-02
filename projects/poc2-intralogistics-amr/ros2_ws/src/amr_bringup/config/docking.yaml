@@ -21,12 +21,12 @@ docking_server:
       type: "simple_charging_dock"
       frame: map
       # The robot's base_link pose when docked: x (m), y (m), yaw (rad).
-      # Charger block (worlds/warehouse.sdf, model charging_dock): world (-6.5, 4.0), 0.5 m square, so its
-      # east face is world x -6.25. Map = world + (0, 4) (spawn point world (0, -4), see learn/labs/README.md).
-      # Robot body front = base_link + 0.25 m (models/amr/model.sdf box 0.5 m long), 0.05 m gap left:
-      # x = -6.25 + 0.25 + 0.05 = -5.95. Yaw pi = facing west, towards the charger.
-      # Staging pose = 0.7 m behind along the dock's x axis: map (-5.25, 8.0), in open floor.
-      pose: [-5.95, 8.0, 3.14159265]
+      # Charger chg_1 (worlds/plant.sdf, from worlds/make_plant.py CHARGERS): world (-13.5, 6.85), box 0.6 x 0.4 x 0.5,
+      # so its south face is world y 6.65. Map = world (the robot spawns at the world origin; maps/plant.yaml).
+      # Robot body front = base_link + 0.45 m (models/amr/model.sdf box 0.90 m long), 0.05 m gap left:
+      # y = 6.65 - 0.45 - 0.05 = 6.15. Yaw pi/2 = facing north, towards the charger.
+      # Staging pose = 0.7 m behind along the dock's x axis: map (-13.5, 5.45), in open floor.
+      pose: [-13.5, 6.15, 1.57079633]
     simple_charging_dock:
       plugin: "opennav_docking::SimpleChargingDock"
       docking_threshold: 0.05 # m, how close the robot must be to the dock pose to count as docked

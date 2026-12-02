@@ -34,7 +34,7 @@ SRC = HERE.parent
 BRINGUP = SRC / "amr_bringup"
 CONFIG = BRINGUP / "config"
 LAUNCH = BRINGUP / "launch"
-MAP_YAML = BRINGUP / "maps" / "warehouse.yaml"
+MAP_YAML = BRINGUP / "maps" / "plant.yaml"
 MISSION_CONFIGS = sorted((SRC / "amr_mission" / "config").glob("mission*.yaml"))
 MISSION_PY = SRC / "amr_mission" / "amr_mission" / "mission.py"
 sys.path.insert(0, str(LAUNCH))
@@ -42,8 +42,9 @@ sys.path.insert(0, str(LAUNCH))
 import nav_layout  # noqa: E402
 import zone_geometry  # noqa: E402
 
-MAP_FROM_WORLD = (0.0, 4.0)  # map = world + this; SLAM started at the spawn point world (0, -4)
-ROBOT_RADIUS = 0.31  # nav2_params.yaml robot_radius
+MAP_FROM_WORLD = (0.0, 0.0)  # map = world: maps/plant.yaml was made with known poses, the robot spawns at the origin
+ROBOT_RADIUS = 0.57  # nav2_params.yaml robot_radius
+CHARGER = "chg_1"  # docking.yaml charger_1 sits in front of this model of worlds/plant.sdf
 # Nav2 docs, Docking Server: "dock_plugins and either docks or dock_database are required."
 REQUIRED_KEYS = {"base_frame", "fixed_frame", "dock_plugins", "docks"}
 
@@ -117,14 +118,14 @@ def state_at(saved: dict, x: float, y: float) -> str:
 
 
 def charger_box(world: Path) -> tuple[float, float, float, float]:
-    """(x, y, size_x, size_y) of the charging_dock collision box, in the world frame."""
+    """(x, y, size_x, size_y) of the charger's collision box, in the world frame."""
     root = ET.parse(world).getroot()
     for model in root.iter("model"):
-        if model.get("name") == "charging_dock":
+        if model.get("name") == CHARGER:
             x, y = (float(v) for v in model.find("pose").text.split()[:2])
             size = model.find(".//collision/geometry/box/size").text.split()
             return x, y, float(size[0]), float(size[1])
-    raise AssertionError(f"no charging_dock model in {world}")
+    raise AssertionError(f"no {CHARGER} model in {world}")
 
 
 def robot_front_m() -> float:
@@ -158,33 +159,35 @@ def test_dock_trusts_its_database_pose(docking):
 
 # ---- 2. the pose against the world and the saved map ------------------------------------------------
 
-@pytest.mark.parametrize("world", ["warehouse.sdf", "factory.sdf"])
+@pytest.mark.parametrize("world", ["plant.sdf", "plant_static.sdf"])
 def test_robot_front_just_clears_the_charger_box(dock_pose, world):
-    cx, cy, sx, _sy = charger_box(BRINGUP / "worlds" / world)
+    cx, cy, _sx, sy = charger_box(BRINGUP / "worlds" / world)
     x, y, yaw = dock_pose
-    assert math.isclose(yaw, math.pi, abs_tol=1e-3), "robot faces west, onto the charger's east face"
-    east_face_map_x = cx + sx / 2 + MAP_FROM_WORLD[0]
-    front_x = x - robot_front_m()  # facing west, the front is towards smaller x
-    gap = front_x - east_face_map_x
+    assert math.isclose(yaw, math.pi / 2, abs_tol=1e-3), "robot faces north, onto the charger's south face"
+    south_face_map_y = cy - sy / 2 + MAP_FROM_WORLD[1]
+    front_y = y + robot_front_m()  # facing north, the front is towards larger y
+    gap = south_face_map_y - front_y
     assert 0.0 < gap <= 0.10, f"gap between robot front and charger is {gap:.3f} m"
-    assert math.isclose(y, cy + MAP_FROM_WORLD[1], abs_tol=0.01), "dock on the charger's centre line"
+    assert math.isclose(x, cx + MAP_FROM_WORLD[0], abs_tol=0.01), "dock on the charger's centre line"
 
 
-def test_dock_pose_cell_is_free_and_any_hit_is_inside_the_collision_ignore_zone(dock_pose):
-    """The 0.2 m charger is below the lidar, so the saved map does not show it. Any occupied cell
-    under the docked robot must lie within dock_collision_threshold (docs default 0.3 m), where the
-    docking controller ignores collisions because the robot touches the dock."""
+def test_docked_footprint_holds_no_occupied_cell(dock_pose):
+    """The 0.5 m charger shows on the map just ahead of the docked robot. No occupied cell may lie inside the robot's
+    body box (models/amr/model.sdf) at the dock pose, or the robot would be docked inside an obstacle."""
     saved = read_saved_map()
-    x, y, _ = dock_pose
+    x, y, yaw = dock_pose
     assert state_at(saved, x, y) == "free"
-    for cx, cy in occupied_within(saved, x, y, ROBOT_RADIUS):
-        assert math.hypot(cx - x, cy - y) < 0.3
+    half_long, half_wide = zone_geometry.robot_front_m(), zone_geometry.robot_half_width_m()
+    for cx, cy in occupied_within(saved, x, y, math.hypot(half_long, half_wide)):
+        along = (cx - x) * math.cos(yaw) + (cy - y) * math.sin(yaw)
+        across = -(cx - x) * math.sin(yaw) + (cy - y) * math.cos(yaw)
+        assert not (abs(along) <= half_long and abs(across) <= half_wide), f"occupied cell ({cx:.2f}, {cy:.2f}) under the robot"
 
 
 def test_staging_pose_is_in_open_floor(docking, dock_pose):
     saved = read_saved_map()
     sx, sy = staging_pose(docking, dock_pose)
-    assert math.isclose(sx, -5.25, abs_tol=1e-6) and math.isclose(sy, 8.0, abs_tol=1e-6)
+    assert math.isclose(sx, -13.5, abs_tol=1e-6) and math.isclose(sy, 5.45, abs_tol=1e-6)
     assert state_at(saved, sx, sy) in {"free", "unknown"}  # SLAM speckle: single unknown cells
     assert occupied_within(saved, sx, sy, ROBOT_RADIUS + 0.3) == []
 
