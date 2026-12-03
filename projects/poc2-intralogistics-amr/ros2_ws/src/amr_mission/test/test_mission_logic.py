@@ -244,3 +244,30 @@ def test_report_lists_every_attempt_in_order():
     ]
     assert report["dock_errors"] == []
     assert report["state"] == "done"
+
+
+def test_undock_first_runs_undock_then_the_normal_cycle():
+    from amr_mission.mission_logic import GOAL_SEQUENCE, UNDOCK_FIRST
+
+    assert UNDOCK_FIRST == ("undock", *GOAL_SEQUENCE)
+    mission = Mission(MissionRules(max_retries=1, after_last_retry="abort_and_report"), goals=UNDOCK_FIRST)
+    assert mission.current_goal == "undock"
+    assert mission.record(Outcome.FAILED) is Action.RETRY  # undock follows the same retry rule
+    assert mission.record(Outcome.SUCCEEDED) is Action.NEXT and mission.current_goal == "pick_up"
+
+
+def test_load_dock_type_reads_the_plugin_type_of_the_dock():
+    from amr_mission.mission_logic import load_dock_type
+
+    docking = Path(__file__).resolve().parents[2] / "amr_bringup" / "config" / "docking.yaml"
+    assert load_dock_type(docking, "charger_1") == "simple_charging_dock"
+    with pytest.raises(ValueError):
+        load_dock_type(docking, "no_such_dock")
+
+
+def test_a_failed_undock_aborts_even_when_the_rule_skips_stations():
+    from amr_mission.mission_logic import UNDOCK_FIRST
+
+    mission = Mission(MissionRules(max_retries=0, after_last_retry="skip_station"), goals=UNDOCK_FIRST)
+    assert mission.record(Outcome.FAILED) is Action.ABORT
+    assert mission.state == "failed" and mission.skipped == []

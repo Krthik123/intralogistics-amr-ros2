@@ -1,4 +1,5 @@
-"""ROS 2 mission node: runs pick_up -> drop_off -> dock through Nav2, with retries.
+"""ROS 2 mission node: runs pick_up -> drop_off -> dock through Nav2, with retries. A cycle that starts on
+the charger (every cycle after a docked one) first undocks: undock -> pick_up -> drop_off -> dock.
 
 Node parameters (pass with -p or from the launch file):
   mission_config   path to amr_mission/config/mission.yaml
@@ -22,10 +23,13 @@ from nav2_simple_commander.robot_navigator import BasicNavigator, TaskResult
 from rclpy.time import Time
 
 from amr_mission.mission_logic import (
+    GOAL_SEQUENCE,
+    UNDOCK_FIRST,
     Mission,
     Outcome,
     Pose2D,
     find_decisions_file,
+    load_dock_type,
     load_dock_xy,
     load_mission_config,
     load_mission_rules,
@@ -51,6 +55,8 @@ DOCK_ERROR_NAMES = {
     999: "UNKNOWN",
 }
 POLL_SECONDS = 0.1
+START_TF_WAIT_S = 15.0  # how long start-up waits for the robot's map pose
+START_DOCKED_M = 0.3  # closer than this to the dock pose at start-up counts as parked on the charger
 
 
 def make_pose(place: Pose2D, navigator: BasicNavigator) -> PoseStamped:
@@ -102,24 +108,29 @@ class MissionRunner:
         rules,
         dock_xy: tuple[float, float],
         tf_buffer: tf2_ros.Buffer,
+        dock_type: str,
     ) -> None:
         self.navigator = navigator
         self.config = config
         self.rules = rules
         self.dock_xy = dock_xy
         self.tf_buffer = tf_buffer
+        self.dock_type = dock_type
+        self.docked = False  # True after a cycle ends on the charger: the next cycle undocks first
         self.log = navigator.get_logger()
 
     def _send(self, goal: str) -> bool:
         """Send one goal to Nav2. False when Nav2 rejected it."""
         if goal == "dock":
             return self.navigator.dockRobotByID(self.config.dock_id)
+        if goal == "undock":
+            return self.navigator.undockRobot(self.dock_type)
         place = self.config.stations[goal]
         return self.navigator.goToPose(make_pose(place, self.navigator))
 
     def run_cycle(self, cycle: int) -> Mission:
         """Run one pick-up -> drop-off -> dock mission to the end and return its record."""
-        mission = Mission(self.rules)
+        mission = Mission(self.rules, goals=UNDOCK_FIRST if self.docked else GOAL_SEQUENCE)
         while mission.current_goal is not None:
             goal = mission.current_goal
             attempt = mission.attempt
@@ -132,6 +143,9 @@ class MissionRunner:
             self.log.info(f"cycle {cycle}: {goal} attempt {attempt} -> {outcome.value}, action {action.value}")
             if goal == "dock":
                 self._log_dock(cycle, attempt, outcome, error_code)
+                self.docked = outcome is Outcome.SUCCEEDED
+            elif goal == "undock" and outcome is Outcome.SUCCEEDED:
+                self.docked = False
         return mission
 
     def _log_dock(self, cycle: int, attempt: int, outcome: Outcome, error_code: int) -> None:
@@ -163,13 +177,26 @@ def main(argv=None) -> int:
 
         config = load_mission_config(config_path)
         dock_xy = load_dock_xy(docking_path, config.dock_id)
+        dock_type = load_dock_type(docking_path, config.dock_id)
         rules = load_mission_rules(decisions_path)
         navigator.get_logger().info(f"rules from {decisions_path}: {rules}")
 
         navigator.waitUntilNav2Active()
         tf_buffer = tf2_ros.Buffer()
         listener = tf2_ros.TransformListener(tf_buffer, navigator)  # keep a reference so it stays alive
-        runner = MissionRunner(navigator, config, rules, dock_xy, tf_buffer)
+        runner = MissionRunner(navigator, config, rules, dock_xy, tf_buffer, dock_type)
+        # Started while parked on the charger (e.g. after an earlier run): undock first. TF needs a moment to fill.
+        start_error = None
+        deadline = time.monotonic() + START_TF_WAIT_S  # live 2026-12-03: 3 s was not enough for map -> base_link
+        while time.monotonic() < deadline:
+            rclpy.spin_once(navigator, timeout_sec=0.1)
+            if tf_buffer.can_transform("map", "base_link", Time()):
+                start_error = measure_dock_error(navigator, tf_buffer, dock_xy)
+                break
+        if start_error is None:  # unknown dock state: guessing "undocked" would send pick_up from the charger
+            raise RuntimeError(f"no map -> base_link pose within {START_TF_WAIT_S} s; is localization running?")
+        runner.docked = start_error < START_DOCKED_M
+        navigator.get_logger().info(f"start: {start_error} m from the dock, docked = {runner.docked}")
 
         exit_code = 0
         for cycle in range(1, config.cycles + 1):

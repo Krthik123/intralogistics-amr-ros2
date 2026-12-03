@@ -18,6 +18,9 @@ from typing import Any
 import yaml
 
 GOAL_SEQUENCE: tuple[str, ...] = ("pick_up", "drop_off", "dock")
+# A cycle that starts on the charger backs off it first. Live 2026-12-03: without it, cycle 2 failed 3/3 with
+# START_OCCUPIED (205): parked 5 cm from the charger, Nav2's 0.57 m robot circle overlaps it, so no path can start.
+UNDOCK_FIRST: tuple[str, ...] = ("undock", *GOAL_SEQUENCE)
 RETRY_KEY = "p2_4_mission_retry_rule"  # decision P2-4 in contracts/decisions.yaml
 AFTER_LAST_RETRY_CHOICES = ("abort_and_report", "skip_station")
 DECISIONS_RELATIVE_PATH = Path("projects/poc-shared/contracts/decisions.yaml")
@@ -132,6 +135,8 @@ class Mission:
         if self.retries_used < self.rules.max_retries:
             self.retries_used += 1
             return Action.RETRY
+        if goal == "undock":  # never skipped: the next goal would start with the robot still on the charger
+            return self._fail()
         if self.rules.after_last_retry == "skip_station":
             self.skipped.append(goal)
             return self._move_on(Action.SKIP)
@@ -221,6 +226,14 @@ def load_mission_config(config_path: Path) -> MissionConfig:
     if cycles < 1:
         raise ValueError(f"cycles must be at least 1, got {cycles}")
     return MissionConfig(dock_id=str(data["dock_id"]), cycles=cycles, stations=stations)
+
+
+def load_dock_type(docking_path: Path, dock_id: str) -> str:
+    """Return the dock plugin type of a dock (what UndockRobot asks for), from amr_bringup/config/docking.yaml."""
+    params = yaml.safe_load(Path(docking_path).read_text(encoding="utf-8"))["docking_server"]["ros__parameters"]
+    if dock_id not in params.get("docks", []):
+        raise ValueError(f"dock {dock_id!r} is not listed under docks in {docking_path}")
+    return str(params[dock_id]["type"])
 
 
 def load_dock_xy(docking_path: Path, dock_id: str) -> tuple[float, float]:
