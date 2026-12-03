@@ -21,12 +21,13 @@ Outputs: pytest's pass or fail for nine tests. The bag test writes a real bag in
 7. Check that `--limit` counts lines: the first three lines hold two records, because the first is a comment. `tests/test_radish_to_bag.py:test_read_records_limit_counts_lines_not_records`
 8. Check the time split: 1078000000.3 seconds becomes 1078000000 seconds and 300000000 nanoseconds. `tests/test_radish_to_bag.py:test_ros_time_split`
 9. Convert the sample to a bag, read the bag back, and check the topics, types, message count (3) and that the timestamps are in order. This is the bag-writing proof for this card. `tests/test_radish_to_bag.py:test_convert_writes_bag_that_reads_back`
-10. Build one LaserScan and one Odometry directly and check the frame names, the no-return value (81.91 m becomes inf), the angle span, the yaw quaternion for 90 degrees, and the turn rate. `tests/test_radish_to_bag.py:test_scan_and_odom_messages_have_expected_fields`
+10. Build one LaserScan and one Odometry directly and check the frame names, the no-return value (81.83 m becomes inf), the angle span, the yaw quaternion for 90 degrees, and the turn rate. `tests/test_radish_to_bag.py:test_scan_and_odom_messages_have_expected_fields`
+11. Hash pin: a log whose SHA-256 differs from the expected one is refused with "does not match"; a saved log whose hash matches is used as is; the pinned value in `decisions.yaml` is a full 64-character hex digest; the command line refuses an `--input` file that is not the pinned log and writes no bag. `tests/test_radish_to_bag.py:test_log_with_wrong_sha256_is_refused`, `test_cli_refuses_a_local_log_that_is_not_the_pinned_file`, `test_existing_log_with_pinned_sha256_is_used`, `test_pinned_sha256_is_a_full_digest`
 
 ## 4. Parameters and decisions
 
-- The synthetic values (timestamps near 1078000000 seconds, beam ranges 2.0, 3.5, 81.91) are chosen by the test author so the expected results are easy to check by hand. They are not Intel log values.
-- The 81.91 m no-return check uses the converter's own constant, so a change to the sensor limit in the converter is also a change the test sees.
+- The synthetic values (timestamps near 1078000000 seconds, beam ranges 2.0, 3.5, 81.83) are chosen by the test author so the expected results are easy to check by hand. They are not Intel log values.
+- The 81.83 m no-return check uses the converter's own constant, so a change to the sensor limit in the converter is also a change the test sees.
 - The test does not read `decisions.yaml` for the log; `convert` does that, and the converter is run with `--input`, so the test is independent of Karthik's choice.
 
 ## 5. What breaks

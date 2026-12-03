@@ -24,8 +24,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import math
+import os
 import shutil
 import sys
+import tempfile
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -37,12 +39,15 @@ POC2_DIR = Path(__file__).resolve().parents[1]
 DECISIONS_FILE = POC2_DIR.parent / "poc-shared" / "contracts" / "decisions.yaml"
 DATA_DIR = POC2_DIR / "data" / "radish"
 
-# Sensor facts for the Intel log. They are not Karthik decisions. Check them against the log's
-# PARAM lines on the PC (the log's own header is the authority).
+# Sensor facts for the Intel log. They are not Karthik decisions. Checked on the PC on 2026-12-03 against the
+# downloaded log (sha256 8db0ad62...): its only PARAM lines are robot_frontlaser_offset 0.0 and
+# robot_rearlaser_offset 0.0 (so base_link -> laser is a zero transform); every FLASER line has 180 readings.
 LASER_FRAME = "laser"
 ODOM_FRAME = "odom"
 BASE_FRAME = "base_link"
-LASER_RANGE_MAX_M = 81.91  # readings at or beyond this are stored as inf (no return)
+# The log's no-return value is 81.83 m: 68,313 of 2,453,580 readings are exactly 81.83 and none lie between
+# 30 m and 81.83 m (PC, 2026-12-03). The first guess, 81.91, let all of them through as fake hits 81.8 m away.
+LASER_RANGE_MAX_M = 81.83  # readings at or beyond this are stored as inf (no return)
 LASER_FOV_RAD = math.pi  # 180 degrees, centred on the front (-90 to +90 degrees)
 
 SCAN_TOPIC = "/scan"
@@ -82,17 +87,37 @@ def radish_url() -> str:
     return decision("b8_real_data_settings")["radish_intel_log_url"]
 
 
-def download(url: str, destination: Path) -> Path:
-    """Fetch the log once. Prints its SHA-256 so the run can be recorded."""
+def radish_sha256() -> str:
+    return decision("b8_real_data_settings")["radish_intel_log_sha256"]
+
+
+def verify_sha256(path: Path, expected: str) -> str:
+    """Refuse a log whose SHA-256 differs from the pinned one (the download is plain http, so it is not authenticated)."""
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    print(f"sha256 {digest}  {path}")
+    if digest != expected.lower():
+        raise SystemExit(f"{path}: sha256 {digest} does not match the pinned {expected} (decisions.yaml); not using it")
+    return digest
+
+
+def download(url: str, destination: Path, expected_sha256: str) -> Path:
+    """Fetch the log once, then check it against the pinned SHA-256. A bad download is deleted."""
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.is_file():
         print(f"using existing {destination}")
-    else:
-        print(f"downloading {url}")
-        with urllib.request.urlopen(url, timeout=120) as response, destination.open("wb") as out:
+        verify_sha256(destination, expected_sha256)
+        return destination
+    print(f"downloading {url}")
+    # A staging file of its own per run, so two runs at once never verify or rename each other's bytes.
+    handle, name = tempfile.mkstemp(prefix=destination.name + ".", suffix=".part", dir=destination.parent)
+    partial = Path(name)
+    try:
+        with urllib.request.urlopen(url, timeout=120) as response, os.fdopen(handle, "wb") as out:
             shutil.copyfileobj(response, out)
-    digest = hashlib.sha256(destination.read_bytes()).hexdigest()
-    print(f"sha256 {digest}  {destination}")
+        verify_sha256(partial, expected_sha256)
+        partial.replace(destination)
+    finally:
+        partial.unlink(missing_ok=True)  # gone already after a successful replace
     return destination
 
 
@@ -232,7 +257,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=None, help="read only the first N lines (for a quick run)")
     args = parser.parse_args(argv)
 
-    input_path = args.input if args.input else download(radish_url(), DATA_DIR / "intel.clf")
+    if args.input:  # only the Intel log is built here, so a local copy must be the pinned file too
+        input_path = args.input
+        verify_sha256(input_path, radish_sha256())
+    else:
+        input_path = download(radish_url(), DATA_DIR / "intel.clf", radish_sha256())
     counts = convert(input_path, args.output, args.limit)
     print(f"wrote {args.output}: {counts['scan']} scans on {SCAN_TOPIC}, {counts['odom']} odometry messages on {ODOM_TOPIC}")
     return 0

@@ -131,4 +131,7 @@ b8_real_data_settings:
   vlm_timeout_s: 120 # seconds to wait for one answer from the VLM before the call fails.
   vlm_max_tokens: 128 # cap on tokens in one VLM answer.
   vlm_image_side_px: 384 # overhead frame is squeezed to this square before it is sent to the VLM.
-  radish_intel_log_url: https://ais.informatik.uni-freiburg.de/slamevaluation/datasets/intel.clf # Intel Research Lab CARMEN log; URL taken from the cartographer_ros converter script, unverified on the PC.
+  radish_intel_log_url: http://ais.informatik.uni-freiburg.de/slamevaluation/datasets/intel.clf # Intel Research Lab CARMEN log (16,433,447 bytes). Plain http: the https address timed out on the PC on 2026-12-03, http answered 200.
+  # SHA-256 of the first download (PC, 2026-12-03). Freiburg publishes no checksum, so this pins that copy: http gives
+  # no integrity, and tools/radish_to_bag.py refuses any later download or local file that differs.
+  radish_intel_log_sha256: 8db0ad6231b48bad4118e6a2dc78e83213b2c306be3b4ed80a90969891abfe7b
