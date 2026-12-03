@@ -33,6 +33,13 @@ RUN apt-get update && \
         python3-yaml && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# VDA 5050 bridge (amr_vda5050): paho-mqtt 2.x, same pin as poc-shared/dashboard/requirements.txt.
+# Not apt python3-paho-mqtt: noble ships 1.6.1, which lacks CallbackAPIVersion (packages.ubuntu.com, 2026-11-29).
+# --break-system-packages: Ubuntu 24.04 marks its Python externally managed (PEP 668); fine in a throwaway image.
+RUN apt-get update && apt-get install -y --no-install-recommends python3-pip && \
+    pip3 install --no-cache-dir --break-system-packages paho-mqtt==2.2.0 && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+
 ENV ROS_DISTRO=jazzy
 ENV GZ_VERSION=harmonic
 WORKDIR /ros2_ws
