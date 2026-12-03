@@ -27,6 +27,16 @@ docking_server:
       # y = 6.65 - 0.45 - 0.05 = 6.15. Yaw pi/2 = facing north, towards the charger.
       # Staging pose = 0.7 m behind along the dock's x axis: map (-13.5, 5.45), in open floor.
       pose: [-13.5, 6.15, 1.57079633]
+    controller: # the final-approach controller; values from Nav2's example (nav2_bringup nav2_params.yaml) except one
+      use_collision_detection: true
+      costmap_topic: "local_costmap/costmap_raw"
+      footprint_topic: "local_costmap/published_footprint"
+      projection_time: 5.0
+      simulation_step: 0.1
+      # Example value 0.3. Live 2026-12-03: Nav2 sees this robot as a 0.57 m circle, which overlaps the 0.5 m charger
+      # by 7 cm when docked, so with 0.3 every approach was refused ("Collision detected" 0.32 m from the dock pose).
+      # 0.6 = robot_radius 0.57 + 0.03: collisions are ignored only where the circle reaches the charger itself.
+      dock_collision_threshold: 0.6
     simple_charging_dock:
       plugin: "opennav_docking::SimpleChargingDock"
       docking_threshold: 0.05 # m, how close the robot must be to the dock pose to count as docked
