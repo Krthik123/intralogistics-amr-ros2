@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # POC2 one-command demo: `make demo` (ship-plan step 9). Written 2026-11-29 from README-ship-draft.md.
-# NOT RUN YET. Only `--dry-run` has been checked; the simulator was not started.
 #
 # What it starts, in order:
 #   1. colcon build of ros2_ws in the amr container
@@ -37,6 +36,11 @@ STACK_NAME="poc2-stack-${GZ_PARTITION}"
 SIM_WAIT_S="${SIM_WAIT_S:-20}"                     # seconds for Gazebo to publish /scan before localization starts
 NODE_WAIT_S="${NODE_WAIT_S:-10}"                   # seconds between the later launches
 DRY_RUN=0
+# Python for the dashboard: the venv from poc-shared/dashboard/requirements.txt if it exists (Ubuntu's own python3
+# has no fastapi), else python3. PYTHONPATH is cleared when it runs: a sourced ROS setup leaks its packages into it.
+DASHBOARD_VENV_PY="$HOME/.venvs/poc2-dashboard/bin/python"
+if [[ -x "$DASHBOARD_VENV_PY" ]]; then DEFAULT_PY="$DASHBOARD_VENV_PY"; else DEFAULT_PY=python3; fi
+DASHBOARD_PYTHON="${DASHBOARD_PYTHON:-$DEFAULT_PY}"
 
 usage() { sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
@@ -98,8 +102,8 @@ preflight() {
   fi
   docker run --rm --network none "$IMAGE" python3 -c "import paho.mqtt" 2>/dev/null \
     || { echo "blocked: $IMAGE has no python3-paho-mqtt, so vda_bridge cannot start (night report, step 6)" >&2; problems=1; }
-  python3 -c "import fastapi, uvicorn, paho.mqtt" 2>/dev/null \
-    || { echo "blocked: the PC Python lacks fastapi, uvicorn or paho-mqtt for the dashboard (poc-shared/dashboard/requirements.txt)" >&2; problems=1; }
+  env -u PYTHONPATH "$DASHBOARD_PYTHON" -c "import fastapi, uvicorn, paho.mqtt" 2>/dev/null \
+    || { echo "blocked: $DASHBOARD_PYTHON lacks fastapi, uvicorn or paho-mqtt for the dashboard; make one with: python3 -m venv ~/.venvs/poc2-dashboard && ~/.venvs/poc2-dashboard/bin/pip install -r ../poc-shared/dashboard/requirements.txt" >&2; problems=1; }
   # The bridge reads MQTT_HOST before mqtt_topics.json (amr_vda5050/config.py:broker_address); the file's
   # 127.0.0.1 would be the container itself, so compose must keep MQTT_HOST=broker for the amr service.
   if ! grep -q 'MQTT_HOST=broker' "$SHARED/docker-compose.yml"; then
@@ -155,4 +159,4 @@ run "${COMPOSE[@]}" run -d --rm --name "$STACK_NAME" "${ISOLATE[@]}" -e "POC_SHA
 
 note "5. dashboard on http://127.0.0.1:$DASHBOARD_PORT (Ctrl-C to stop the demo)"
 cd "$SHARED"
-run python3 -m uvicorn dashboard.app:app --host 127.0.0.1 --port "$DASHBOARD_PORT"
+run env -u PYTHONPATH "$DASHBOARD_PYTHON" -m uvicorn dashboard.app:app --host 127.0.0.1 --port "$DASHBOARD_PORT"
