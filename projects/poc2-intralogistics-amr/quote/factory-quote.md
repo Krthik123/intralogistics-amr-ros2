@@ -1,4 +1,4 @@
-# Factory quote: poc2-factory-16x10
+# Factory quote: poc2-plant-31x16
 
 > **ASSUMED PRICES, NOT A REAL QUOTE.** 33 of 39 inputs are assumed. The sourced prices are a marketplace list price and the legal minimum wage, not a vendor quote or a payroll. Replace them with a vendor quote and the buyer's figures before sending this to anyone.
 
@@ -8,15 +8,15 @@ Written by `tools/factory_quote.py` from `quote/factory_inputs.yaml` (POC2 ship-
 
 | Item | Value |
 |---|---|
-| Robots needed | **2** |
-| Chargers needed | **1** (scheduled charging, 0.00 % of moves lost to charging) |
-| Robot capex | ₹50,00,000 |
+| Robots needed | **3** |
+| Chargers needed | **1** (threshold charging, 1.43 % of moves lost to charging) |
+| Robot capex | ₹75,00,000 |
 | Charger capex | ₹1,50,000 |
-| **Total capex (one time)** | **₹51,50,000** |
+| **Total capex (one time)** | **₹76,50,000** |
 | Labour saving per year | ₹6,50,160 |
-| Running cost per year (robot service) | ₹4,00,000 |
-| Net saving per year | ₹2,50,160 |
-| **Payback** | **247.0 months** |
+| Running cost per year (robot service) | ₹6,00,000 |
+| Net saving per year | ₹50,160 |
+| **Payback** | **1830.1 months** |
 
 ## When an AMR pays off in an Indian factory
 
@@ -24,36 +24,36 @@ Every row below is a full run of this quote tool with only the named inputs chan
 
 | Scenario | Robots | Chargers | Labour saving / year | Net saving / year | Payback (months) |
 |---|---|---|---|---|---|
-| Base: 2 shifts, 6 days, legal minimum, list price | 2 | 1 | ₹6,50,160 | ₹2,50,160 | 247 |
-| 1 shift | 2 | 1 | ₹3,25,080 | -₹74,920 | never |
-| 3 shifts | 2 | 1 | ₹9,75,240 | ₹5,75,240 | 107 |
-| 7 days a week | 2 | 1 | ₹7,58,520 | ₹3,58,520 | 172 |
-| average factory worker (ASI 2024-25) | 2 | 1 | ₹5,28,960 | ₹1,28,960 | 479 |
-| above minimum, ASI pay per person engaged (upper bound) | 2 | 1 | ₹8,87,539 | ₹4,87,539 | 127 |
-| robot price -20 % | 2 | 1 | ₹6,50,160 | ₹3,30,160 | 151 |
-| robot price -40 % | 2 | 1 | ₹6,50,160 | ₹4,10,160 | 92 |
+| Base: 2 shifts, 6 days, legal minimum, list price | 3 | 1 | ₹6,50,160 | ₹50,160 | 1830 |
+| 1 shift | 3 | 2 | ₹3,25,080 | -₹2,74,920 | never |
+| 3 shifts | 3 | 1 | ₹9,75,240 | ₹3,75,240 | 245 |
+| 7 days a week | 3 | 1 | ₹7,58,520 | ₹1,58,520 | 579 |
+| average factory worker (ASI 2024-25) | 3 | 1 | ₹5,28,960 | -₹71,040 | never |
+| above minimum, ASI pay per person engaged (upper bound) | 3 | 1 | ₹8,87,539 | ₹2,87,539 | 319 |
+| robot price -20 % | 3 | 1 | ₹6,50,160 | ₹1,70,160 | 434 |
+| robot price -40 % | 3 | 1 | ₹6,50,160 | ₹2,90,160 | 192 |
 
 **Payback in months for every combination** (rows: shifts and days; columns: wage and robot price, min wage = legal minimum (central, Area A); ASI average = average factory worker (ASI 2024-25); ASI upper = above minimum, ASI pay per person engaged (upper bound); **bold** = within 36 months).
 
 | Shifts, days | min wage, list | min wage, -20 % | min wage, -40 % | ASI average, list | ASI average, -20 % | ASI average, -40 % | ASI upper, list | ASI upper, -20 % | ASI upper, -40 % |
 |---|---|---|---|---|---|---|---|---|---|
-| 1, 6 days | never | 9803 | 444 | never | never | 1544 | 1412 | 402 | 186 |
-| 1, 7 days | never | 840 | 271 | never | never | 551 | 525 | 252 | 136 |
-| 2, 6 days | 247 | 151 | 92 | 479 | 238 | 131 | 127 | 88 | 58 |
-| 2, 7 days | 172 | 114 | 73 | 285 | 168 | 100 | 97 | 70 | 48 |
-| 3, 6 days | 107 | 76 | 51 | 157 | 105 | 68 | 66 | 49 | **35** |
-| 3, 7 days | 84 | 61 | 42 | 118 | 82 | 55 | 54 | 40 | **29** |
+| 1, 6 days | never | never | never | never | never | never | never | never | 688 |
+| 1, 7 days | never | never | 2991 | never | never | never | never | 2004 | 365 |
+| 2, 6 days | 1830 | 434 | 192 | never | 1507 | 330 | 319 | 181 | 106 |
+| 2, 7 days | 579 | 265 | 140 | 5362 | 538 | 217 | 211 | 133 | 83 |
+| 3, 6 days | 245 | 149 | 91 | 475 | 235 | 129 | 126 | 87 | 57 |
+| 3, 7 days | 171 | 112 | 72 | 282 | 166 | 99 | 96 | 69 | 47 |
 
 **Break-even employer cost per worked hour** (wage x overhead) for each shift pattern. Below the first number the robots never pay back; at the second they pay back in the target months. For comparison, the employer cost per worked hour of each wage: legal minimum (central, Area A) Rs 135; average factory worker (ASI 2024-25) Rs 110; above minimum, ASI pay per person engaged (upper bound) Rs 185.
 
 | Shifts, days | Hours of work saved / year | Never pays back below (list) | 36-month payback at (list) | Never pays back below (-20 %) | 36-month payback at (-20 %) | Never pays back below (-40 %) | 36-month payback at (-40 %) |
 |---|---|---|---|---|---|---|---|
-| 1, 6 days | 2,400 | Rs 167 | Rs 882 | Rs 133 | Rs 710 | Rs 100 | Rs 538 |
-| 1, 7 days | 2,800 | Rs 143 | Rs 756 | Rs 114 | Rs 608 | Rs 86 | Rs 461 |
-| 2, 6 days | 4,800 | Rs 83 | Rs 441 | Rs 67 | Rs 355 | Rs 50 | Rs 269 |
-| 2, 7 days | 5,600 | Rs 71 | Rs 378 | Rs 57 | Rs 304 | Rs 43 | Rs 230 |
-| 3, 6 days | 7,200 | Rs 56 | Rs 294 | Rs 44 | Rs 237 | Rs 33 | Rs 179 |
-| 3, 7 days | 8,400 | Rs 48 | Rs 252 | Rs 38 | Rs 203 | Rs 29 | Rs 154 |
+| 1, 6 days | 2,400 | Rs 250 | Rs 1333 | Rs 200 | Rs 1075 | Rs 150 | Rs 817 |
+| 1, 7 days | 2,800 | Rs 214 | Rs 1143 | Rs 171 | Rs 921 | Rs 129 | Rs 700 |
+| 2, 6 days | 4,800 | Rs 125 | Rs 656 | Rs 100 | Rs 527 | Rs 75 | Rs 398 |
+| 2, 7 days | 5,600 | Rs 107 | Rs 562 | Rs 86 | Rs 452 | Rs 64 | Rs 341 |
+| 3, 6 days | 7,200 | Rs 83 | Rs 438 | Rs 67 | Rs 351 | Rs 50 | Rs 265 |
+| 3, 7 days | 8,400 | Rs 71 | Rs 375 | Rs 57 | Rs 301 | Rs 43 | Rs 227 |
 
 **Break-even shift count**: the fewest shifts per day (of 1, 2, 3) that pay back within 36 months.
 
@@ -63,18 +63,18 @@ Every row below is a full run of this quote tool with only the named inputs chan
 | legal minimum (central, Area A) | 7 days | none | none | none |
 | average factory worker (ASI 2024-25) | 6 days | none | none | none |
 | average factory worker (ASI 2024-25) | 7 days | none | none | none |
-| above minimum, ASI pay per person engaged (upper bound) | 6 days | none | none | 3 |
-| above minimum, ASI pay per person engaged (upper bound) | 7 days | none | none | 3 |
+| above minimum, ASI pay per person engaged (upper bound) | 6 days | none | none | none |
+| above minimum, ASI pay per person engaged (upper bound) | 7 days | none | none | none |
 
 ### What this says
 
-- **At the base quote it does not pay off within the 36-month target.** 2 robots and 1 charger cost ₹51,50,000; they save 4,800 hours of human work a year, worth ₹6,50,160 at the legal minimum, while robot service costs ₹4,00,000 a year. Payback: 247 months.
-- **Why: the robots replace about one person per shift.** 40 moves an hour x 90 s a move = 1.0 person-hours of work per hour, so 2 robots costing ₹51,50,000 replace about one worker per shift.
-- **The legal minimum is not a low guess.** The official average factory worker (ASI 2024-25) costs Rs 110 per worked hour against Rs 135 at the Area A legal minimum, so payback at average pay is 479 months, worse than the base.
-- **Running all day helps most.** 3 shifts, 350 days at the legal minimum: 84 months at list price, 42 months at -40 %.
-- **Where it works.** At the upper-bound pay (above minimum, ASI pay per person engaged (upper bound), Rs 185 per worked hour), 3 shifts and 350 days: 54 months at list price, 29 months at -40 %. Within the 36-month target.
-- **Break-even at the base pattern (2 shifts, 6 days, list price):** employer cost of Rs 83 per worked hour to ever pay back, Rs 441 for a 36-month payback.
-- **What would change the answer** (not in these scenarios): more moves per hour for the same robots (the fleet is 39 % busy), a cheaper robot class than a 1 t tug, a lower service share than 8 % of capex a year, or replacing work that is paid more than a parts mover. Payback here ignores interest, tax and electricity.
+- **At the base quote it does not pay off within the 36-month target.** 3 robots and 1 charger cost ₹76,50,000; they save 4,800 hours of human work a year, worth ₹6,50,160 at the legal minimum, while robot service costs ₹6,00,000 a year. Payback: 1830 months.
+- **Why: the robots replace about one person per shift.** 40 moves an hour x 90 s a move = 1.0 person-hours of work per hour, so 3 robots costing ₹76,50,000 replace about one worker per shift.
+- **The legal minimum is not a low guess.** The official average factory worker (ASI 2024-25) costs Rs 110 per worked hour against Rs 135 at the Area A legal minimum, so payback at average pay is never months, worse than the base.
+- **Running all day helps most.** 3 shifts, 350 days at the legal minimum: 171 months at list price, 72 months at -40 %.
+- **Where it works.** At the upper-bound pay (above minimum, ASI pay per person engaged (upper bound), Rs 185 per worked hour), 3 shifts and 350 days: 96 months at list price, 47 months at -40 %. Still beyond the 36-month target.
+- **Break-even at the base pattern (2 shifts, 6 days, list price):** employer cost of Rs 125 per worked hour to ever pay back, Rs 656 for a 36-month payback.
+- **What would change the answer** (not in these scenarios): more moves per hour for the same robots (the fleet is 80 % busy), a cheaper robot class than a 1 t tug, a lower service share than 8 % of capex a year, or replacing work that is paid more than a parts mover. Payback here ignores interest, tax and electricity.
 
 ### Scenario inputs
 
@@ -96,16 +96,17 @@ Every row below is a full run of this quote tool with only the named inputs chan
 
 | Robots | Moves per hour | Mean utilisation | Unserved | Meets target |
 |---|---|---|---|---|
-| 1 | 44.5 | 76.9 % | 2 | no |
-| 2 | 44.8 | 38.8 % | 0 | yes |
+| 1 | 18.0 | 100.0 % | 199 | no |
+| 2 | 37.3 | 100.0 % | 56 | no |
+| 3 | 44.9 | 80.0 % | 0 | yes |
 
 ## Worked out from the inputs
 
 | Value | Number | How |
 |---|---|---|
 | parts moves per year | 192,000 | orders_per_hour x shift hours x shifts x days (p10 cost.tasks_per_year) |
-| busy seconds per move | 62.4 | p10 utilisation x robots x 3600 / moves per hour, for the chosen fleet |
-| drive to charger, one way (s) | 34.3 | shortest aisle route from machine A and line B to the charger, averaged, / speed |
+| busy seconds per move | 192.5 | p10 utilisation x robots x 3600 / moves per hour, for the chosen fleet |
+| drive to charger, one way (s) | 104.2 | shortest aisle route from machine A and line B to the charger, averaged, / speed |
 | charger simulation length (s) | 57,600 | shift_hours_per_day x shifts_per_day x 3600 (shifts back to back) |
 
 ## Every input
@@ -116,8 +117,8 @@ Every row below is a full run of this quote tool with only the named inputs chan
 | `site.shift_hours_per_day` | 8 | hours per shift | `quote/sources.md:10 OSH Code 2020 s.25(1)(a) eight hours in a day (second-hand host: PRS India copy)` |
 | `site.shifts_per_day` | 2 | shifts per day | **assumed: two shifts; replace with the buyer's roster** |
 | `site.working_days_per_year` | 300 | days per year | **assumed: six-day weeks less holidays** |
-| `floor` | see the file | metres, floor coordinates = map frame + (8, 1) | `ros2_ws/src/amr_bringup/worlds/warehouse.sdf:36 floor 16 x 10 m; ros2_ws/src/amr_bringup/worlds/warehouse.sdf:83 shelves at y 1.5 and -1.5, x -5, -1, 3; tools/map_drive.py:19 aisle waypoints; ros2_ws/src/amr_mission/config/mission.yaml:10 stations (placeholders until ship-plan step 4); ros2_ws/src/amr_bringup/config/docking.yaml:29 charger dock pose (from the world's charger box, round 4)` |
-| `robot.speed_m_per_s` | 0.5 | metres per second | `ros2_ws/src/amr_bringup/config/nav2_params.yaml:178 velocity_smoother max_velocity vx; a configured limit, not a measured average speed` |
+| `floor` | see the file | metres, floor coordinates = world + (15.5, 8) | `ros2_ws/src/amr_bringup/maps/plant.yaml:4 map origin -15.5, -8 and ros2_ws/src/amr_bringup/maps/plant.yaml:3 0.05 m cells (620 x 320 px = 31 x 16 m); ros2_ws/src/amr_bringup/config/factory_stations.yaml:10 stations rm_1 .. line_2_in (lines 10-17); ros2_ws/src/amr_bringup/worlds/make_plant.py:24 machines; ros2_ws/src/amr_bringup/worlds/make_plant.py:32 rack rows; ros2_ws/src/amr_bringup/config/docking.yaml:29 charger dock pose` |
+| `robot.speed_m_per_s` | 0.21 | metres per second, measured average over whole legs (turns, alignment and safety slow-downs included) | `quote/measured-speed-2026-12-03.md:5 live run of the 5 parts flows on the plant, 86.1 m in 412.7 s (the 0.5 m/s velocity limit in nav2_params.yaml is a cap, not this)` |
 | `robot.load_unload_s` | 20 | seconds per stop | **assumed: p10 coder default (projects/p10-amr-quote/contracts/decisions.yaml); POC2 has no load station yet** |
 | `robot.availability` | 0.92 | fraction 0 to 1 of shift time a robot is up | **assumed: p10 coder default** |
 | `robot.capex_per_amr_inr` | 2500000 | rupees per AMR, one time | `quote/sources.md:7 Virya AMR 10 list price, Bengaluru (second-hand: IndiaMART listing, not a quote)` |
@@ -155,7 +156,7 @@ Every row below is a full run of this quote tool with only the named inputs chan
 ## Not real yet
 
 - The AMR price is one marketplace list price and the wage is the central legal minimum (`quote/sources.md`); a vendor quote and the buyer's payroll replace both. Charger price and service share are still assumed.
-- The factory is POC2's warehouse floor with machine A and line B at the mission placeholders (ship-plan step 4 sets the real stations); the charger is at the docking.yaml dock pose.
-- Speed is Nav2's configured top speed (0.5 m/s), not a speed measured over a whole mission.
+- The factory is POC2's plant v2 (31 x 16 m): 5 pick stations, 3 drop points and charger_1 from `factory_stations.yaml` and `docking.yaml`; the lanes between them are drawn by hand, and p10 picks any pick-drop pair, not only the 5 parts flows.
+- Speed is the average measured over 8 legs of the parts flows in the simulator (0.21 m/s, `quote/measured-speed-2026-12-03.md`), with the simulator's workers and forklift; a real floor with more traffic is slower, a tuned robot faster.
 - Both simulators are simple: no traffic between robots, no breakdowns, one part per move. The battery model is not from a datasheet (POC2's robot has no battery model).
 - Charger service, electricity, installation, interest and tax are not counted. Payback is capex divided by net saving per month.

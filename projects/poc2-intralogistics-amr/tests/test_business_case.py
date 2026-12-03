@@ -19,8 +19,9 @@ sys.path.insert(0, str(POC2 / "tools"))
 import business_case as bc  # noqa: E402
 import factory_quote as fq  # noqa: E402
 
-CAPEX = 2 * 2_500_000 + 150_000  # 2 robots + 1 charger at list price
-SERVICE = 0.08 * 2 * 2_500_000  # robot service per year at list price
+ROBOTS = 3  # plant v2 floor at the measured 0.21 m/s (2026-12-03); was 2 at the 0.5 m/s cap
+CAPEX = ROBOTS * 2_500_000 + 150_000  # 3 robots + 1 charger at list price
+SERVICE = 0.08 * ROBOTS * 2_500_000  # robot service per year at list price
 MIN_COST = 105 * 1.29  # legal minimum, employer cost per worked hour (Rs 135.45)
 UPPER_COST = 159.4 * 1.16  # ASI emoluments per person engaged (Rs 184.90)
 
@@ -31,7 +32,7 @@ def hours(shifts: int, days: int) -> float:
 
 
 def payback(cost_per_hour: float, shifts: int, days: int, price: float = 1.0) -> float:
-    capex = 2 * 2_500_000 * price + 150_000
+    capex = ROBOTS * 2_500_000 * price + 150_000
     net = hours(shifts, days) * cost_per_hour - SERVICE * price
     return capex / (net / 12)
 
@@ -116,24 +117,28 @@ def test_base_scenario_is_the_plain_quote(entries, case):
     base = case.get()
     quote = fq.build_quote(entries)
     assert base.payback_months == pytest.approx(quote.payback_months)
-    assert base.payback_months == pytest.approx(payback(MIN_COST, 2, 300))  # 247.0
+    assert base.payback_months == pytest.approx(payback(MIN_COST, 2, 300))  # 1830.1
 
 
 def test_robot_and_charger_counts_never_change(case):
-    # Shifts, days, wage and price do not change the hourly load, so p10 and p06x give the same fleet.
-    assert {(r.robots, r.chargers) for r in case.grid.values()} == {(2, 1)}
+    # Shifts, days, wage and price do not change the hourly load, so p10 gives the same fleet everywhere.
+    # Chargers: one shift needs 2 (p06x loses more than 2 % of moves with one charger over the shorter
+    # horizon), two or three shifts need 1. Regression numbers, 2026-12-03.
+    assert {r.robots for r in case.grid.values()} == {ROBOTS}
+    assert {key: r.chargers for key, r in case.grid.items() if r.chargers != 1} == {
+        key: 2 for key in case.grid if key[0] == 1}
     assert len(case.grid) == 3 * 2 * 3 * 3
 
 
 @pytest.mark.parametrize("change, shifts, days, cost, price, expected", [
-    ({"shifts": 3}, 3, 300, MIN_COST, 1.0, 107.4),
-    ({"days": "seven_day"}, 2, 350, MIN_COST, 1.0, 172.4),
-    ({"wage": "asi_average_worker"}, 2, 300, 95.0 * 1.16, 1.0, 479.2),
-    ({"wage": "asi_emoluments_per_person"}, 2, 300, UPPER_COST, 1.0, 126.8),
-    ({"price": 0.8}, 2, 300, MIN_COST, 0.8, 150.8),
-    ({"price": 0.6}, 2, 300, MIN_COST, 0.6, 92.2),
-    ({"shifts": 3, "days": "seven_day", "wage": "asi_emoluments_per_person", "price": 0.6}, 3, 350, UPPER_COST, 0.6, 28.8),
-    ({"shifts": 3, "wage": "asi_emoluments_per_person", "price": 0.6}, 3, 300, UPPER_COST, 0.6, 34.6),
+    ({"shifts": 3}, 3, 300, MIN_COST, 1.0, 244.6),
+    ({"days": "seven_day"}, 2, 350, MIN_COST, 1.0, 579.1),
+    ({"wage": "asi_average_worker", "shifts": 3}, 3, 300, 95.0 * 1.16, 1.0, 474.6),
+    ({"wage": "asi_emoluments_per_person"}, 2, 300, UPPER_COST, 1.0, 319.3),
+    ({"price": 0.8}, 2, 300, MIN_COST, 0.8, 433.7),
+    ({"price": 0.6}, 2, 300, MIN_COST, 0.6, 192.3),
+    ({"shifts": 3, "days": "seven_day", "wage": "asi_emoluments_per_person", "price": 0.6}, 3, 350, UPPER_COST, 0.6, 46.8),
+    ({"shifts": 3, "wage": "asi_emoluments_per_person", "price": 0.6}, 3, 300, UPPER_COST, 0.6, 57.4),
 ])
 def test_scenario_payback_matches_the_hand_formula(case, change, shifts, days, cost, price, expected):
     result = case.get(**{**bc.BASE, **change})
@@ -143,7 +148,7 @@ def test_scenario_payback_matches_the_hand_formula(case, change, shifts, days, c
 
 def test_one_shift_never_pays_back_at_the_minimum(case):
     result = case.get(shifts=1)
-    assert result.net_inr == pytest.approx(hours(1, 300) * MIN_COST - SERVICE)  # -74,920
+    assert result.net_inr == pytest.approx(hours(1, 300) * MIN_COST - SERVICE)  # -2,74,920
     assert result.net_inr < 0 and result.payback_months is None
 
 
@@ -152,8 +157,8 @@ def test_one_shift_never_pays_back_at_the_minimum(case):
 def test_break_even_cost_formulas(case):
     base = case.get()
     assert base.hours_saved == pytest.approx(hours(2, 300))  # 4,800
-    assert base.break_even_cost_per_hour() == pytest.approx(SERVICE / 4800)  # Rs 83.33
-    assert base.break_even_cost_per_hour(36) == pytest.approx((SERVICE + 12 * CAPEX / 36) / 4800)  # Rs 440.97
+    assert base.break_even_cost_per_hour() == pytest.approx(SERVICE / 4800)  # Rs 125
+    assert base.break_even_cost_per_hour(36) == pytest.approx((SERVICE + 12 * CAPEX / 36) / 4800)  # Rs 656.25
 
 
 @pytest.mark.parametrize("target, check", [(None, "net"), (36, "payback")])
@@ -168,13 +173,12 @@ def test_tool_agrees_at_the_break_even_wage(entries, case, target, check):
 
 
 def test_fewest_shifts_to_reach_the_target(case):
-    for wage in ("legal_minimum", "asi_average_worker"):
+    # With 3 robots no wage, roster or price in the grid pays back within 36 months; the best cell is
+    # 3 shifts, 7 days, ASI upper wage, price -40 %: 46.8 months.
+    for wage in ("legal_minimum", "asi_average_worker", "asi_emoluments_per_person"):
         for days in ("six_day", "seven_day"):
             for price in (1.0, 0.8, 0.6):
                 assert case.fewest_shifts(days, wage, price) is None
-    assert case.fewest_shifts("six_day", "asi_emoluments_per_person", 0.6) == 3
-    assert case.fewest_shifts("seven_day", "asi_emoluments_per_person", 0.6) == 3
-    assert case.fewest_shifts("seven_day", "asi_emoluments_per_person", 0.8) is None  # 40 months
 
 
 # ---- the page -----------------------------------------------------------------------------------------------
@@ -184,7 +188,7 @@ def test_page_carries_the_section_and_is_up_to_date(entries):
     assert fq.DEFAULT_PAGE.read_text(encoding="utf-8") == page, "run make quote"
     assert "## When an AMR pays off in an Indian factory" in page
     assert page.index("## When an AMR pays off") < page.index("## Robots: fleet sizes tried")
-    assert "**35**" in page and "**29**" in page  # the only cells within 36 months
+    assert "| 3, 7 days | 171 | 112 | 72 |" in page  # no cell is within 36 months, so none is bold
 
 
 def test_no_scenarios_file_means_no_section(entries, tmp_path):
@@ -202,12 +206,12 @@ def test_edited_quote_inputs_are_refused_rather_than_compared_against_a_stale_ba
 
 def test_verdict_follows_the_target(entries, tmp_path):
     raw = yaml.safe_load(bc.DEFAULT_SCENARIOS.read_text(encoding="utf-8"))
-    raw["target_payback_months"]["value"] = 300
+    raw["target_payback_months"]["value"] = 2000  # base payback is 1830 months
     del raw["working_days"]["seven_day"]  # a file without the 7-day option still builds
     path = tmp_path / "scenarios.yaml"
     path.write_text(yaml.safe_dump(raw), encoding="utf-8")
     text = bc.section(entries, path)
-    assert "pays off within the 300-month target" in text
+    assert "pays off within the 2000-month target" in text
     assert "7 days a week" not in text
     assert "does not pay off within the 36-month target" in bc.section(entries)
 

@@ -232,10 +232,12 @@ image does not yet have the MQTT library (`README-ship-draft.md` 33).
 ## H. Cost (1)
 
 **30. Does this robot make business sense for an Indian factory?**
-- Say: at the base case, no. 2 robots and 1 charger cost ₹51,50,000 and save ₹2,50,160 a year after service, so
-  payback is 247 months. It pays back inside 36 months only with 3 shifts, 7 days, above-minimum pay and a 40 %
-  cheaper robot (29 months). So the buyer is a plant running round the clock with higher-paid movers, or a cheaper
-  robot class. Every input carries a source, and 33 of 39 are assumed.
+- Say: at the base case, no. I measured the robot's real average speed on the plant: 0.21 m/s over 86 m, not the
+  0.5 m/s limit, because turns, final alignment and safety slow-downs eat the time. At that speed the plant needs
+  3 robots and 1 charger: ₹76,50,000, saving ₹50,160 a year after service, so payback is 1,830 months. No scenario
+  in the grid gets inside 36 months; the best is 3 shifts, 7 days, above-minimum pay and a 40 % cheaper robot
+  (47 months). So the levers are speed (a faster, tuned robot needs fewer units) and a cheaper robot class. Every
+  input carries a source, and 33 of 39 are assumed.
 - In my robot: `quote/factory-quote.md` 3 (assumed-prices banner), 11-19 (answer), 44-45 (3-shift rows), 71-77 (what it
   says); `tools/factory_quote.py`, `tools/business_case.py`.
 
@@ -245,5 +247,5 @@ image does not yet have the MQTT library (`README-ship-draft.md` 33).
 the hall with slam_toolbox and the robot came back within 4 cm. Nav2 plans with Smac 2D and drives with MPPI, and a
 Collision Monitor stops at 0.5 m and slows at 1.5 m, with the zone sizes read from a decisions file. A mission state
 machine runs pick, drop and dock with a retry rule, and a VDA 5050 3.0.0 bridge, checked against the official
-schemas, lets a fleet manager send orders. I also priced it: 247-month payback at the base case, under 36 months only
-in 3-shift plants. What is not done yet: the end-to-end navigation and docking runs in the simulator."
+schemas, lets a fleet manager send orders. I also priced it from a measured 0.21 m/s: 3 robots, 1,830-month payback at the
+base case, so speed and robot price decide the business case. What is not done yet: the end-to-end navigation and docking runs in the simulator."

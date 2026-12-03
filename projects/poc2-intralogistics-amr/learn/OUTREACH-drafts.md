@@ -155,9 +155,9 @@ Word counts are of the body.
 **To:** anzocontrols.com/jobs or an engineering lead. **Subject:** Automation internship: robot integration project
 
 > Anzo builds and integrates robots, AGVs and conveyors, and integration is the part I want to learn. My ROS 2 project
-> joins a simulated factory robot to a fleet dashboard (tested, not yet live) and to a cost model: it sizes robots and
-> chargers for an Indian plant and works out payback in rupees from the sourced minimum wage and assumed prices (two
-> robots, two shifts at minimum wage: 247 months). I am a B.Tech ECE
+> joins a simulated factory robot to a fleet dashboard (VDA 5050 over MQTT, run live) and to a cost model: it sizes robots and
+> chargers for an Indian plant from the robot's measured speed and works out payback in rupees from the sourced
+> minimum wage and assumed prices (three robots, two shifts at minimum wage: 1,830 months). I am a B.Tech ECE
 > student at NIT Trichy. Could I intern with your robotics or controls engineers? <repo link>
 
 (91 words)

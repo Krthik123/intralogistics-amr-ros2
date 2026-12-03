@@ -6,9 +6,9 @@
 #   - "assumed: ..."      : no source yet. The quote page lists every assumed value and says it is not a real quote.
 # AMR price, wage, overhead and shift length cite quote/sources.md (round 3); the other rupee values are assumed, so the page is an example, not a price.
 #
-# Frames: POC2's map frame starts where the robot starts, world (0, -4) (launch/sim.launch.py:34),
-# so world = map + (0, -4). The p10 floor format needs positive coordinates from a south-west corner,
-# and the warehouse floor runs world x -8..8, y -5..5 (worlds/warehouse.sdf:36), so floor = world + (8, 5) = map + (8, 1).
+# Frames (plant v2, 2026-12-03): map = world (maps/plant.yaml, the robot spawns at the world origin). The p10 floor
+# format needs positive coordinates from a south-west corner; the plant map runs world x -15.5..15.5, y -8..8
+# (maps/plant.yaml origin), so floor = world + (15.5, 8).
 
 site: # how busy the factory is
   orders_per_hour:
@@ -30,36 +30,48 @@ site: # how busy the factory is
 
 floor:
   value: # p10 floor format (projects/p10-amr-quote/contracts/p10_types.py FLOOR_FILE_FORMAT) without the site keys above
-    name: poc2-factory-16x10
-    size_m: [16, 10]
-    aisles:
-      - {id: SOUTH, from: [1.5, 1], to: [14, 1]} # world y -4: the aisle map_drive.py drives, x -6.5..6
-      - {id: CENTRE, from: [1.5, 5], to: [14, 5]} # world y 0
-      - {id: NORTH, from: [1.5, 9], to: [14, 9]} # world y 4, mirror of SOUTH (not driven yet)
-      - {id: WEST, from: [1.5, 1], to: [1.5, 9]} # world x -6.5, west of the shelves
-      - {id: GAP, from: [9, 1], to: [9, 9]} # world x 1, the gap between the mid and east shelves
-      - {id: EAST, from: [14, 1], to: [14, 9]} # world x 6, east of the shelves
-    pick_stations:
-      - {id: machine_A, at: [10, 1]} # mission.yaml pick_up, map (2, 0)
-    docks:
-      - {id: line_B, at: [6, 2.5]} # mission.yaml drop_off, map (-2, 1.5)
+    name: poc2-plant-31x16
+    size_m: [31, 16]
+    aisles: # lanes the robot drives; p10 joins them where they cross. World coordinates in the comments.
+      - {id: RACK, from: [2.75, 5.0], to: [22.45, 5.0]} # world y -3.0, between the two rack rows, east to the lines
+      - {id: MAIN, from: [2.0, 10.0], to: [22.45, 10.0]} # world y 2.0, the open middle of the hall
+      - {id: MACHINES, from: [11.5, 12.4], to: [19.5, 12.4]} # world y 4.4, in front of cnc_1, cnc_2 and the press
+      - {id: RACK_EXIT, from: [7.2, 5.0], to: [7.2, 10.0]} # world x -8.3, east of the racks, past the pillar
+      - {id: CONV, from: [12.25, 5.0], to: [12.25, 12.4]} # world x -3.25, through conv_in up to the machines
+      - {id: PRESS, from: [19.5, 10.0], to: [19.5, 12.4]} # world x 4.0, MAIN to the press
+      - {id: LINES, from: [22.45, 3.0], to: [22.45, 10.0]} # world x 6.95, line_2_in and line_1_in
+      - {id: CHARGE, from: [2.0, 10.0], to: [2.0, 14.15]} # world x -13.5, north to the charger, clear of the racks
+      - {id: RM1, from: [2.75, 5.0], to: [2.75, 5.35]} # short stub to rm_1
+      - {id: RM2, from: [5.25, 4.65], to: [5.25, 5.0]} # short stub to rm_2
+    pick_stations: # factory_stations.yaml, kind pick
+      - {id: rm_1, at: [2.75, 5.35]}
+      - {id: rm_2, at: [5.25, 4.65]}
+      - {id: cnc_1_out, at: [11.5, 12.4]}
+      - {id: cnc_2_out, at: [15.5, 12.4]}
+      - {id: press_out, at: [19.5, 12.4]}
+    docks: # factory_stations.yaml, kind drop (p10 calls a drop point a dock)
+      - {id: conv_in, at: [12.25, 6.5]}
+      - {id: line_1_in, at: [22.45, 6.5]}
+      - {id: line_2_in, at: [22.45, 3.0]}
     chargers:
-      - {id: charger_1, at: [2.05, 9]} # docking.yaml charger_1 dock pose, map (-5.95, 8.0), on the NORTH aisle
-    shelves: # six 2.0 x 0.6 m shelves, south-west corners
-      - {at: [2, 6.2], size_m: [2, 0.6]}
-      - {at: [6, 6.2], size_m: [2, 0.6]}
-      - {at: [10, 6.2], size_m: [2, 0.6]}
-      - {at: [2, 3.2], size_m: [2, 0.6]}
-      - {at: [6, 3.2], size_m: [2, 0.6]}
-      - {at: [10, 3.2], size_m: [2, 0.6]}
-  unit: metres, floor coordinates = map frame + (8, 1)
-  source: "ros2_ws/src/amr_bringup/worlds/warehouse.sdf:36 floor 16 x 10 m; ros2_ws/src/amr_bringup/worlds/warehouse.sdf:83 shelves at y 1.5 and -1.5, x -5, -1, 3; tools/map_drive.py:19 aisle waypoints; ros2_ws/src/amr_mission/config/mission.yaml:10 stations (placeholders until ship-plan step 4); ros2_ws/src/amr_bringup/config/docking.yaml:29 charger dock pose (from the world's charger box, round 4)"
+      - {id: charger_1, at: [2.0, 14.15]} # docking.yaml charger_1 dock pose, world (-13.5, 6.15)
+    shelves: # obstacles, drawn only (p10 does not route around them): racks, machines, conveyor, line tables
+      - {at: [1.5, 6.35], size_m: [5.0, 1.3]} # rack row 1, world x -14..-9, y -1.65..-0.35
+      - {at: [1.5, 2.35], size_m: [5.0, 1.3]} # rack row 2, world y -5.65..-4.35
+      - {at: [10.5, 13.4], size_m: [2.0, 1.6]} # cnc_1
+      - {at: [14.5, 13.4], size_m: [2.0, 1.6]} # cnc_2
+      - {at: [18.5, 13.4], size_m: [2.0, 1.6]} # press
+      - {at: [13.25, 6.25], size_m: [6.0, 0.5]} # conveyor, world x -2.25..3.75
+      - {at: [23.45, 6.08], size_m: [6.3, 0.84]} # assembly line 1, world x 7.95..14.25
+      - {at: [23.45, 2.58], size_m: [6.3, 0.84]} # assembly line 2
+  unit: metres, floor coordinates = world + (15.5, 8)
+  source: "ros2_ws/src/amr_bringup/maps/plant.yaml:4 map origin -15.5, -8 and ros2_ws/src/amr_bringup/maps/plant.yaml:3 0.05 m cells (620 x 320 px = 31 x 16 m); ros2_ws/src/amr_bringup/config/factory_stations.yaml:10 stations rm_1 .. line_2_in (lines 10-17); ros2_ws/src/amr_bringup/worlds/make_plant.py:24 machines; ros2_ws/src/amr_bringup/worlds/make_plant.py:32 rack rows; ros2_ws/src/amr_bringup/config/docking.yaml:29 charger dock pose"
 
 robot: # one POC2 AMR
   speed_m_per_s:
-    value: 0.5
-    unit: metres per second
-    source: "ros2_ws/src/amr_bringup/config/nav2_params.yaml:178 velocity_smoother max_velocity vx; a configured limit, not a measured average speed"
+    value: 0.21
+    unit: metres per second, measured average over whole legs (turns, alignment and safety slow-downs included)
+    source: "quote/measured-speed-2026-12-03.md:5 live run of the 5 parts flows on the plant, 86.1 m in 412.7 s (the 0.5 m/s velocity limit in nav2_params.yaml is a cap, not this)"
   load_unload_s:
     value: 20.0
     unit: seconds per stop

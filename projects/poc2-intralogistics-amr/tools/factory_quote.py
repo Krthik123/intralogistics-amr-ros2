@@ -421,8 +421,8 @@ def render_page(quote: FactoryQuote, entries: dict[str, Entry], business_section
         "## Not real yet",
         "",
         "- The AMR price is one marketplace list price and the wage is the central legal minimum (`quote/sources.md`); a vendor quote and the buyer's payroll replace both. Charger price and service share are still assumed.",
-        "- The factory is POC2's warehouse floor with machine A and line B at the mission placeholders (ship-plan step 4 sets the real stations); the charger is at the docking.yaml dock pose.",
-        "- Speed is Nav2's configured top speed (0.5 m/s), not a speed measured over a whole mission.",
+        "- The factory is POC2's plant v2 (31 x 16 m): 5 pick stations, 3 drop points and charger_1 from `factory_stations.yaml` and `docking.yaml`; the lanes between them are drawn by hand, and p10 picks any pick-drop pair, not only the 5 parts flows.",
+        "- Speed is the average measured over 8 legs of the parts flows in the simulator (0.21 m/s, `quote/measured-speed-2026-12-03.md`), with the simulator's workers and forklift; a real floor with more traffic is slower, a tuned robot faster.",
         "- Both simulators are simple: no traffic between robots, no breakdowns, one part per move. The battery model is not from a datasheet (POC2's robot has no battery model).",
         "- Charger service, electricity, installation, interest and tax are not counted. Payback is capex divided by net saving per month.",
     ]

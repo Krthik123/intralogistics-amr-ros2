@@ -55,16 +55,19 @@ def test_second_hand_sources_say_so(entries):
             assert "SECOND-HAND" in line or "OFFICIAL" in line or "parts on lines" in line, entry.key
 
 
-def test_speed_is_nav2_top_speed(entries):
-    assert entries["robot.speed_m_per_s"].value == 0.5
+def test_speed_is_the_measured_average_not_the_nav2_cap(entries):
+    # Block 10 (2026-12-03): 0.21 m/s measured on the plant's parts flows (quote/measured-speed-2026-12-03.md);
+    # the 0.5 m/s velocity limit in nav2_params.yaml is a cap the robot rarely holds for a whole leg.
+    assert entries["robot.speed_m_per_s"].value == 0.21
+    assert entries["robot.speed_m_per_s"].source.startswith("quote/measured-speed-2026-12-03.md:")
 
 
-def test_poc2_factory_needs_two_robots_and_one_charger(quote):
-    # Regression numbers from the seeded simulators (p10 seed 1, p06x seeds 0-4) on 2026-11-29.
-    # One robot leaves 2 moves unserved in the busiest hour, so the search stops at 2.
-    assert quote.robots == 2
-    assert [row.robots for row in quote.search_rows] == [1, 2]
-    assert quote.search_rows[0].unserved > 0
+def test_poc2_plant_needs_three_robots_and_one_charger(quote):
+    # Regression numbers from the seeded simulators (p10 seed 1, p06x seeds 0-4), plant v2 floor and the
+    # measured 0.21 m/s (2026-12-03). One and two robots leave moves unserved, so the search stops at 3.
+    assert quote.robots == 3
+    assert [row.robots for row in quote.search_rows] == [1, 2, 3]
+    assert all(row.unserved > 0 for row in quote.search_rows[:2])
     assert quote.chargers == 1
     assert quote.chargers_met_tolerance
 
@@ -72,31 +75,32 @@ def test_poc2_factory_needs_two_robots_and_one_charger(quote):
 def test_rupees_match_the_hand_formula(quote):
     moves_per_year = 40 * 8 * 2 * 300  # 192,000
     labour = moves_per_year * 90 / 3600 * 105 * 1.29  # 4,800 h x Rs 105 x 1.29 = Rs 6,50,160
-    robot_capex = 2 * 2_500_000  # Rs 50,00,000
-    running = robot_capex * 0.08  # Rs 4,00,000
+    robot_capex = 3 * 2_500_000  # Rs 75,00,000
+    running = robot_capex * 0.08  # Rs 6,00,000
     charger_capex = 1 * 150_000
-    net = labour - running  # Rs 2,50,160
+    net = labour - running  # Rs 50,160
     assert quote.cost.labour_saving_inr_per_year == pytest.approx(650_160)
     assert labour == pytest.approx(650_160)
     assert quote.cost.capex_total_inr == robot_capex
     assert quote.cost.running_cost_inr_per_year == pytest.approx(running)
     assert quote.charger_capex_total_inr == charger_capex
     assert quote.capex_total_inr == robot_capex + charger_capex
-    assert quote.payback_months == pytest.approx((robot_capex + charger_capex) / (net / 12))  # about 247
-    assert quote.payback_months == pytest.approx(247.04, abs=0.01)
+    assert quote.payback_months == pytest.approx((robot_capex + charger_capex) / (net / 12))  # about 1830
+    assert quote.payback_months == pytest.approx(1830.14, abs=0.01)
 
 
 def test_busy_time_per_move_is_drive_plus_two_stops(quote):
-    # Two 20 s stops plus a few metres each way at 0.5 m/s, slowed by 0.92 availability: about a minute.
+    # Two 20 s stops plus pick-to-drop and the empty leg back, about 29 m at 0.21 m/s, slowed by 0.92
+    # availability: about 3 minutes (192.5 s on 2026-12-03).
     busy, _how = quote.derived["busy seconds per move"]
-    assert 40 / 0.92 < busy < 90
+    assert 40 / 0.92 < busy < 240
 
 
 def test_saved_page_is_up_to_date(entries, quote):
     page = fq.build_page(entries)  # the quote plus the round 4 business case section
     assert fq.DEFAULT_PAGE.read_text(encoding="utf-8") == page, "run make quote"
     assert "ASSUMED PRICES, NOT A REAL QUOTE" in page
-    assert "₹51,50,000" in page
+    assert "₹76,50,000" in page
 
 
 def test_check_mode_passes_on_the_saved_page():
@@ -119,7 +123,7 @@ def test_an_input_with_no_source_is_refused(tmp_path):
 
 def test_a_source_line_that_does_not_hold_the_value_is_refused(tmp_path):
     def change(raw):
-        raw["robot"]["speed_m_per_s"]["value"] = 0.9  # nav2_params.yaml:178 says 0.5
+        raw["robot"]["speed_m_per_s"]["value"] = 0.9  # measured-speed-2026-12-03.md:5 says 0.21
 
     with pytest.raises(fq.InputError, match="does not contain the value 0.9"):
         fq.load_inputs(_write_inputs(tmp_path, change))

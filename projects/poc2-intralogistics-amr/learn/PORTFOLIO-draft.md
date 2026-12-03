@@ -91,8 +91,9 @@ but the robot has not driven a mission.
 > 204 automated tests run without the simulator, including one that checks every fleet message against the official
 > VDA 5050 schemas.
 >
-> The part that surprised me was the money. With the sourced minimum wage and assumed robot costs, two robots at two
-> shifts take 247 months to pay back. Only three shifts, higher pay and a cheaper robot get under three years.
+> The part that surprised me was the money. The robot averaged 0.21 m/s on real legs, not its 0.5 m/s limit, so the
+> plant needs three robots. With the sourced minimum wage and assumed robot costs that takes 1,830 months to pay back,
+> and even three shifts, higher pay and a 40 % cheaper robot need 47 months.
 > Utilisation, not the robot, decides the business case.
 >
 > Next: the live navigation tests and a video. Repo: <link>. If you deploy AMRs in a plant, I would like to learn
