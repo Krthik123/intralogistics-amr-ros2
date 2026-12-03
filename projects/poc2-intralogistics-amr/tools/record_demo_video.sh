@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Record the POC2 demo video (ship-plan step 9: a 3-4 minute video). Written 2026-11-29. NOT RUN YET.
+# Record the POC2 demo video (ship-plan step 9: a 3-4 minute video). Written 2026-11-29. Does not work on Wayland, see below.
 #
 # Order:
 #   1. start tools/demo.sh in the background (it sets ROS_DOMAIN_ID and GZ_PARTITION for every sim command)
@@ -16,8 +16,10 @@
 # ffmpeg manual (man ffmpeg-devices, x11grab): "X11 video input device." ... "This device allows one to capture
 # a region of an X11 display." Example: "ffmpeg -f x11grab -framerate 25 -video_size cif -i :0.0 out.mpg".
 # Caution: this PC's desktop is a Wayland session; x11grab sees only X11 (XWayland) windows, so the Gazebo
-# window (X11 from Docker) should appear but the browser may record black. Untested. Fallback: GNOME's own
-# screen recorder (Ctrl+Shift+Alt+R) while running tools/demo.sh by hand.
+# window (X11 from Docker) should appear but the browser may record black. Tested 2026-12-04 on the PC: x11grab of :0
+# recorded a fully black frame (only the cursor), with Gazebo open. So this script does NOT work on this PC as is.
+# Use GNOME's own screen recorder (Ctrl+Shift+Alt+R) while `make demo` runs, or record Gazebo's view and a headless
+# browser separately and join them. Karthik, 2026-12-04: he makes the video later, himself or with AI.
 #
 # Usage: tools/record_demo_video.sh [--dry-run] [--factory] [--help]
 set -euo pipefail
