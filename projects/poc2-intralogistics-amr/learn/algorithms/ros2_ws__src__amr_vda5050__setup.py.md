@@ -21,7 +21,7 @@ Tells the build system (colcon with setuptools) what this package is, which Pyth
 
 ## 4. Parameters and decisions
 
-- Package version "0.1.0", license "Proprietary" (the POC is private), maintainer placeholder address (not a real address; fill it in before any public release).
+- Package version "0.1.0", license "Apache-2.0" (was "Proprietary" until 2026-12-06, when the POC went public), maintainer placeholder address (a reserved `.invalid` domain, not a real address).
 - install_requires: paho-mqtt 2.2.0 and PyYAML, the two Python libraries the bridge imports that ROS does not provide.
 - Entry point name `vda_bridge`: chosen by the coder.
 

@@ -18,7 +18,7 @@ Declares the package to ROS 2: its name, version, build type (ament_python) and 
 
 ## 4. Parameters and decisions
 
-- Version 0.1.0 and license "Proprietary": keep equal to `setup.py`.
+- Version 0.1.0 and license "Apache-2.0", the same as the other three POC2 packages: keep equal to `setup.py`.
 - The rosdep key for paho (`python3-paho-mqtt`) is not verified on Jazzy: flagged in the file itself and in PC_CHECKS.md.
 
 ## 5. What breaks
