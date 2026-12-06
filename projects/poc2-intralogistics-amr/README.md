@@ -75,7 +75,7 @@ Full diagram: `learn/SYSTEM-DIAGRAM.md`.
   not supplier quotes; only the speed is measured. The fleet simulator pairs any pick with any drop, not only the 5
   real parts flows.
 - **The real-log map bends.** The Intel lab's straight side corridors come out curved; the cause is not found
-  (suspects in `learn/real-log/README.md`). Its licence credit must be quoted before the map is in a public video.
+  (suspects and the data credit in `learn/real-log/README.md`).
 - **One robot only.** No traffic control between robots; the quote's 3-robot fleet exists only in the fleet simulator.
 
 ## Test

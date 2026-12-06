@@ -2,6 +2,9 @@
 
 ![Map built from the Intel Research Lab log](intel_map-2026-12-03.png)
 
+Data: the Intel Research Lab log (`intel_lab` in the Radish robotics data set repository). Thanks go to Dieter Fox for
+providing this data. Licence and sources: "Data credit" below.
+
 **Result:** the same `slam.launch.py` (EKF + slam_toolbox, `config/slam.yaml` unchanged) that maps the Gazebo plant
 built a 40 x 34 m map of the Intel Research Lab from a real 2003 robot: the ring of corridors with rooms off it is
 there, walls are single lines, and the ring closes. 42 graph optimisations ran (Ceres solver runs in the log), one
@@ -33,5 +36,16 @@ after each loop closure.
 
 - No ground truth for this log here, so no error number; the bend is judged by eye against the known lab layout.
 - Labs 8.1-8.3 (`learn/labs/step8-real-log-break-it.md`) not run.
-- Licence: Radish says its data sets are under Creative Commons Attribution and asks for credit to the authors.
-  Quote the exact credit line from the Radish page before this map is in any public video.
+
+## Data credit
+
+Checked 2026-12-06:
+
+- The Radish home page (https://radish.sourceforge.net/) says "Data Sets are made available under the Creative
+  Commons Attribution Licence" and asks for this line in published results: "Thanks go to [provider] for providing
+  this data."
+- MIT's mirror of Radish lists the `intel_lab` record with author "Fox, Dieter" and rights "CC0 1.0 Universal",
+  issued December 7, 2010 (https://dspace.mit.edu/handle/1721.1/62287).
+- The credit used with the map, which meets both licences: "Thanks go to Dieter Fox for providing this data."
+- Not read: the Freiburg page that the log was downloaded from timed out twice, and the Radish data set listing
+  (cres.usc.edu) has an expired certificate.
