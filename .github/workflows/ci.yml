@@ -1,0 +1,87 @@
+# CI for this repo: every test that needs no simulator.
+#
+# Two jobs:
+#   python - plain Python 3.12: mission logic, Nav2 config, factory quote (p10 + p06x), demo dry runs, make check
+#   colcon - the POC2 Docker image built from docker/Dockerfile, then colcon test of the four ROS 2 packages with
+#            the Gazebo navigation test (test_navigation) left out, in a container with no network
+# Not here: the navigation test (needs Gazebo running; projects/poc2-intralogistics-amr/PC_CHECKS.md, B11) and
+# tests/test_radish_to_bag.py (needs rosbags).
+# Made from the private source repo's .github/workflows/poc2-tests.yml; only this header and the triggers differ.
+name: ci
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: POC2 plain-Python tests (no ROS, no simulator)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test tools (pytest pin from poc-shared, PyYAML and jsonschema ranges from p10)
+        run: python3 -m pip install "pytest==9.2.0" "pyyaml>=6,<7" "jsonschema>=4.20,<5"
+      - name: Install xmllint for make check
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libxml2-utils
+      - name: Static checks (make check)
+        working-directory: projects/poc2-intralogistics-amr
+        run: make check
+      - name: Mission logic and Nav2 config tests
+        run: >-
+          python3 -m pytest -q
+          projects/poc2-intralogistics-amr/ros2_ws/src/amr_mission/test
+          projects/poc2-intralogistics-amr/ros2_ws/src/amr_tests/test_nav_config.py
+          projects/poc2-intralogistics-amr/ros2_ws/src/amr_tests/test_docking.py
+      - name: Factory quote, demo dry runs, broker address, factory stations, MQTT goodbye, VDA 5050 end to end, SLAM clock and the p10 quote project
+        run: >-
+          python3 -m pytest -q
+          projects/poc2-intralogistics-amr/tests/test_factory_quote.py
+          projects/poc2-intralogistics-amr/tests/test_business_case.py
+          projects/poc2-intralogistics-amr/tests/test_demo_scripts.py
+          projects/poc2-intralogistics-amr/tests/test_broker_env.py
+          projects/poc2-intralogistics-amr/tests/test_factory_stations.py
+          projects/poc2-intralogistics-amr/tests/test_mqtt_goodbye.py
+          projects/poc2-intralogistics-amr/tests/test_vda5050_e2e.py
+          projects/poc2-intralogistics-amr/tests/test_launch_clock.py
+          projects/poc2-intralogistics-amr/tests/test_check_sim_files.py
+          projects/poc2-intralogistics-amr/tests/test_ship_draft_commands.py
+          projects/p10-amr-quote
+      - name: p06x charger planner tests (run from its own folder, as its README says)
+        working-directory: projects/p06x-charger-planner
+        run: python3 -m pytest -q
+      - name: Quote page is up to date
+        run: python3 projects/poc2-intralogistics-amr/tools/factory_quote.py --check
+
+  colcon:
+    name: POC2 colcon tests in the POC2 image (simulator test excluded)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      IMAGE: robo-poc2-amr:ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space for the ROS desktop-full image (several GB)
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc && df -h /
+      - name: Build the POC2 image from docker/Dockerfile
+        run: docker build -t "$IMAGE" projects/poc2-intralogistics-amr/docker
+      - name: colcon build and test (amr_bringup, amr_mission, amr_vda5050, amr_tests; test_navigation excluded)
+        run: |
+          docker run --rm --network none \
+            -e ROS_DOMAIN_ID=77 -e GZ_PARTITION=ci \
+            -e POC_DECISIONS=/contracts/decisions.yaml \
+            -v "$PWD/projects/poc2-intralogistics-amr/ros2_ws:/ros2_ws" \
+            -v "$PWD/projects/poc-shared/contracts:/contracts:ro" \
+            "$IMAGE" bash -c "cd /ros2_ws && source /opt/ros/jazzy/setup.bash \
+              && colcon build --symlink-install \
+              && colcon test --packages-select amr_bringup amr_mission amr_vda5050 amr_tests --ctest-args -E test_navigation \
+              && colcon test-result --verbose"
