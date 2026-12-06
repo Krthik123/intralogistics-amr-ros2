@@ -22,7 +22,7 @@ Prove on the running robot that navigation works end to end: the robot's sensors
 8. Test stop for obstacle: write a static box model 2 m in front of the robot to a temporary file and spawn it in the world. `ros2_ws/src/amr_tests/test_navigation.py:TestNavigation.test_stop_for_obstacle`
 9. Drive forward at 0.3 m/s by publishing on cmd_vel_smoothed for 40 s, so the Collision Monitor sees the command. `ros2_ws/src/amr_tests/test_navigation.py:TestNavigation.test_stop_for_obstacle`
 10. Sort the speeds that came out on cmd_vel: those between 0 and 0.12 m/s + 0.02 margin count as slowed (0.3 times 0.4), those at zero count as stopped. Both must appear. `ros2_ws/src/amr_tests/test_navigation.py:TestNavigation.test_stop_for_obstacle`
-11. After shutdown, check that the child processes exited cleanly. `ros2_ws/src/amr_tests/test_navigation.py:test_after_shutdown`
+11. After shutdown, check that the child processes exited cleanly. launch_testing runs this only from a test class marked with its post-shutdown decorator. `ros2_ws/src/amr_tests/test_navigation.py:TestAfterShutdown.test_exit_codes`
 
 ## 4. Parameters and decisions
 
@@ -39,6 +39,7 @@ Prove on the running robot that navigation works end to end: the robot's sensors
 - Stop zone too small or disabled: no zero speed appears, and the box is driven into; the stop check fails.
 - Box spawn fails (wrong world name): the subprocess raises, so the obstacle test stops with the error text.
 - Gazebo actors do not collide: the box is seen by the lidar but does not physically block the wheels. The test only checks speeds, so a physical bump is not caught here.
+- The post-shutdown decorator put on a plain function: launch_testing refuses to load the file ("postcondition_test should decorate test classes"), so none of the tests run. The file was like this from 2026-11-05 to 2026-12-06; CI showed it once its clone step was fixed. The load check that found it lists 4 tests before shutdown and 1 after.
 
 ## 6. Diagram
 

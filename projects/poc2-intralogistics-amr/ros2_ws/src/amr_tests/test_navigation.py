@@ -182,6 +182,10 @@ class TestNavigation(unittest.TestCase):
         self.assertTrue(stopped, "no zero speed seen: the stop zone did not act")
 
 
+# launch_testing's post_shutdown_test decorates a TestCase class, never a function: on a function it raises
+# "postcondition_test should decorate test classes" when the file loads (launch_testing/decorator.py). Pattern from
+# the official example /opt/ros/jazzy/share/launch_testing/examples/good_proc_launch_test.py.
 @launch_testing.post_shutdown_test()
-def test_after_shutdown(proc_info):
-    launch_testing.asserts.assertExitCodes(proc_info)
+class TestAfterShutdown(unittest.TestCase):
+    def test_exit_codes(self, proc_info):
+        launch_testing.asserts.assertExitCodes(proc_info)
