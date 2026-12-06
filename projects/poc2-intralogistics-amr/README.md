@@ -89,7 +89,8 @@ docker compose -f ../poc-shared/docker-compose.yml run --rm -e ROS_DOMAIN_ID=42 
 ```
 
 The navigation launch test (`amr_tests`) needs `make sim` and `make localize` running on the same domain (42) and
-partition (`poc2-demo`). CI (`.github/workflows/poc.yml`, job `poc2`) builds and tests every package on push.
+partition (`poc2-demo`). CI (`.github/workflows/poc.yml`, job `poc2`) builds every package and runs every test except
+this one, because CI starts no simulator.
 
 ## Other commands
 
