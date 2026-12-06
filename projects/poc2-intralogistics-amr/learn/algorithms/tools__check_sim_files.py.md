@@ -16,18 +16,18 @@ Catch the file mistakes that are cheap to find without a simulator: a Dockerfile
 2. Take the last RUN instruction and look for the exact cache clean-up text. If the text is missing, the image keeps the apt lists. `tools/check_sim_files.py:check_dockerfile_cleanup`
 3. Parse each SDF file as XML and confirm the root element is `sdf`. A broken tag or a wrong root stops here with the parser's line number. `tools/check_sim_files.py:parse_sdf`
 4. For every `sensor` element in the robot model, look for a `noise` tag under it. A sensor with no noise model is a perfect sensor, which hides bugs that real hardware would show. `tools/check_sim_files.py:check_sensor_noise`
-5. Compare each sensor's topic with the set the bridge forwards (`/scan`, `/imu`). A mismatch means the ROS side never receives the data. `tools/check_sim_files.py:check_sensor_noise`
+5. Read the topics `sim.launch.py` bridges from Gazebo to ROS (an `@` or `[` after the ROS type in each bridge argument; only string constants in the file's syntax tree, so comments do not count), then compare each sensor's topic with them. A mismatch means the ROS side never receives the data. `tools/check_sim_files.py:bridged_sensor_topics`, `check_sensor_noise`
 6. Run the checks in order, collect every problem, print them, and set the exit code. `tools/check_sim_files.py:check_sdf_files`
 
 ## 4. Parameters and decisions
 
-- `CLEANUP` text and `BRIDGED_SENSOR_TOPICS` set: copied from `sim.launch.py`; change them together.
+- `CLEANUP` text: copied from the Dockerfile's last step; change them together. The bridged topics are not copied: they are read from `sim.launch.py`.
 - The XML parser: `defusedxml` when installed (it blocks entity attacks), otherwise the standard library. The files are local, so the fallback is safe here.
 - No Karthik decision lives here.
 
 ## 5. What breaks
 
-- A stale topic list: the checker passes while the bridge drops a sensor. Keep the list next to the bridge in `sim.launch.py`.
+- A stale topic list. It happened: the rear lidar (`/scan_rear`, 2026-12-02) was bridged, but the copied list was not updated, so CI failed (2026-12-03). The list is now read from `sim.launch.py`.
 - A sensor with a noise tag that is empty: the checker passes but the noise is zero. Read the values in the card for each sensor.
 - Parsing only proves the XML is well-formed. It does not prove Gazebo accepts the SDF; that is `gz sdf -k` on the PC.
 
