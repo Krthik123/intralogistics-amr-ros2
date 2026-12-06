@@ -5,7 +5,7 @@
   <version>0.1.0</version>
   <description>VDA 5050 3.0.0 order and state bridge over MQTT for the POC2 AMR.</description>
   <maintainer email="karthik@example.invalid">Karthik</maintainer>
-  <license>Proprietary</license>
+  <license>Apache-2.0</license>
 
   <exec_depend>rclpy</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>

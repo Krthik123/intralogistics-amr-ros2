@@ -18,7 +18,7 @@ def package_setup() -> None:
         maintainer="Karthik",
         maintainer_email="karthik@example.invalid",
         description="VDA 5050 3.0.0 order and state bridge over MQTT for the POC2 AMR.",
-        license="Proprietary",
+        license="Apache-2.0",
         tests_require=["pytest"],
         entry_points={"console_scripts": ["vda_bridge = amr_vda5050.ros_node:main"]},
     )
